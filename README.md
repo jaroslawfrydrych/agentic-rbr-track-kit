@@ -42,18 +42,19 @@ No Node? Copy `skills/agentic-rbr-track-kit` into your project. [INSTALL.md](INS
 
 ## How it works
 
+The work goes from the general to the detailed, in small steps:
+
 1. You describe the place, the route and what matters to you.
 2. The agent collects materials and lists the gaps. You answer the questions.
-3. It builds the terrain and roads, then surroundings, then the stage itself.
-4. You review the differences from reality together, fix them, bake shadows and export.
-5. You drive it in RBR and report what is wrong.
+3. It builds the mesh of roads and terrain first. Then come buildings, greenery, materials and the horizon, and the stage itself after that.
+4. After every step you get screenshots. You say what is wrong while it is still easy to change, and the agent fixes it before it adds more detail.
+5. At the end you bake shadows, export, drive the stage in RBR and report what is left.
 
 Everything is recorded in `docs/`, so a new session or another agent can continue.
 
 ## Limits
 
 - The rules were proven on one urban tarmac stage. Advice for gravel and snow follows the exporter documentation and is marked where it has not been tried.
-- No stage built with these scripts has been driven in the game yet. The rules come from a stage that was; the scripts were rewritten for general use and tested up to a trial export with 0 errors.
 - The scripts give a solid base. Buildings, signs and special objects of your place still need their own scripts or modelling.
 - An export without errors is not proof. Only a drive in the game is.
 

@@ -2,7 +2,7 @@
 
 Read this first. It says what to do, in which order, when to stop, and which project document to update. Rules live elsewhere: [mesh.md](mesh.md) (geometry), [look.md](look.md) (textures and appearance), [environments.md](environments.md) (place types), [pitfalls.md](pitfalls.md) (checks and known traps).
 
-The method comes from one finished urban asphalt stage, called "the reference project" here. It has been driven in the game; the fixes made after that drive had not been re-tested when this was written.
+The method comes from one finished urban asphalt stage, called "the reference project" here.
 
 ## Every session
 
@@ -28,8 +28,27 @@ The method comes from one finished urban asphalt stage, called "the reference pr
 - **One CRS, metres, one fixed origin**, all in `stage.json`.
 - `sources/` is read-only once a file is in. Results go to `model/`, site-specific scripts to `tools/`.
 - **Online 3D map viewers are not a geometry source.** Do not download tiles, run photogrammetry on screenshots or trace them. Google's [Map Tiles policy](https://developers.google.com/maps/documentation/tile/policies) forbids creating content that way. For other providers read the terms.
-- Show the user pictures after every batch of work, without being asked.
 - When an earlier step changes, rerun every later step.
+
+## Work in increments, from general to detailed
+
+Do not build everything at once. The reference project started with the mesh and added one layer of detail at a time. That gave the best results, because the user could correct each layer before the next one stood on it.
+
+1. **One layer at a time, over the whole stage:** ground mesh → buildings → fences and greenery → materials and verges → horizon → stage overlay → life → shadows. No facade detail while the road shape is still open. For a long stage, finish one short stretch first as a sample, then do the rest the same way.
+2. **Small steps inside a layer.** One step is one thing the user can judge: the kerbs, one building group, one surface.
+3. **Each step is a loop:** build → run the checks → look at the pictures yourself and fix what is plainly wrong → show the user → take in corrections → next step.
+4. **Corrections come before new detail.** Write each one in `docs/REVIEW.md`, fix it, and show the same view again.
+
+### Pictures for the user
+
+Send them during the work, without being asked, not only at the end of a phase. In the reference project this was what helped the user most.
+
+- After every visible step, show 2–4 pictures in the chat. If your tool cannot show images, give the full file paths.
+- From the first mesh on: `rbr_scene --no-stage`, then `rbr_view`. Textures and objects are not needed; `--every` and `--at` need the draft line (`rbr_line`), `--cam` does not.
+- Keep the same few cameras for the whole project, so that changes are easy to see. Add a close view of what you just changed.
+- After a correction show before and after. `rbr_view` overwrites pictures of the same name, so copy the old ones first. Where a photo or video frame exists, put it beside the model with `rbr_contact_sheet`.
+- With each set write one or two lines: what is new, what is still a placeholder, what you want the user to judge.
+- Go on with work that does not depend on the answer. Wait at the exit checks that need the user, and when a wrong guess would mean redoing the layer.
 
 ## Running scripts
 
@@ -99,7 +118,8 @@ To see the pipeline run without any data, use `scripts/rbr_demo.py` with a new f
 1. Draw surfaces as polygons in `sources/route/surfaces.geojson` (project EPSG; `class`, `certainty`, `source`). Later polygons win; uncovered ground is grass.
 2. `rbr_ground_points` (if not done in phase 2) → `rbr_classes` → `rbr_kerb_steps` (write to `model/kerb_steps.csv`, `rbr_mesh` reads it) → `rbr_mesh`.
 3. Put only proven bumps in `sources/route/bumps.csv`.
-4. Compare the class raster with the orthophoto, then `rbr_check_mesh` and `rbr_mesh_stats`. "mesh OK" covers topology only: read the listed groups with a height error over 4 cm and look at each one.
+4. Show the bare mesh now, before any texture or object: road shape, kerbs and slopes are easiest to judge and cheapest to change here.
+5. Compare the class raster with the orthophoto, then `rbr_check_mesh` and `rbr_mesh_stats`. "mesh OK" covers topology only: read the listed groups with a height error over 4 cm and look at each one.
 
 **Exit check:** no holes; heights match the ground points; every large difference looked at; the user has seen pictures. Do not go on before this holds: everything later stands on this mesh.
 **Update:** `ROUTE.md` (measured widths), `REVIEW.md`, `STAGE.md`.

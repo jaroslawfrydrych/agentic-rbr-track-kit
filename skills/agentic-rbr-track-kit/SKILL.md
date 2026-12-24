@@ -58,6 +58,9 @@ Read only what the task needs.
 12. **Report honestly.** "Exported" is not "tested in game". Say which checks ran, with numbers.
 13. **Write it down.** At the end of every task update `docs/LOG.md` and the document the phase names. A lesson that will matter again goes to `Lessons` in `docs/LOG.md`.
 
+14. **From general to detailed, in small steps.** Mesh first, then one layer of detail at a time. Never build everything at once. Fix the user's corrections before you add more.
+15. **Show pictures all the time.** After every visible step send the user a few screenshots, unasked, and say what to look at. See "Work in increments" in [workflow.md](references/workflow.md).
+
 ## Done means
 
 - Exported without errors, all automatic checks pass, and the results are in `docs/REVIEW.md`.

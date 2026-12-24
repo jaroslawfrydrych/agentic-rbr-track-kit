@@ -18,6 +18,10 @@ npx skills add jaroslawfrydrych/agentic-rbr-track-kit
 
 Potem powiedz: *„Przygotuj ten projekt z agentic-rbr-track-kit. Chcę zrobić odcinek w …”*
 
+## Jak to działa
+
+Praca idzie od ogółu do szczegółu, małymi krokami: najpierw siatka dróg i terenu, potem budynki, zieleń, materiały i horyzont, a na końcu sama trasa, cienie i eksport. Po każdym kroku dostajesz zrzuty ekranu i od razu zgłaszasz poprawki, zanim dojdą kolejne detale.
+
 Potrzebujesz Blendera 5.3.x, dodatku RBR Track Exporter 1.0.0-rc.8 i Pythona 3.10+. Sama gra (Windows) jest konieczna tylko do testu.
 
 Instrukcje dla agentów są po angielsku, ale agent rozmawia z Tobą w Twoim języku. Pełny opis: [README.md](README.md).
