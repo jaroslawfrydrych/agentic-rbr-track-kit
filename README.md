@@ -1,10 +1,27 @@
+![agentic-rbr-track-kit](docs/images/banner.png)
+
 # agentic-rbr-track-kit
 
 A kit that lets your AI agent help you build your own **Richard Burns Rally** stage, from maps, LiDAR and onboard video to a stage you can drive. It works with any agent that reads files and runs commands.
 
-[Polska wersja](README.pl.md)
+**[Sample project](#sample-project-służewiec-warsaw) · [Install](#install) · [How it works](#how-it-works) · [Polska wersja](README.pl.md)**
 
 **Based on the official [RBR Track Exporter documentation](https://richardburnsrally.github.io/blender-track-exporter/introduction.html).** The add-on and its documentation are the work of their authors. This kit is an independent project. It does not copy the documentation or the sample stages; it tells the agent where to get them.
+
+## Sample project: Służewiec, Warsaw
+
+The kit grew out of this stage: a 5.4 km tarmac loop around the Służewiec horse racing track, modelled on the 2021 Barbórka Rally. These are Blender renders of the scene, with an overcast sky added behind it.
+
+| | |
+|---|---|
+| ![Tyre chicane on the avenue](docs/images/sluzewiec-chicane.jpg) | ![The old grandstand](docs/images/sluzewiec-old-stand.jpg) |
+| Tyre chicane on the avenue | The old grandstand |
+| ![Worn paving by the new grandstand](docs/images/sluzewiec-new-stand.jpg) | ![Gate marked with tyres and tape](docs/images/sluzewiec-gate.jpg) |
+| Worn paving by the new grandstand | Gate marked with tyres and tape |
+| ![Slabs, asphalt and grass meet](docs/images/sluzewiec-tyres.jpg) | ![Old road markings at an island](docs/images/sluzewiec-island.jpg) |
+| Slabs, asphalt and grass meet | Old road markings at an island |
+
+The stage itself is not part of this repository. Map data: GUGiK (geoportal.gov.pl), © OpenStreetMap contributors. The tree textures in these renders come from the original game and are not included in the kit.
 
 ## Install
 
@@ -43,6 +60,8 @@ No Node? Copy `skills/agentic-rbr-track-kit` into your project. [INSTALL.md](INS
 ## How it works
 
 The work goes from the general to the detailed, in small steps:
+
+![The same view as bare mesh, with surfaces, and as the full scene](docs/images/sluzewiec-steps.jpg)
 
 1. You describe the place, the route and what matters to you.
 2. The agent collects materials and lists the gaps. You answer the questions.
