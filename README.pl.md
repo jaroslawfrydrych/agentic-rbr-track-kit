@@ -18,6 +18,8 @@ Zestaw wyrósł z pracy nad tym odcinkiem: 5,4 km asfaltu wokół toru wyścigó
 | Zużyta kostka przy nowej trybunie | Brama oznaczona oponami i taśmą |
 | ![Styk płyt, asfaltu i trawy](docs/images/sluzewiec-tyres.jpg) | ![Stare oznakowanie przy wysepce](docs/images/sluzewiec-island.jpg) |
 | Styk płyt, asfaltu i trawy | Stare oznakowanie przy wysepce |
+| ![Łuk za pierwszą bramą](docs/images/sluzewiec-benches.jpg) | ![Nowa trybuna oczami kibica](docs/images/sluzewiec-spectator.jpg) |
+| Łuk za pierwszą bramą | Nowa trybuna oczami kibica |
 
 Samej trasy nie ma w tym repozytorium. Dane mapowe: GUGiK (geoportal.gov.pl), © autorzy OpenStreetMap. Tekstury drzew na renderach pochodzą z oryginalnej gry i nie są częścią zestawu.
 

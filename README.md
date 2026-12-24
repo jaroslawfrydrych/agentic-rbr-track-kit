@@ -20,6 +20,8 @@ The kit grew out of this stage: a 5.4 km tarmac loop around the Służewiec hors
 | Worn paving by the new grandstand | Gate marked with tyres and tape |
 | ![Slabs, asphalt and grass meet](docs/images/sluzewiec-tyres.jpg) | ![Old road markings at an island](docs/images/sluzewiec-island.jpg) |
 | Slabs, asphalt and grass meet | Old road markings at an island |
+| ![The curve behind the first gate](docs/images/sluzewiec-benches.jpg) | ![The new grandstand as a spectator sees it](docs/images/sluzewiec-spectator.jpg) |
+| The curve behind the first gate | The new grandstand as a spectator sees it |
 
 The stage itself is not part of this repository. Map data: GUGiK (geoportal.gov.pl), © OpenStreetMap contributors. The tree textures in these renders come from the original game and are not included in the kit.
 
