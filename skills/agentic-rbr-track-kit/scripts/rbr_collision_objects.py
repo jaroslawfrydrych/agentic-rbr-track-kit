@@ -14,8 +14,8 @@ BAND = .25, 1.2         # a wall counts when it reaches into this band above the
 PIECE, BELOW = 5., .5   # longest box: a 50 m box let the car through in a game test of the reference project; depth under the ground
 THIN, SHORT = .3, .3    # least thickness, shortest wall
 CLEAR = .95             # least distance from the driving line: half a car plus 5 cm
-SKIP = {'hedge', 'bush', 'shrub', 'grass', 'line', 'lines', 'marking', 'markings', 'tape', 'decal', 'leaves', 'people', 'person', 'spectator', 'spectators', 'crowd'}
-TREE, POLE = {'tree', 'trees', 'trunk'}, {'pole', 'lamp', 'post', 'mast', 'sign', 'bollard'}
+SKIP = {'hedge', 'bush', 'shrub', 'grass', 'tuft', 'tufts', 'line', 'lines', 'marking', 'markings', 'tape', 'decal', 'leaves', 'people', 'person', 'spectator', 'spectators', 'crowd'}
+TREE, POLE = {'tree', 'trees', 'trunk', 'poplar', 'conifer'}, {'pole', 'lamp', 'post', 'mast', 'sign', 'bollard'}
 KINDS = ['METAL_BARRIER', 'TREE', 'METAL_POLE']
 words = lambda name: set(re.findall('[a-z]+', name.lower()))
 
@@ -97,21 +97,27 @@ def build(objects, ground, line, reach=40., trunk=.3):
         if not keep: none[name] = 'no wall 0.25-1.2 m above the ground'
     return np.array(out).reshape(-1, 8), np.array(names, dtype=str), none
 
+def load_objects(files, line, reach):
+    """(name, triangles, is a building) for every object and for every instance near the line."""
+    objects, near = [], cKDTree(line)
+    for f in files:
+        d = np.load(f); T = d['V'][d['F']].astype(float); names = [str(x) for x in d['names']]; b = os.path.basename(f)[8:].startswith('building'); protos = [str(x) for x in d['protos']] if 'protos' in d.files else []
+        if not np.isfinite(T).all(): sys.exit(f'{f}: NaN in V')
+        geo = {n: T[d['obj'] == i] for i, n in enumerate(names)}; objects += [(n, t, b) for n, t in geo.items() if n not in protos and len(t)]
+        for k, x, y, z, rot, s in (d['inst'] if protos else []):
+            t = geo[protos[int(k)]]
+            if near.query((x, y))[0] < reach+20 and len(t): c, n = np.cos(rot), np.sin(rot); objects.append((protos[int(k)], t@np.array([[c, n, 0], [-n, c, 0], [0, 0, 1]])*s+(x, y, z), b))
+    return objects
+
 def main(reach, trunk):
     from rbr_config import load
     cfg = load(); files = sorted(glob.glob(cfg.path('model/objects_*.npz')))
     if not files: sys.exit('no model/objects_*.npz: nothing to build collisions for')
     try: m, line = np.load(cfg.path('model/mesh.npz')), np.load(cfg.path('model/line.npz'))['P'][:, :2]
     except FileNotFoundError as e: sys.exit(f'{e.filename} not found: run rbr_mesh.py and rbr_line.py first')
-    V, F = m['V'], m['F']; tree = cKDTree(V[F][:, :, :2].astype(float).mean(1)); objects, off = [], set()
+    V, F = m['V'], m['F']; tree = cKDTree(V[F][:, :, :2].astype(float).mean(1)); off = set()
     def ground(q): return height(V, F, q, tree)[0]
-    for f in files:
-        d = np.load(f); T = d['V'][d['F']].astype(float); names = [str(x) for x in d['names']]; b = os.path.basename(f)[8:].startswith('building'); protos = [str(x) for x in d['protos']] if 'protos' in d.files else []; near = cKDTree(line)
-        if not np.isfinite(T).all(): sys.exit(f'{f}: NaN in V')
-        geo = {n: T[d['obj'] == i] for i, n in enumerate(names)}; objects += [(n, t, b) for n, t in geo.items() if n not in protos and len(t)]
-        for k, x, y, z, rot, s in (d['inst'] if protos else []):
-            t = geo[protos[int(k)]]
-            if near.query((x, y))[0] < reach+20 and len(t): c, n = np.cos(rot), np.sin(rot); objects.append((protos[int(k)], t@np.array([[c, n, 0], [-n, c, 0], [0, 0, 1]])*s+(x, y, z), b))
+    objects = load_objects(files, line, reach)
     ok = []
     for o in objects:
         if np.isfinite(ground(o[1].reshape(-1, 3))).all(): ok.append(o)
@@ -140,14 +146,14 @@ def self_check():
         c = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]; q = [(c[i], c[(i+1) % 4]) for i in sides]; return np.array([t for a, b in q for t in (((*a, z0), (*b, z0), (*b, z1)), ((*a, z0), (*b, z1), (*a, z1)))], float)
     ground = lambda q: .02*np.asarray(q)[:, 0]; line = np.c_[np.arange(-50, 80, .5), np.zeros(260)]; line = line[:260]
     obj = [('house', prism(0, 12, 8, 20, -1, 7), True), ('fence_left', prism(0, 23, 4, 4.05, -.5, 1.5), False), ('board_far_side', prism(30, 36, -5, -4, 0, 2, (2,))[:, ::-1], False), ('board_road_side', prism(40, 46, -5, -4, 0, 2, (2,)), False),
-           ('hedge_1', prism(0, 9, -7, -6, 0, 2), False), ('lamp_1', prism(20, 20.2, -3.2, -3, 0, 6), False), ('tree_1', prism(25, 25.4, 6, 6.4, 0, 9), False), ('roof', prism(0, 5, 3, 6, 4, 5), False), ('house_away', prism(0, 9, 70, 80, 0, 5), True)]
+           ('hedge_1', prism(0, 9, -7, -6, 0, 2), False), ('tufts_0_m1', prism(12, 13, -3, -2, 0, 1), False), ('poplar', prism(60, 63, 6, 9, 0, 9), False), ('lamp_1', prism(20, 20.2, -3.2, -3, 0, 6), False), ('tree_1', prism(25, 25.4, 6, 6.4, 0, 9), False), ('roof', prism(0, 5, 3, 6, 4, 5), False), ('house_away', prism(0, 9, 70, 80, 0, 5), True)]
     B, n, none = build(obj, ground, line); y = lambda b: outline(b[[0, 1, 3, 4, 6]])[:, 1]; of = lambda k: B[n == k]
-    assert B[:, 3].max() <= PIECE+1e-6 and B[:, 4].min() >= .15 and set(none) == {'hedge_1', 'roof'} and not len(of('house_away')), (B, none)
+    assert B[:, 3].max() <= PIECE+1e-6 and B[:, 4].min() >= .15 and set(none) == {'hedge_1', 'tufts_0_m1', 'roof'} and not len(of('house_away')), (B, none)
     for b in B: g = ground(outline(b[[0, 1, 3, 4, 6]])).min(); assert abs(b[2]-(g-BELOW)) < 1e-6, b
     f = of('fence_left'); assert len(f) == 5 and all(abs(y(b).min()-4) < 1e-6 and abs(y(b).max()-4.3) < 1e-6 for b in f) and abs(f[:, 3].sum()-23) < 1e-6 and np.allclose(f[:, 2]+f[:, 5], 1.5), f
     for k in ('board_far_side', 'board_road_side'): assert len(of(k)) == 2 and all(abs(y(b).max()+4) < 1e-6 and abs(y(b).min()+4.3) < 1e-6 for b in of(k)), (k, of(k))
     h = of('house'); assert abs(min(y(b).min() for b in h)-8) < 1e-6 and np.allclose(h[:, 4], 1) and len(h) == 12 and max(outline(b[[0, 1, 3, 4, 6]])[:, 0].max() for b in h) < 12+1e-6, h
-    assert of('lamp_1')[0, 7] == 2 and of('tree_1')[0, 7] == 1 and np.allclose(of('tree_1')[0, 3:5], .4) and len(of('lamp_1')) == 1; print(f'self-check OK: {len(B)} boxes')
+    assert of('lamp_1')[0, 7] == 2 and of('tree_1')[0, 7] == 1 and np.allclose(of('tree_1')[0, 3:5], .4) and of('poplar')[:, 7].tolist() == [1] and np.allclose(of('poplar')[0, 3:5], .3) and len(of('lamp_1')) == 1; print(f'self-check OK: {len(B)} boxes')
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); ap.add_argument('--reach', type=float, default=40); ap.add_argument('--trunk', type=float, default=.3); ap.add_argument('--self-check', action='store_true'); a = ap.parse_args()

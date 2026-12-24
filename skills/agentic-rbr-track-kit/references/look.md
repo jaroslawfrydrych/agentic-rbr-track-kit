@@ -36,6 +36,7 @@ Also:
 - Look down long straight parts and across squares; repetition shows there, not in close views.
 - Vary by variants, slow tone changes, and rotated or mirrored instances. Do not add random damage.
 - Neighbouring objects of one kind must differ: the reference project used up to 4 variants per colour set of tyre stacks.
+- Tyre stacks stand close to the car, so the tread must be dense and readable, with real tyre proportions. A plain dark cylinder was rejected by the user of the reference project. Fix it in the `tyre` texture first, not with more triangles.
 - Scatter plants in clumps with gaps, not on a grid.
 
 ## Markings and decals

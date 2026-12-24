@@ -60,7 +60,7 @@ Core order, once the data is ready:
 rbr_ground_points -> rbr_classes -> rbr_kerb_steps -> rbr_mesh
   -> your tools/ scripts (write model/objects_*.npz)
   -> rbr_textures -> rbr_surface -> rbr_scatter -> rbr_backdrop
-  -> rbr_line -> rbr_collision_objects -> rbr_scene
+  -> rbr_line -> rbr_collision_objects -> rbr_check_walls -> rbr_scene
   -> checks -> rbr_export --trial -> rbr_shadows (last) -> rbr_export
 ```
 
@@ -161,7 +161,7 @@ To see the pipeline run without any data, use `scripts/rbr_demo.py` with a new f
 
 Start as soon as the first materials exist, not after phase 6. Repeat after every **new kind** of object or material.
 
-1. `rbr_line` → `rbr_collision_objects` → `rbr_scene` → `rbr_export --trial`. The line may still be the draft from phase 1.
+1. `rbr_line` → `rbr_collision_objects` → `rbr_check_walls` → `rbr_scene` → `rbr_export --trial`. The line may still be the draft from phase 1.
 2. Read errors and warnings. Files may be written even when there are errors, so their presence proves nothing.
 3. If the user can, load this version in the game now. One early drive shows more than many renders.
 
@@ -186,7 +186,7 @@ Run the methods in [pitfalls.md](pitfalls.md), "Review and checks". List first, 
 4. Choose each object's collision by its effect: a wall stops the car, a tyre stack moves, a hedge slows. Ask the user when the effect is not obvious.
 5. Pacenotes: the exporter docs recommend an external tool. Notes edited outside Blender survive a new export only with "Keep existing pacenotes" ([exporting](https://richardburnsrally.github.io/blender-track-exporter/exporting.html)).
 
-**Exit check:** `rbr_check_drive` passes along the whole line; the user approved a top-view plan.
+**Exit check:** `rbr_check_drive` passes along the whole line; `rbr_check_walls` finds nothing, or every item left is a known decision; the user approved a top-view plan.
 **Update:** `DECISIONS.md` (consent, collision choices), `ROUTE.md`, `REVIEW.md`.
 
 ## Phase 10. Life and finish
@@ -195,6 +195,14 @@ Run the methods in [pitfalls.md](pitfalls.md), "Review and checks". List first, 
 1. Moving grass and bushes near the road; see "Plants" in [look.md](look.md).
 2. Spectators, if wanted: own or clearly licensed models. Take positions from the onboard; a tape alone does not prove that people stood there. Set a minimum distance from the line and show the user the plan from above.
 3. Dirt and gravel pulled onto the road where cars cut corners, only with evidence from photos or the user.
+4. Finishing checklist. These are proposals from one project's review, not proven recipes. Go through them with the user, one small step at a time:
+   - **Short cuts:** find where leaving the road saves time. Block it with something that really stood there, or agree the change on a plan first. Pavements and grass need a physics material with the right grip.
+   - **Kerbs and corners:** sand and dirt along the kerbs through blending; faint tyre marks at braking points.
+   - **Event furniture:** movable temporary fences, crowd barriers, road signs with collision, rally signs with correct graphics and order, lamps facing the right way.
+   - **People:** marshals, photographers and timing equipment at start, finish and chicanes; see marshals in [exporter.md](exporter.md).
+   - **Past the finish and far away:** nothing empty after the finish; distant objects the car cannot reach belong to the always visible backdrop.
+   - **Pacenotes:** grade corners by measured angle and radius, with distances between them.
+   - **Replay cameras:** mix trackside and high views, and check with a ray that nothing stands between camera and car.
 
 **Exit check:** another trial export with 0 errors; drive check repeated.
 **Update:** `DECISIONS.md`, `SOURCES.md`, `REVIEW.md`.

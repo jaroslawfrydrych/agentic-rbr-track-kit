@@ -31,7 +31,8 @@ What to collect, where to look, and what you may do with it. Record every file i
 
 - LiDAR noise is about 5 cm per point on one site. Do not carry it into the road mesh.
 - An orthophoto also shows shadows, parked cars and tree crowns over the edge.
-- An automatic 3D model from LiDAR and orthophoto is good for measuring. It is not a game mesh.
+- An automatic 3D model from LiDAR and orthophoto is good for looking and measuring. It is not a game mesh.
+- List the places where the chosen flight has no points. Compare them with a second flight, after correcting the measured height difference, and record which places were filled that way.
 
 ### Which orthophoto
 

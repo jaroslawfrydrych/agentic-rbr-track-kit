@@ -11,6 +11,7 @@ Method: make the **whole list of differences** first, in `docs/REVIEW.md`; then 
 | Mesh | `rbr_check_mesh`, `rbr_mesh_stats` | holes, edges with more than 2 faces, densities ([mesh.md](mesh.md)) |
 | Overlap | `rbr_check_overlap` | fence on the road, tree in a building, wall in a wall |
 | Drive-through | `rbr_check_drive` | the car body along the whole line against all collision |
+| Missing collision | `rbr_check_walls` | visible walls, trunks and posts the car can reach that have no collision |
 | Export | `rbr_export --trial` | 0 errors, warnings understood |
 | Game | the user | the list in [workflow.md](workflow.md), phase 11 |
 
@@ -24,7 +25,7 @@ Method: make the **whole list of differences** first, in `docs/REVIEW.md`; then 
 
 **Overlap.** Look at every hit; some are correct.
 
-**Drive-through.** Move a car-sized box (about 4.2 × 1.8 m) along the line in small steps and test all collision: fixed, movable and soft. Then run a **wider** box that must hit the gates. If it hits nothing, the test is broken. A post close to the road may be real and is not automatically an error. Also check the reverse: visible walls within the car's reach that have no collision.
+**Drive-through.** Move a car-sized box (about 4.2 × 1.8 m) along the line in small steps and test all collision: fixed, movable and soft. Then run a **wider** box that must hit the gates. If it hits nothing, the test is broken. A post close to the road may be real and is not automatically an error. Also check the reverse with `rbr_check_walls`: visible walls, trunks and posts within the car's reach that have no collision. Test it once too: remove one box and it must name that object.
 
 **Test the test.** Any check that has never failed may be checking nothing. Give it one known error.
 

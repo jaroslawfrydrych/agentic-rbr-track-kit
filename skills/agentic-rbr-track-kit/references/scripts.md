@@ -55,6 +55,7 @@ What each script does, which files connect them, and how to write a script for o
 | `rbr_check_mesh` | holes, slivers, heights against LiDAR | `mesh.npz`, `ground.npy` | text, `check_heights.csv` | Python |
 | `rbr_mesh_stats` | density by distance, for any scene | `.blend` or `mesh.npz` | text | Blender or Python |
 | `rbr_check_drive` | move a car-sized box along the line, list what it touches | `stage.blend`, `line.npz` | text, exit code | Blender |
+| `rbr_check_walls` | list visible walls, trunks and posts the car can reach that have no collision | `objects_*.npz`, `mesh.npz`, `line.npz`, `collision_objects.npz`, `sources/route/walls.csv` if present | text, `check_walls.png`, exit code | Python |
 | `rbr_check_overlap` | objects that cut into the road, float or are sunk | `stage.blend` | text, exit code | Blender |
 
 ## Try it without data
@@ -71,7 +72,7 @@ python SKILL/scripts/rbr_check_mesh.py
 
 The last command must end with exit code 0 and show 0 for every defect. If not, solve that first.
 
-`SKILL` is the skill folder. Ground points are already in the demo. Then run, in this order: `rbr_textures`, `rbr_surface`, `rbr_scatter --tufts`, `rbr_backdrop`, `rbr_line`, `rbr_collision_objects`, and in Blender `rbr_scene`, `rbr_check_drive`, `rbr_check_overlap`, `rbr_export --trial`, `rbr_shadows`, `rbr_export --trial`, `rbr_view`. This chain was run from a fresh install on 2026-12-24 with 0 export errors and 0 warnings; the project folder grew to about 140 MB [measured].
+`SKILL` is the skill folder. Ground points are already in the demo. Then run, in this order: `rbr_textures`, `rbr_surface`, `rbr_scatter --tufts`, `rbr_backdrop`, `rbr_line`, `rbr_collision_objects`, `rbr_check_walls`, and in Blender `rbr_scene`, `rbr_check_drive`, `rbr_check_overlap`, `rbr_export --trial`, `rbr_shadows`, `rbr_export --trial`, `rbr_view`. This chain was run from a fresh install on 2026-12-24 with 0 export errors and 0 warnings; the project folder grew to about 140 MB [measured].
 
 `--trial` exports with the temporary id 9999 to `model/export/trial`. Never publish that package.
 

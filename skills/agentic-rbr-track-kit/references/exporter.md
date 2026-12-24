@@ -93,7 +93,8 @@ Page: [objects-driveline](https://richardburnsrally.github.io/blender-track-expo
 Official Bisanne sample [measured]: a point every 5-6 m, Start about 38 m from the start of the curve, Car Location about 4 m before Start, splits near 1/3 and 2/3, End of Stage about 100 m after Finish, curve ends about 50 m later. Use these as defaults.
 
 - Start clock: append the `START_CLOCK` object from the official file and keep its name. Link: [stage-assets](https://richardburnsrally.github.io/blender-track-exporter/stage-assets.html), download rules: [samples.md](samples.md).
-- The game adds its own marshal and table at the stop [game]. Leave room there and check the place in game.
+- Marshals: do not count on the game to add them. The exporter has no marshal model. In a test drive of the reference project no marshal appeared at the start or the finish [game], and the finish-to-summary step did not work there either, so a setup fault is possible. Check the finish and End of Stage first, leave room at the stop, and tell the user that marshals are an open point.
+- Stop boards: the Bisanne sample has two, about 5 m before End of Stage [measured].
 - Measure the gap from the driveline to walls and buildings, not only to the road edge.
 
 ## 5. Brake wall
@@ -128,6 +129,10 @@ Soft collision Empties ([object-settings](https://richardburnsrally.github.io/bl
 
 Spectators:
 - The game reacts when the car enters the Empty, even without touching the figure [game]. The Empty must not reach past the fence or tape onto the road. At a slanted fence, use more, smaller Empties.
+- Two kinds work together: a hard static shape with physics `SPECTATOR` and a soft Empty. Check both against the same limit.
+- Start each shape about 0.2 m **behind** the rear face of the fence, wall or tape and let it grow backwards, away from the road. In the reference project 94 of 264 shapes stuck out in front, by up to 1.12 m, and the game counted hits without contact [game]. The corrected version is not yet confirmed in game.
+- Put people within about 1.6 m of each other into one shape [guess]. The Bisanne sample uses an Empty scale of 4.9 × 4.9 × 1.55 [measured].
+- Least distance from the driven line on one site: 6 m for spectators, 5 m for marshals [guess]. Ask for more on the outside of fast bends.
 - Animated people are not supported. Build your own figures as an Object Block with amplitude 0.
 
 All collision shapes:
@@ -143,6 +148,7 @@ Page: [objects-fences](https://richardburnsrally.github.io/blender-track-exporte
 - Mesh with edges only: open chains with at least 2 posts. Closed loops are skipped.
 - Kinds: Tape, Net, Barbed Wire. The game draws them, so they do not show in a Blender render.
 - Tape on the add-on preview [measured there, not in game]: post 1.0 m high, one band 0.86-0.91 m above the point, 14 texture repeats per span whatever its length. The texture is opaque.
+- Check an exported `.fnc` file: its second 32-bit unsigned integer is the number of fences [measured on one file with 32 fences]. It must match the scene.
 - Two bands need two fences. Sink a fence into the ground to lower its band.
 
 ## 8. Swaying plants
