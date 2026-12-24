@@ -40,7 +40,7 @@ What each script does, which files connect them, and how to write a script for o
 | `rbr_scatter` | place listed trees and bushes, grass tufts along the verge | `mesh.npz`, `sources/route/plants.csv` | `objects_plants.npz` | Python |
 | `rbr_backdrop` | distant surroundings, joined to the mesh border | `mesh.npz`; optional terrain model | `objects_backdrop.npz` | Python |
 | `rbr_line` | driven line with heights and events | `line.csv`, `mesh.npz`, `stage.json` | `line.npz` | Python |
-| `rbr_collision_objects` | simple collision boxes near the driven line; the group name and words in object names decide the shape or skip it | `objects_*.npz`, `mesh.npz`, `line.npz` | `collision_objects.npz`, plan PNG | Python |
+| `rbr_collision_objects` | simple collision boxes near the driven line; one per wall piece, trunk, post or rock; the group name and words in object names decide the shape or skip it | `objects_*.npz`, `mesh.npz`, `line.npz`, `sources/route/collision_manual.csv` if present | `collision_objects.npz`, plan PNG | Python |
 
 ## Scene, checks, export
 
@@ -55,7 +55,7 @@ What each script does, which files connect them, and how to write a script for o
 | `rbr_check_mesh` | holes, slivers, heights against LiDAR | `mesh.npz`, `ground.npy` | text, `check_heights.csv` | Python |
 | `rbr_mesh_stats` | density by distance, for any scene | `.blend` or `mesh.npz` | text | Blender or Python |
 | `rbr_check_drive` | move a car-sized box along the line, list what it touches | `stage.blend`, `line.npz` | text, exit code | Blender |
-| `rbr_check_walls` | list visible walls, trunks and posts the car can reach that have no collision | `objects_*.npz`, `mesh.npz`, `line.npz`, `collision_objects.npz`, `sources/route/walls.csv` if present | text, `check_walls.png`, exit code | Python |
+| `rbr_check_walls` | list visible walls, trunks, posts and rocks the car can reach that have no collision; also prints the objects skipped by name | `objects_*.npz`, `mesh.npz`, `line.npz`, `collision_objects.npz`, `sources/route/walls.csv` if present | text, `check_walls.png`, exit code | Python |
 | `rbr_check_overlap` | objects that cut into the road, float or are sunk | `stage.blend` | text, exit code | Blender |
 
 ## Try it without data
@@ -90,7 +90,8 @@ Local coordinates: X = E - origin E, Y = N - origin N, Z = height, in metres. Fi
 | `sources/route/surfaces.geojson` | polygons with `class`, `certainty`, `source`; later ones win, uncovered ground is grass |
 | `sources/route/line.csv` | header `E,N`; the driven line from start to finish |
 | `sources/route/bumps.csv` | optional; `E,N,height_m,length_m,width_m,source` |
-| `sources/route/walls.csv` | optional; `E,N`, the brake wall |
+| `sources/route/walls.csv` | optional; `E,N`, the brake wall; it must enclose the whole driven line, or `rbr_check_walls` stops |
+| `sources/route/collision_manual.csv` | optional; `E,N,length,width,height,rotation,kind`: your own collision shapes. Metres, degrees counter-clockwise from east, height above the ground up to 4 m. `kind`: `METAL_BARRIER`, `TREE`, `METAL_POLE`, or `SOFT` (a cylinder, `width` is its diameter) |
 | `sources/route/plants.csv` | optional; `E,N,kind,height_m,source`; kinds are listed in `rbr_scatter.py` |
 | `model/materials.json` | exceptions for materials, see below; `rbr_surface` adds entries for the ground |
 
@@ -112,7 +113,7 @@ Default surface classes: `grass`, `asphalt`, `concrete`, `paving`, `pavement`, `
 | `model/objects_<group>.npz` | `V`, `F`, `uv` (m,3,2), `color` (m,3,3), `mat` (m), `materials`, `obj` (m), `names` |
 | the same, optional | `sway` (n,3): amplitude, frequency, phase per vertex, for `OBJECT_BLOCK` materials; without it the object stands still |
 | the same, for copies | `inst` (k,6): index in `protos`, x, y, z, rotation, scale; `protos`: names of the copied objects |
-| `model/collision_objects.npz` | `boxes` (k,8): x, y, z of the bottom, length, width, height, rotation, kind; `soft` (j,5): x, y, z, radius, height; `kinds`: optional physics names, `kind` is the index |
+| `model/collision_objects.npz` | `boxes` (k,8): x, y, z of the bottom, length, width, height, rotation, kind; `soft` (j,5): x, y, z, radius, height; `kinds`: optional physics names, `kind` is the index. Written anew on every run: put your own shapes in `collision_manual.csv` |
 
 - `m` is the number of triangles. Arrays with (m,3,...) hold one value for each triangle corner.
 - Rotations are in radians about Z.
@@ -170,7 +171,7 @@ np.savez_compressed(cfg.path('model/objects_posts.npz'), V=V, F=F, uv=uv, color=
 print(len(xy), 'posts')
 ```
 
-Then run `rbr_scene` again. Collision for the posts is a separate step: `rbr_collision_objects`, or your own rows in `boxes`.
+Then run `rbr_scene` again. Collision for the posts is a separate step: `rbr_collision_objects`, or your own rows in `sources/route/collision_manual.csv`.
 
 ### Things that are not a mesh
 

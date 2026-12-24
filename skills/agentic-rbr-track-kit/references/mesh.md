@@ -106,7 +106,7 @@ Hard limits per shape: **30 vertices, 84 edges, 56 triangles**; at most 8192 dif
 - **Hedges** that slow the car: test the chosen preset in the game. A `BUSH` soft collision alone had no effect in the reference project.
 - Keep spectator collision behind the fence or tape: touching that shape ends the stage, even without touching the visible person.
 
-`scripts/rbr_collision_objects.py` prepares the shapes and `scripts/rbr_check_walls.py` lists what it missed; how to check them is in [pitfalls.md](pitfalls.md).
+`scripts/rbr_collision_objects.py` prepares the shapes and `scripts/rbr_check_walls.py` lists what it missed. Rocks and heaps get upright boxes around their outline at car height; model a separate low shape if the car must ride up on them. Faces under 45° count as drivable [guess]. Add your own shapes in `sources/route/collision_manual.csv` ([scripts.md](scripts.md)). How to check them is in [pitfalls.md](pitfalls.md).
 
 ## Budget
 - Working target: about 600–800k triangles in total (proposal, from the two examples).

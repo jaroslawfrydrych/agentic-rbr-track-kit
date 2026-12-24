@@ -11,7 +11,7 @@ Method: make the **whole list of differences** first, in `docs/REVIEW.md`; then 
 | Mesh | `rbr_check_mesh`, `rbr_mesh_stats` | holes, edges with more than 2 faces, densities ([mesh.md](mesh.md)) |
 | Overlap | `rbr_check_overlap` | fence on the road, tree in a building, wall in a wall |
 | Drive-through | `rbr_check_drive` | the car body along the whole line against all collision |
-| Missing collision | `rbr_check_walls` | visible walls, trunks and posts the car can reach that have no collision |
+| Missing collision | `rbr_check_walls` | visible walls, trunks, posts and rocks the car can reach that have no collision |
 | Export | `rbr_export --trial` | 0 errors, warnings understood |
 | Game | the user | the list in [workflow.md](workflow.md), phase 11 |
 
@@ -25,7 +25,7 @@ Method: make the **whole list of differences** first, in `docs/REVIEW.md`; then 
 
 **Overlap.** Look at every hit; some are correct.
 
-**Drive-through.** Move a car-sized box (about 4.2 × 1.8 m) along the line in small steps and test all collision: fixed, movable and soft. Then run a **wider** box that must hit the gates. If it hits nothing, the test is broken. A post close to the road may be real and is not automatically an error. Also check the reverse with `rbr_check_walls`: visible walls, trunks and posts within the car's reach that have no collision. Test it once too: remove one box and it must name that object.
+**Drive-through.** Move a car-sized box (about 4.2 × 1.8 m) along the line in small steps and test all collision: fixed, movable and soft. Then run a **wider** box that must hit the gates. If it hits nothing, the test is broken. A post close to the road may be real and is not automatically an error. Also check the reverse with `rbr_check_walls`: visible walls, trunks and posts within the car's reach that have no collision. Test it once too: remove one box and it must name that object. Read its list of objects skipped by name: a wall called `grass_edge` is skipped, `grass_bank_wall` is not.
 
 **Test the test.** Any check that has never failed may be checking nothing. Give it one known error.
 
@@ -49,7 +49,10 @@ Method: make the **whole list of differences** first, in `docs/REVIEW.md`; then 
 - When changing code automatically, check that the replaced text occurs exactly once.
 - After the mesh changes, face indices change. Rerun all later steps; old `surface.npz` or object files no longer fit.
 - Adding a random texture or object in the middle of a list changes all later ones. Use a separate seed and add at the end.
-- Shared code for heights must stop on NaN. A NaN position can later appear as an export warning about a "near-zero scale" collision instance.
+- A checker that reuses the detection code of the generator repeats its mistakes and reports nothing. Measure the visible mesh again in the checker.
+- Test the ground along a wall, not only at its middle. A roof edge or terrace can be out of reach at one end and at bumper height at the other [measured].
+- Weld vertices that are a few centimetres apart before building a mesh, or Blender's `mesh.validate()` removes faces.
+- Shared code for heights must stop on NaN. Where objects may stand partly outside the ground mesh, drop the points without ground first. A NaN position can later appear as an export warning about a "near-zero scale" collision instance.
 
 ## Blender and exporter
 - Never have two processes writing one `.blend`, also across sessions.

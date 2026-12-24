@@ -50,7 +50,7 @@ Matching a real surface to a name is a judgement: mark it unverified until drive
 - **Surfaces:** gravel, soil, needles and leaves, grass in the middle strip.
 - **Mesh focus:** road profile, ruts and banks, stumps close to the edge.
 - **Roadside collision:** trunks next to the road first; no detailed collision deep in the forest.
-- **Objects:** few tree models, many instances; simple tree rows behind; undergrowth, log piles.
+- **Objects:** few tree models, many instances; simple tree rows behind (a row in one object gets one collision box per trunk only while the trunks are more than about 1 m apart, measured 0.4 m above the ground; where crowns touch the ground, make every tree its own object); undergrowth, log piles.
 - **Watch:** alpha planes cost performance and shadow-bake time. Test a dense sample for frame rate before planting everything.
 
 ## Mountain — *unproven*

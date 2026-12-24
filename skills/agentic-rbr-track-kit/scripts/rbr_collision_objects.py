@@ -1,13 +1,18 @@
 """Collision boxes behind the walls, fences, trees and poles of model/objects_*.npz.
 Usage: rbr_collision_objects.py [--reach M] [--trunk M]     (after rbr_mesh.py, rbr_line.py and the object scripts, before rbr_scene.py)
        rbr_collision_objects.py --self-check                synthetic objects, no project needed
-Input: model/objects_*.npz, model/mesh.npz, model/line.npz. Output: model/collision_objects.npz (boxes, soft, kinds, names), model/collision_objects.png (plan).
+Input: model/objects_*.npz, model/mesh.npz, model/line.npz; sources/route/collision_manual.csv if present. Output: model/collision_objects.npz (boxes, soft, kinds, names), model/collision_objects.png (plan).
 --reach: only objects this close to the driving line, default 40 m; what is further needs a barrier in front of it.
 --trunk: box width for trees whose crown reaches the ground in the model, default 0.3 m (eyeballed).
 A box stands behind the visible wall (outward normals); a thin fence lines up with it on the road side and the extra thickness goes away from the road.
-No collision by design, decided by a word in the object name: see SKIP. Group names starting with "building" get boxes 1 m deep instead of thin ones."""
-import argparse, glob, os, re, sys, numpy as np, cv2
+Every separate trunk or post of one object gets its own box. Steep faces that are not vertical (rocks, heaps) get boxes around their outline at car height.
+No collision by design, decided by a word in the object name: see SKIP; a word from SOLID in the same name overrules it (grass_bank_wall gets boxes). Group names starting with "building" get boxes 1 m deep instead of thin ones.
+Your own shapes go into collision_manual.csv, not into the npz, which every run writes anew. Columns: E,N,length,width,height,rotation,kind
+(metres, degrees counter-clockwise from east, height above the ground up to 4 m; kind METAL_BARRIER, TREE, METAL_POLE or SOFT; SOFT is a cylinder, width is its diameter)."""
+import argparse, csv, glob, os, re, sys, numpy as np, cv2
 from scipy.spatial import cKDTree
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
 from rbr_check_mesh import height
 
 BAND = .25, 1.2         # a wall counts when it reaches into this band above the ground (m)
@@ -15,22 +20,51 @@ PIECE, BELOW = 5., .5   # longest box: a 50 m box let the car through in a game 
 THIN, SHORT = .3, .3    # least thickness, shortest wall
 CLEAR = .95             # least distance from the driving line: half a car plus 5 cm
 SKIP = {'hedge', 'bush', 'shrub', 'grass', 'tuft', 'tufts', 'line', 'lines', 'marking', 'markings', 'tape', 'decal', 'leaves', 'people', 'person', 'spectator', 'spectators', 'crowd'}
+SOLID = {'wall', 'walls', 'bank', 'fence', 'barrier', 'rail', 'guardrail', 'rock', 'rocks', 'stone', 'boulder', 'building', 'house'}
+STEEP = .7              # |normal z| under this is an obstacle, above it a slope to drive on: 45 degrees (guess)
+LEVELS = .26, .6, 1.15  # heights above the ground where the outline of steep faces is taken
+TREE_GAP, TREE_MAX = 1., 6.   # parts of one tree are closer than this; a wider group is several trees that cannot be told apart
 TREE, POLE = {'tree', 'trees', 'trunk', 'poplar', 'conifer'}, {'pole', 'lamp', 'post', 'mast', 'sign', 'bollard'}
 KINDS = ['METAL_BARRIER', 'TREE', 'METAL_POLE']
 words = lambda name: set(re.findall('[a-z]+', name.lower()))
+skipped = lambda name: bool(words(name) & SKIP) and not words(name) & SOLID
 
-def foot(T, z):
-    """Plan extent of the cut through triangles T at height z: centre and size, or None."""
-    a, b = T.reshape(-1, 3), np.roll(T, -1, 1).reshape(-1, 3); k = (a[:, 2] > z) != (b[:, 2] > z)
-    if not k.any(): return None
-    a, b = a[k], b[k]; p = (a+(b-a)*((z-a[:, 2])/(b[:, 2]-a[:, 2]))[:, None])[:, :2]; return (p.min(0)+p.max(0))/2, p.max(0)-p.min(0)
+def above(T, ground, longest=PIECE/2):
+    """T split until no edge is longer than longest in plan, with heights above the ground, and the source triangle of each part."""
+    T, i, done = T, np.arange(len(T)), []
+    while len(T):
+        e = np.hypot(*np.moveaxis(np.roll(T, -1, 1)-T, -1, 0)[:2]); j = e.argmax(1); r = np.arange(len(T)); big = e[r, j] > longest; done.append((T[~big], i[~big])); T, i, j, r = T[big], i[big], j[big], np.arange(big.sum())
+        a, b, c = T[r, j], T[r, (j+1) % 3], T[r, (j+2) % 3]; m = (a+b)/2; T, i = np.concatenate([np.stack([a, m, c], 1), np.stack([m, b, c], 1)]), np.r_[i, i]
+    H, i = (np.concatenate(x) for x in zip(*done)); H = H.copy(); H[:, :, 2] -= ground(H.reshape(-1, 3)[:, :2]).reshape(-1, 3); return H, i
+
+def cut(H, z, step=.1):
+    """Points every step metres along the cut through triangles H at height z. H has heights above the ground; NaN is outside it."""
+    a, b = H, np.roll(H, -1, 1); k = (a[:, :, 2] > z) != (b[:, :, 2] > z); two = k.sum(1) == 2; a, b, k = a[two], b[two], k[two]
+    if not len(a): return np.zeros((0, 2))
+    a, b = a[k], b[k]; p = (a+(b-a)*((z-a[:, 2])/(b[:, 2]-a[:, 2]))[:, None])[:, :2].reshape(-1, 2, 2); p = p[np.isfinite(p).all((1, 2))]
+    n = np.ceil(np.hypot(*(p[:, 1]-p[:, 0]).T)/step).astype(int)+1; i = np.repeat(np.arange(len(p)), n); t = (np.arange(len(i))-np.repeat(np.cumsum(n)-n, n))/np.maximum(n[i]-1, 1); return p[i, 0]+(p[i, 1]-p[i, 0])*t[:, None]
+
+def groups(p, gap):
+    """Splits points into groups that are about gap or more apart."""
+    if not len(p): return []
+    c, i = np.unique(np.round(p/(gap/4)), axis=0, return_inverse=True); e = cKDTree(c).query_pairs(4.01, output_type='ndarray'); g = connected_components(coo_matrix((np.ones(len(e)), e.T), shape=(len(c),)*2), directed=False)[1][i.ravel()]
+    o = np.argsort(g, kind='stable'); return np.split(p[o], np.flatnonzero(np.diff(g[o]))+1)
+
+def foot(H, gap):
+    """Centre and size of every separate part of the cut 0.4 m above the ground."""
+    return [((p.min(0)+p.max(0))/2, np.ptp(p, 0)) for p in groups(cut(H, .4), gap)]
 
 def walls(T, ground):
     """Vertical triangles that reach into BAND: (start, end, outward normal, bottom, top)."""
     n = np.cross(T[:, 1]-T[:, 0], T[:, 2]-T[:, 0]); L = np.linalg.norm(n, axis=1); k = (L > 1e-6) & (abs(n[:, 2]) < .2*L); T, m = T[k], n[k, :2]
     if not len(T): return []
-    m = m/np.hypot(*m.T)[:, None]; u = np.c_[-m[:, 1], m[:, 0]]; q = np.einsum('ijk,ik->ij', T[:, :, :2]-T[:, :1, :2], u); a, b = (T[:, 0, :2]+u*x[:, None] for x in (q.min(1), q.max(1))); g = ground((a+b)/2); z0, z1 = T[:, :, 2].min(1), T[:, :, 2].max(1)
-    return [x for x, f in zip(zip(a, b, m, z0, z1), (z1 > g+BAND[0]) & (z0 < g+BAND[1])) if f]
+    m = m/np.hypot(*m.T)[:, None]; u = np.c_[-m[:, 1], m[:, 0]]; q = np.einsum('ijk,ik->ij', T[:, :, :2]-T[:, :1, :2], u); a, b = (T[:, 0, :2]+u*x[:, None] for x in (q.min(1), q.max(1))); z0, z1 = T[:, :, 2].min(1), T[:, :, 2].max(1)
+    def low(a, b, z0, z1): g = ground((a+b)/2); return (z1 > g+BAND[0]) & (z0 < g+BAND[1])
+    ok = low(a, b, z0, z1); out = [x for x, f in zip(zip(a, b, m, z0, z1), ok) if f]
+    for i in np.flatnonzero(~ok):   # the ground along a wall is not level: test it again in pieces, at both ends and the middle
+        n = int(np.ceil(np.hypot(*(b[i]-a[i]))/PIECE)); p = a[i]+(b[i]-a[i])*np.linspace(0, 1, 2*n+1)[:, None]; f = low(p, p, z0[i], z1[i])
+        out += [(p[k], p[k+2], m[i], z0[i], z1[i]) for k in range(0, 2*n, 2) if f[k:k+3].any()]
+    return out
 
 def merge(S, longest=15.):
     """Joins collinear pieces with the same normal: (start, end, normal, top at start, top at end)."""
@@ -71,22 +105,43 @@ def outline(b, step=None):
     if step: n = max(2, int(np.ceil(b[2]/step))+1); x = np.repeat(np.linspace(-b[2]/2, b[2]/2, n), 3), np.tile([-b[3]/2, 0, b[3]/2], n)
     return np.c_[b[0]+c*x[0]-s*x[1], b[1]+s*x[0]+c*x[1]]
 
-def build(objects, ground, line, reach=40., trunk=.3):
-    """objects: (name, triangles (n, 3, 3), is a building). ground(xy) -> z. Returns boxes (k, 8), object name per box, names without collision."""
+def rest(p, boxes):
+    """Boxes (x, y, length, width, rotation) around the points p that no box covers yet.
+    ponytail: a slope becomes an upright box round its outline at car height; model a separate low collision mesh when the car must ride up on it."""
+    for b in boxes: c, s = np.cos(b[4]), np.sin(b[4]); p = p[(abs((p-b[:2])@np.array([[c, -s], [s, c]])) > np.array(b[2:4])/2+.25).any(1)]
+    out = []
+    for q in groups(p, .3):
+        r = np.radians(cv2.minAreaRect(q.astype('float32'))[2]); R = np.array([[np.cos(r), -np.sin(r)], [np.sin(r), np.cos(r)]]); l = q@R; size = np.ptp(l, 0)
+        if size.max() < SHORT: continue
+        n = np.maximum(1, np.ceil(size/PIECE-1e-6)); cell = np.minimum((l-l.min(0))//(np.maximum(size, .01)/n), n-1)
+        for c in np.unique(cell, axis=0): k = l[(cell == c).all(1)]; lo, hi = k.min(0), k.max(0); out.append([*R@((lo+hi)/2), *np.maximum(hi-lo, THIN), r])
+    return out
+
+def build(objects, ground, line, reach=40., trunk=.3, manual=()):
+    """objects: (name, triangles (n, 3, 3), is a building). ground(xy) -> z. manual: (x, y, length, width, rotation, height, kind). Returns boxes (k, 8), object name per box, names without collision."""
     line = cKDTree(line); out, names, none = [], [], {}
     def put(b, kind, name):   # cut to PIECE; every piece stands on its own ground
         n = max(1, int(np.ceil(b[2]/PIECE-1e-6))); u = np.array([np.cos(b[4]), np.sin(b[4])])
         for k in (np.arange(n)+.5)/n-.5:
-            p = [*(b[:2]+u*k*b[2]), b[2]/n, b[3], b[4]]; g = ground(np.r_[outline(p), [p[:2]]]); z = g.min()-BELOW; top = min(b[5]+(b[6]-b[5])*(k+.5), g.max()+4)
+            p = [*(b[:2]+u*k*b[2]), b[2]/n, b[3], b[4]]; g = ground(np.r_[outline(p), [p[:2]]]); g = g[np.isfinite(g)]
+            if not len(g): continue   # outside the ground mesh
+            z = g.min()-BELOW; top = min(b[5]+(b[6]-b[5])*(k+.5), g.max()+4)
             if top > z+BELOW+.1: out.append([*p[:2], z, *p[2:4], top-z, p[4], kind]); names.append(name)
     for name, T, building in objects:
-        T = np.asarray(T, float); w = words(name)
-        if w & SKIP: none[name] = 'by name'; continue
+        T = np.asarray(T, float); w = words(name); first = len(out)
+        if skipped(name): none[name] = 'by name'; continue
         q = T.reshape(-1, 3)[:, :2]; q = np.r_[q, T[:, :, :2].mean(1)]
         if line.query(q)[0].min() > reach: continue
-        c = q.mean(0); f = foot(T, ground(c[None])[0]+.4); tree = bool(w & TREE)
-        if f and (f[1].max() < 1 or tree or w & POLE and f[1].max() < 1.5):
-            s = f[1] if f[1].max() < 1 else np.full(2, trunk); s = np.maximum(s, .15); put(np.array([*f[0], *s, 0, *[T[:, :, 2].max()]*2]), 1 if tree else 2 if w & POLE else 0, name); continue
+        H, part = above(T, ground); tree, pole = bool(w & TREE), bool(w & POLE); inside = np.zeros(len(T), bool); wide = 0
+        for c, size in foot(H, TREE_GAP if tree else .3):   # one box per trunk or post
+            if not (size.max() < 1 or tree or pole and size.max() < 1.5) or line.query(c)[0] > reach: continue
+            k = (abs(T[:, :, :2]-c) < size/2+.06).all((1, 2)); inside |= k; wide = max(wide, size.max()); s = np.maximum(size if size.max() < 1 else np.full(2, trunk), .15)
+            put(np.array([*c, *s, 0, *[T[k if k.any() and not (tree or pole) else slice(None), :, 2].max()]*2]), 1 if tree else 2 if pole else 0, name)
+        if tree:
+            if wide > TREE_MAX: none[name] = f'one box for a group {wide:.0f} m wide: make every tree its own object'
+            if len(out) == first: none[name] = 'no trunk at 0.4 m above the ground'
+            continue
+        n = np.cross(T[:, 1]-T[:, 0], T[:, 2]-T[:, 0]); H = H[((abs(n[:, 2]) < STEEP*np.linalg.norm(n, axis=1)) & ~inside)[part]]; high = T[:, :, 2].max(); T = T[~inside]
         S = walls(T, ground); S = merge(S) if S else []; W = [b for b in wall_boxes(S, building, ground, line) if line.query(outline(b, 1.))[0].min() <= reach]; W.sort(key=lambda b: -b[2]); keep = []
         for b in W:    # a box inside a longer one is not needed
             for k in keep:
@@ -94,7 +149,10 @@ def build(objects, ground, line, reach=40., trunk=.3):
                 if (abs(r) < np.array(k[2:4])/2+.06).all() and max(b[5:]) < min(k[5:])+.15: break
             else: keep.append(b)
         for b in keep: put(np.array(b), 0, name)
-        if not keep: none[name] = 'no wall 0.25-1.2 m above the ground'
+        p = np.concatenate([cut(H, z) for z in LEVELS]); p = p[line.query(p)[0] <= reach] if len(p) else p
+        for b in rest(p, [[*b[:2], *b[3:5], b[6]] for b in out[first:]]): put(np.array([*b, *[high]*2]), 0, name)
+        if len(out) == first: none[name] = 'nothing steep 0.25-1.2 m above the ground'
+    for x, y, l, w, rot, h, kind in manual: u = np.array([np.cos(rot), np.sin(rot)])*l/2; put(np.array([x, y, l, w, rot, *ground(np.array([(x, y)-u, (x, y)+u]))+h]), kind, 'manual')
     return np.array(out).reshape(-1, 8), np.array(names, dtype=str), none
 
 def load_objects(files, line, reach):
@@ -109,24 +167,34 @@ def load_objects(files, line, reach):
             if near.query((x, y))[0] < reach+20 and len(t): c, n = np.cos(rot), np.sin(rot); objects.append((protos[int(k)], t@np.array([[c, n, 0], [-n, c, 0], [0, 0, 1]])*s+(x, y, z), b))
     return objects
 
+def load_manual(path, origin, ground):
+    """Rows of collision_manual.csv: boxes for build() and soft cylinders (x, y, z, radius, height)."""
+    boxes, soft = [], []
+    if not os.path.isfile(path): return boxes, np.zeros((0, 5))
+    for i, r in enumerate(csv.DictReader(open(path, encoding='utf-8-sig')), 2):
+        try: e, n, l, w, h, rot = (float(r[k]) for k in ('E', 'N', 'length', 'width', 'height', 'rotation')); kind = r['kind'].strip().upper()
+        except (KeyError, TypeError, ValueError, AttributeError): sys.exit(f'{path} line {i}: needs numbers in E,N,length,width,height,rotation and a kind')
+        if kind not in KINDS+['SOFT'] or min(l, w, h) <= 0: sys.exit(f'{path} line {i}: kind must be one of {KINDS+["SOFT"]}, sizes above 0')
+        x, y, rot = e-origin[0], n-origin[1], np.radians(rot); u = np.array([np.cos(rot), np.sin(rot)])*l/2; g = ground(np.array([(x, y), (x, y)-u, (x, y)+u]))
+        if not np.isfinite(g).all(): sys.exit(f'{path} line {i}: E{e:g} N{n:g} is outside the ground mesh')
+        if kind == 'SOFT': soft.append((x, y, g[0], w/2, h))
+        else: boxes.append((x, y, l, w, rot, h, KINDS.index(kind)))
+    return boxes, np.array(soft, float).reshape(-1, 5)
+
 def main(reach, trunk):
     from rbr_config import load
     cfg = load(); files = sorted(glob.glob(cfg.path('model/objects_*.npz')))
     if not files: sys.exit('no model/objects_*.npz: nothing to build collisions for')
     try: m, line = np.load(cfg.path('model/mesh.npz')), np.load(cfg.path('model/line.npz'))['P'][:, :2]
     except FileNotFoundError as e: sys.exit(f'{e.filename} not found: run rbr_mesh.py and rbr_line.py first')
-    V, F = m['V'], m['F']; tree = cKDTree(V[F][:, :, :2].astype(float).mean(1)); off = set()
+    V, F = m['V'], m['F']; tree = cKDTree(V[F][:, :, :2].astype(float).mean(1))
     def ground(q): return height(V, F, q, tree)[0]
     objects = load_objects(files, line, reach)
-    ok = []
-    for o in objects:
-        if np.isfinite(ground(o[1].reshape(-1, 3))).all(): ok.append(o)
-        else: off.add(o[0])
-    B, names, none = build(ok, ground, line, reach, trunk)
-    np.savez_compressed(cfg.path('model/collision_objects.npz'), boxes=B, soft=np.zeros((0, 5)), kinds=np.array(KINDS), names=names)
-    print(f'{len(ok)} objects and instances -> {len(B)} boxes ('+', '.join(f'{(B[:, 7] == i).sum()} {k}' for i, k in enumerate(KINDS))+f'), {len(np.unique(B[:, 3:6].round(2), axis=0))} different sizes (exporter limit 8192)')
+    manual, soft = load_manual(cfg.path('sources/route/collision_manual.csv'), cfg.origin, ground)
+    B, names, none = build(objects, ground, line, reach, trunk, manual)
+    np.savez_compressed(cfg.path('model/collision_objects.npz'), boxes=B, soft=soft, kinds=np.array(KINDS), names=names)
+    print(f'{len(objects)} objects and instances -> {len(B)} boxes ('+', '.join(f'{(B[:, 7] == i).sum()} {k}' for i, k in enumerate(KINDS))+f'), {len(np.unique(B[:, 3:6].round(2), axis=0))} different sizes (exporter limit 8192); from collision_manual.csv: {(names == "manual").sum()} boxes, {len(soft)} soft')
     for n, why in sorted(none.items()): print(f'  no collision: {n} ({why})')
-    if off: print(f'WARNING outside the ground mesh, skipped: {", ".join(sorted(off))}')
 
     # --- check against the line and the road, plan picture
     used = np.isin(m['cls'], [s['code'] for s in cfg.surfaces.values() if s.get('driven')]) & (m['dist'] == 0) & (m['kerb'] == 0); kd = cKDTree(line); x = np.arange(0, 1, .2); fine = np.concatenate([line[:-1]+(line[1:]-line[:-1])*t for t in x]); kd = cKDTree(fine); bad = 0
@@ -153,7 +221,23 @@ def self_check():
     f = of('fence_left'); assert len(f) == 5 and all(abs(y(b).min()-4) < 1e-6 and abs(y(b).max()-4.3) < 1e-6 for b in f) and abs(f[:, 3].sum()-23) < 1e-6 and np.allclose(f[:, 2]+f[:, 5], 1.5), f
     for k in ('board_far_side', 'board_road_side'): assert len(of(k)) == 2 and all(abs(y(b).max()+4) < 1e-6 and abs(y(b).min()+4.3) < 1e-6 for b in of(k)), (k, of(k))
     h = of('house'); assert abs(min(y(b).min() for b in h)-8) < 1e-6 and np.allclose(h[:, 4], 1) and len(h) == 12 and max(outline(b[[0, 1, 3, 4, 6]])[:, 0].max() for b in h) < 12+1e-6, h
-    assert of('lamp_1')[0, 7] == 2 and of('tree_1')[0, 7] == 1 and np.allclose(of('tree_1')[0, 3:5], .4) and of('poplar')[:, 7].tolist() == [1] and np.allclose(of('poplar')[0, 3:5], .3) and len(of('lamp_1')) == 1; print(f'self-check OK: {len(B)} boxes')
+    assert of('lamp_1')[0, 7] == 2 and of('tree_1')[0, 7] == 1 and np.allclose(of('tree_1')[0, 3:5], .4) and of('poplar')[:, 7].tolist() == [1] and np.allclose(of('poplar')[0, 3:5], .3) and len(of('lamp_1')) == 1
+
+    # one object with many parts, slopes, names, ground that ends, manual rows
+    flat = lambda q: np.where(np.asarray(q)[:, 0] < 60, 0., np.nan)
+    def heap(x0, x1, y0, y1, h, k): T = prism(x0, x1, y0, y1, 0, h); top = T[:, :, 2] > 0; T[:, :, :2] = np.where(top[:, :, None], np.clip(T[:, :, :2], (x0+k, y0+k), (x1-k, y1-k)), T[:, :, :2]); return T
+    def one(name, T, g=flat): b, _, none = build([(name, T, False)], g, line); return b, none
+    b, _ = one('trees_row', np.concatenate([prism(x, x+.3, 5*(-1)**x, 5*(-1)**x+.3, 0, 6) for x in range(0, 30, 3)])); assert len(b) == 10 and abs(b[:, 1]).min() > 4.5 and (b[:, 7] == 1).all(), b
+    rails = np.concatenate([prism(0, 20, 4.04, 4.06, .7, .8)]+[prism(x, x+.1, 4, 4.1, 0, 1.2) for x in range(21)]); b, _ = one('fence_posts', rails); assert (b[:, 3] < .2).sum() == 21 and abs(b[b[:, 3] > 1, 3].sum()-20) < .1, b
+    b, _ = one('rock', heap(10, 12, 3, 5, 1.2, .3)); assert len(b) == 1 and 1.6 < b[0, 3:5].min() and b[0, 3:5].max() < 2 and np.allclose(b[0, :2], (11, 4), atol=.05), b
+    b, _ = one('rock_big', heap(10, 22, 3, 11, 2, .5)); assert len(b) > 3 and b[:, 3:5].max() <= PIECE+1e-6, b
+    assert one('ramp', heap(10, 20, 3, 13, 2, 4))[1], 'a gentle slope is not an obstacle'
+    assert len(one('grass_bank_wall', prism(20, 30, 4, 4.3, 0, 2))[0]) == 2 and not len(one('grass', prism(20, 30, 4, 4.3, 0, 2))[0])
+    b, _ = one('fence_out', prism(40, 75, 4, 4.05, 0, 1.5)); assert len(b) and b[:, 0].min() < 43 and b[:, 0].max() < 63, b
+    b, _ = one('eave', prism(0, 40, 4, 4.3, 2, 3), lambda q: np.maximum(0, np.asarray(q)[:, 0]-30)*.12); assert len(b) and b[:, 0].min() > 30, b
+    assert one('step', prism(20, 24, 4, 4.3, -1, .26), lambda q: abs(np.asarray(q)[:, 0]-20)*.02)[0].shape[0], 'high enough at one end only'
+    b = build([], flat, line, manual=[(10, 5, 12, .5, 0, 1, 0)])[0]; assert len(b) == 3 and np.allclose(b[:, 2]+b[:, 5], 1), b
+    print(f'self-check OK: {len(B)} boxes')
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); ap.add_argument('--reach', type=float, default=40); ap.add_argument('--trunk', type=float, default=.3); ap.add_argument('--self-check', action='store_true'); a = ap.parse_args()

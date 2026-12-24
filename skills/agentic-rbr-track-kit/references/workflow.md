@@ -182,7 +182,7 @@ Run the methods in [pitfalls.md](pitfalls.md), "Review and checks". List first, 
 
 1. Refine `sources/route/line.csv` into the real driven line, then `rbr_line`. Events must be in order, with the start above 0 m; the curve continues past the end of the stage ([driveline docs](https://richardburnsrally.github.io/blender-track-exporter/objects-driveline.html)).
 2. Place tyres, tapes, blocks, start and finish. Position chicanes from the **road axis**. Compare every gate with a video frame, and check clearance for the car body, not only for the line.
-3. Brake wall: one closed curve, entirely above ground that has collision ([fence docs](https://richardburnsrally.github.io/blender-track-exporter/objects-fences.html)). Optional input: `sources/route/walls.csv`. There is only one, so block inner short cuts with objects.
+3. Brake wall: one closed curve, entirely above ground that has collision ([fence docs](https://richardburnsrally.github.io/blender-track-exporter/objects-fences.html)). Optional input: `sources/route/walls.csv`; it must enclose the whole driven line. There is only one, so block inner short cuts with objects.
 4. Choose each object's collision by its effect: a wall stops the car, a tyre stack moves, a hedge slows. Ask the user when the effect is not obvious.
 5. Pacenotes: the exporter docs recommend an external tool. Notes edited outside Blender survive a new export only with "Keep existing pacenotes" ([exporting](https://richardburnsrally.github.io/blender-track-exporter/exporting.html)).
 

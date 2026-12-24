@@ -9,13 +9,13 @@ from scipy.spatial import cKDTree
 
 def height(V, F, q, tree=None, k=24):
     """Mesh height at points q (x, y) and the face number; NaN and -1 outside the mesh."""
-    P = V[F].astype(float); q = np.asarray(q, float)[:, :2]; tree = tree or cKDTree(P[:, :, :2].mean(1)); k = min(k, len(F))
+    q = np.asarray(q, float)[:, :2]; tree = tree or cKDTree(V[F][:, :, :2].astype(float).mean(1)); k = min(k, len(F))
     z = np.full(len(q), np.nan); nr = np.full(len(q), -1); cand = tree.query(q, k=k, workers=-1)[1].reshape(len(q), k)
-    a, b, c = P[:, 0], P[:, 1], P[:, 2]; det = (b[:, 0]-a[:, 0])*(c[:, 1]-a[:, 1])-(c[:, 0]-a[:, 0])*(b[:, 1]-a[:, 1]); det[det == 0] = np.nan
     for j in range(k):
-        w = np.nonzero(nr < 0)[0]; t = cand[w, j]; d = q[w]-a[t, :2]
-        u = (d[:, 0]*(c[t, 1]-a[t, 1])-(c[t, 0]-a[t, 0])*d[:, 1])/det[t]; v = ((b[t, 0]-a[t, 0])*d[:, 1]-d[:, 0]*(b[t, 1]-a[t, 1]))/det[t]
-        ok = (u > -1e-6) & (v > -1e-6) & (u+v < 1+1e-6); z[w[ok]] = (a[t, 2]+u*(b[t, 2]-a[t, 2])+v*(c[t, 2]-a[t, 2]))[ok]; nr[w[ok]] = t[ok]
+        w = np.nonzero(nr < 0)[0]; t = cand[w, j]; a, b, c = np.moveaxis(V[F[t]].astype(float), 1, 0); d = q[w]-a[:, :2]   # only the faces asked for: callers send many small batches
+        det = (b[:, 0]-a[:, 0])*(c[:, 1]-a[:, 1])-(c[:, 0]-a[:, 0])*(b[:, 1]-a[:, 1]); det[det == 0] = np.nan
+        u = (d[:, 0]*(c[:, 1]-a[:, 1])-(c[:, 0]-a[:, 0])*d[:, 1])/det; v = ((b[:, 0]-a[:, 0])*d[:, 1]-d[:, 0]*(b[:, 1]-a[:, 1]))/det
+        ok = (u > -1e-6) & (v > -1e-6) & (u+v < 1+1e-6); z[w[ok]] = (a[:, 2]+u*(b[:, 2]-a[:, 2])+v*(c[:, 2]-a[:, 2]))[ok]; nr[w[ok]] = t[ok]
     w = np.nonzero(nr < 0)[0]
     if k < min(1500, len(F)) and len(w):   # a long thin face can have its centre behind hundreds of nearer ones: search wider for the lost points
         for p in np.array_split(w, len(w)//5000+1): z[p], nr[p] = height(V, F, q[p], tree, 1500)
