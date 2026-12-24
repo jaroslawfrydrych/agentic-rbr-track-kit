@@ -1,0 +1,199 @@
+# Workflow: from raw materials to a playable stage
+
+Read this first. It says what to do, in which order, when to stop, and which project document to update. Rules live elsewhere: [mesh.md](mesh.md) (geometry), [look.md](look.md) (textures and appearance), [environments.md](environments.md) (place types), [pitfalls.md](pitfalls.md) (checks and known traps).
+
+The method comes from one finished urban asphalt stage, called "the reference project" here. It has been driven in the game; the fixes made after that drive had not been re-tested when this was written.
+
+## Every session
+
+1. Read `docs/STAGE.md`, `docs/GAPS.md` and the newest entries of `docs/LOG.md` (at the top of its Sessions), in that order. They say what the stage is, what is open and what happened last.
+2. Continue from the phase named there. Do not redo closed phases.
+3. Before you stop, add a `docs/LOG.md` entry: done, checked (with results), not checked, next step.
+
+| Document | Holds | Update when |
+|---|---|---|
+| `docs/STAGE.md` | the stage, target season and weather, CRS, origin, current phase | a phase starts or ends |
+| `docs/ROUTE.md` | route table | the route or a surface becomes better known |
+| `docs/SOURCES.md` | every source: where from, date, CRS, height system, licence | right after each download or file from the user |
+| `docs/GAPS.md` | open questions, each blocking or not | a question appears or is answered |
+| `docs/DECISIONS.md` | what the user decided | at once, as a decision, never as a measurement |
+| `docs/REVIEW.md` | differences found, and their status | every review and every in-game test |
+| `docs/LOG.md` | session notes, and a Lessons section | end of session; when a method, trap or number is learned |
+
+## Rules for the whole job
+
+- **Gate: no modelling (phase 3 onwards) of a part while `docs/GAPS.md` has an open "blocking" row for it.** Route, terrain and road rows concern everything.
+- **Nothing without evidence.** No evidence means a question to the user, not a guess. Label every fact: measured / eyeballed (± how much) / unverified / user decision.
+- **Model the real place, then lay the stage over it.** See "Follow the road" in [mesh.md](mesh.md).
+- **One CRS, metres, one fixed origin**, all in `stage.json`.
+- `sources/` is read-only once a file is in. Results go to `model/`, site-specific scripts to `tools/`.
+- **Online 3D map viewers are not a geometry source.** Do not download tiles, run photogrammetry on screenshots or trace them. Google's [Map Tiles policy](https://developers.google.com/maps/documentation/tile/policies) forbids creating content that way. For other providers read the terms.
+- Show the user pictures after every batch of work, without being asked.
+- When an earlier step changes, rerun every later step.
+
+## Running scripts
+
+Scripts are in `scripts/`. Each starts with a "Usage:" text: read it before the first run. They find the project through `stage.json` in the current folder or a parent, or through `RBR_STAGE`. Most run in the Python virtual environment; those that build, export or render the scene run in Blender. Never let two processes write the same `.blend`.
+
+Core order, once the data is ready:
+
+```
+rbr_ground_points -> rbr_classes -> rbr_kerb_steps -> rbr_mesh
+  -> your tools/ scripts (write model/objects_*.npz)
+  -> rbr_textures -> rbr_surface -> rbr_scatter -> rbr_backdrop
+  -> rbr_line -> rbr_collision_objects -> rbr_scene
+  -> checks -> rbr_export --trial -> rbr_shadows (last) -> rbr_export
+```
+
+To see the pipeline run without any data, use `scripts/rbr_demo.py` with a new folder. That stage is invented: it proves the tools run, not that a stage looks right.
+
+---
+
+## Phase 0. Setup
+**Goal:** a project folder that any agent can pick up.
+**Inputs:** name and location of the stage; Blender 5.3.x with RBR Track Exporter 1.0.0-rc.8 ([installation](https://richardburnsrally.github.io/blender-track-exporter/installation.html)).
+
+1. Check free disk space, the Python environment, Blender and the add-on.
+2. Run `rbr_init.py` to create `stage.json`, `docs/`, `sources/`, `model/` and `tools/`.
+3. Fill in `stage.json`: `name`, `epsg` (a metric projected CRS for the place), `origin` (a round point near the middle, in that CRS), `bounds` as `[Emin, Nmin, Emax, Nmax]`, and `surfaces` if the default classes are not enough. Track id and country can wait until phase 7.
+4. Ask which computer has RBR. It is not needed for modelling, but it is for the final test.
+
+**Exit check:** `rbr_config.py` prints the configuration without an error.
+**Update:** `STAGE.md`, `LOG.md`.
+
+## Phase 1. Materials and one batch of questions
+**Goal:** know enough that modelling will not start on guesses.
+**Inputs:** the user's knowledge, onboard video, photos, public map data.
+
+1. Ask early, in **one batch**, only what you cannot find yourself:
+   - real stage or free design; if real, which year and version, how many laps, start, finish, direction, a route plan. Keep driven length and unique road length apart;
+   - onboard video, best from several separate runs with a camera fixed to the car;
+   - close photos of surfaces, edges, gates, buildings, stage furniture;
+   - where bumps, holes and repairs are, and what has changed since;
+   - season and weather.
+2. Collect public data yourself: orthophoto and LiDAR closest to the target date, road edges, building models. Helpers: `rbr_wms_tiles`, `rbr_lidar_find`, `rbr_ortho_reproject`.
+3. Read CRS and height system from **each** file; never assume them.
+4. Check year and route version of every video and photo. One venue is often used in several layouts.
+5. Draw the driven line on the orthophoto and ask the user to confirm it. Save it as `sources/route/line.csv` (header `E,N`, start to finish).
+6. Check that the orthophoto covers the line with `rbr_coverage`, and check the LiDAR area separately. `rbr_lidar_raster` gives a quick height picture; purple means no points.
+7. Mark each open question blocking or not. **Normally blocking:** confirmed route, orthophoto and height data for the whole area, road edges, surfaces, known bumps. **Can wait:** tyres, tapes, exact start and finish furniture, facade detail.
+
+**Exit check:** no open row in `GAPS.md` that blocks roads or terrain; the route is confirmed by the user.
+**Update:** `SOURCES.md` (one row per file), `GAPS.md`, `DECISIONS.md`.
+
+## Phase 2. Route table
+**Goal:** one common key for work and comparison.
+**Inputs:** confirmed line, onboard, orthophoto, height data.
+
+1. Every few seconds of driving, or wherever something changes, note: distance, onboard time, place, surface, width, objects, certainty.
+2. Run `rbr_ground_points`, then `rbr_profile` for the height profile.
+3. Run `rbr_shake` on suitable onboards to find **candidates** for bumps. Whether a candidate becomes geometry is decided by "Bumps" in [mesh.md](mesh.md).
+
+**Exit check:** no stretch without a surface and a width; unknowns are in `GAPS.md`.
+**Update:** `ROUTE.md`, `GAPS.md`.
+
+## Phase 3. Roads and terrain
+**Goal:** one continuous ground mesh with correct edges, kerbs and heights.
+**Inputs:** road edges, LiDAR, orthophoto. **Rules:** [mesh.md](mesh.md).
+
+1. Draw surfaces as polygons in `sources/route/surfaces.geojson` (project EPSG; `class`, `certainty`, `source`). Later polygons win; uncovered ground is grass.
+2. `rbr_ground_points` (if not done in phase 2) → `rbr_classes` → `rbr_kerb_steps` (write to `model/kerb_steps.csv`, `rbr_mesh` reads it) → `rbr_mesh`.
+3. Put only proven bumps in `sources/route/bumps.csv`.
+4. Compare the class raster with the orthophoto, then `rbr_check_mesh` and `rbr_mesh_stats`. "mesh OK" covers topology only: read the listed groups with a height error over 4 cm and look at each one.
+
+**Exit check:** no holes; heights match the ground points; every large difference looked at; the user has seen pictures. Do not go on before this holds: everything later stands on this mesh.
+**Update:** `ROUTE.md` (measured widths), `REVIEW.md`, `STAGE.md`.
+
+## Phase 4. Buildings, then fences and greenery
+**Goal:** everything near the road, in the right place and size.
+**Inputs:** building models or LiDAR, photos, onboard.
+
+1. Buildings: `rbr_buildings_lod2` where a CityGML model exists, otherwise simple shapes from LiDAR. Shapes come from measurement, facades from photos.
+2. Set each building on the LiDAR ground. Check footprints near the route against orthophoto and LiDAR before adding steps, ramps or terraces.
+3. Then fences, walls, poles, trees and hedges. Write one small script per group in `tools/`, saving `model/objects_<group>.npz`. Reuse one mesh for repeated things.
+
+**Exit check:** `rbr_check_overlap` hits all looked at; pictures compared with photos.
+**Update:** `REVIEW.md`, `GAPS.md`.
+
+## Phase 5. Materials and verges
+**Goal:** correct surfaces that look natural.
+**Inputs:** mesh, photos, own or clearly licensed textures. **Rules:** [look.md](look.md).
+
+1. `rbr_textures` → `rbr_surface` → `rbr_scatter`.
+2. Set exceptions in `model/materials.json`, including `physical`. Every texture needs a fallback physical material ([exporter docs](https://richardburnsrally.github.io/blender-track-exporter/physical-materials.html)).
+
+**Exit check:** no hard line between road and grass, no visible repetition, no stretched sides; the user has seen it.
+**Update:** `SOURCES.md` (texture licences), `DECISIONS.md` (looks chosen by the user).
+
+## Phase 6. Far surroundings
+**Goal:** a complete horizon.
+**Inputs:** coarse terrain, building or forest masses.
+
+1. Run `rbr_backdrop`. Anything the car can never reach belongs to the Super Bowl; see "Super Bowl" in [mesh.md](mesh.md).
+2. A closed venue needs its whole boundary, including what is seen past the finish.
+
+**Exit check:** views in all directions from several points on the route show no void and no hard end of the world.
+**Update:** `REVIEW.md`.
+
+## Phase 7. Trial export, early and often
+**Goal:** find exporter problems while they are small.
+**Inputs:** the scene and a working driveline.
+
+Start as soon as the first materials exist, not after phase 6. Repeat after every **new kind** of object or material.
+
+1. `rbr_line` → `rbr_collision_objects` → `rbr_scene` → `rbr_export --trial`. The line may still be the draft from phase 1.
+2. Read errors and warnings. Files may be written even when there are errors, so their presence proves nothing.
+3. If the user can, load this version in the game now. One early drive shows more than many renders.
+
+**Exit check:** 0 errors; each warning understood.
+**Update:** `LOG.md` (result), `STAGE.md` (track id, country).
+
+## Phase 8. Review
+**Goal:** a complete list of differences **before** any fix.
+
+Run the methods in [pitfalls.md](pitfalls.md), "Review and checks". List first, then fix, then run all checks again.
+
+**Exit check:** every finding is fixed, accepted by the user, or moved to `GAPS.md`.
+**Update:** `REVIEW.md`, `DECISIONS.md`.
+
+## Phase 9. Stage overlay, only with the user's consent
+**Goal:** the drivable stage on top of the finished place.
+**Inputs:** onboard, route table, the user's go-ahead.
+
+1. Refine `sources/route/line.csv` into the real driven line, then `rbr_line`. Events must be in order, with the start above 0 m; the curve continues past the end of the stage ([driveline docs](https://richardburnsrally.github.io/blender-track-exporter/objects-driveline.html)).
+2. Place tyres, tapes, blocks, start and finish. Position chicanes from the **road axis**. Compare every gate with a video frame, and check clearance for the car body, not only for the line.
+3. Brake wall: one closed curve, entirely above ground that has collision ([fence docs](https://richardburnsrally.github.io/blender-track-exporter/objects-fences.html)). Optional input: `sources/route/walls.csv`. There is only one, so block inner short cuts with objects.
+4. Choose each object's collision by its effect: a wall stops the car, a tyre stack moves, a hedge slows. Ask the user when the effect is not obvious.
+5. Pacenotes: the exporter docs recommend an external tool. Notes edited outside Blender survive a new export only with "Keep existing pacenotes" ([exporting](https://richardburnsrally.github.io/blender-track-exporter/exporting.html)).
+
+**Exit check:** `rbr_check_drive` passes along the whole line; the user approved a top-view plan.
+**Update:** `DECISIONS.md` (consent, collision choices), `ROUTE.md`, `REVIEW.md`.
+
+## Phase 10. Life and finish
+**Goal:** a place that looks used.
+
+1. Moving grass and bushes near the road; see "Plants" in [look.md](look.md).
+2. Spectators, if wanted: own or clearly licensed models. Take positions from the onboard; a tape alone does not prove that people stood there. Set a minimum distance from the line and show the user the plan from above.
+3. Dirt and gravel pulled onto the road where cars cut corners, only with evidence from photos or the user.
+
+**Exit check:** another trial export with 0 errors; drive check repeated.
+**Update:** `DECISIONS.md`, `SOURCES.md`, `REVIEW.md`.
+
+## Phase 11. Shadows, all checks, export, game
+**Goal:** a stage that has been driven.
+
+1. `rbr_shadows`, always last: any later change to ground or objects means baking again ([shadow docs](https://richardburnsrally.github.io/blender-track-exporter/shadows.html)). Try low quality first.
+2. Run all checks from phase 8 again.
+3. Choose a track id not used in the target installation. Same id means conflict or overwritten files.
+4. `rbr_export`, then read errors, warnings and the written INI files.
+5. Install. The export makes one folder `<id>-<name>`; it belongs in the game's `Maps` folder. Ask the user before changing files of their game, and back up any INI you append to.
+   - **RSF installation:** the stage should appear in the "Test stages" category with no other edits.
+   - **Other plugins:** append `Tracks<id>.ini` to `Tracks.ini`, and `TrackSettings<id>.ini` to `TrackSettings.ini`.
+   - Source: exporter documentation, legacy "Hello World" section ([print.html](https://richardburnsrally.github.io/blender-track-exporter/print.html)).
+   - "Split LBS for NGP" is on by default, and a split stage cannot load without NGP. Turn it off for an installation without NGP.
+6. Ask the user to drive and report: grip, every collision type, gates, holes, shadows, fog and sky, car lights, flickering markings, objects popping in, frame rate, start and finish.
+7. Fix, bake, export, drive again. Until then write **"not tested in the game"**.
+8. Before publishing, check every licence in `SOURCES.md` and write the credits. Publishing is the user's decision.
+
+**Exit check:** the user drove from start to finish and each finding is closed or accepted.
+**Update:** `REVIEW.md` (test results), `STAGE.md` (version), `LOG.md` (Lessons).

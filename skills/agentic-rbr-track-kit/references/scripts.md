@@ -1,0 +1,189 @@
+# Scripts, files and your own tools
+
+What each script does, which files connect them, and how to write a script for one site. The running order is in [workflow.md](workflow.md), "Running scripts". The exact options are in each script's own text: read the `Usage:` lines at the top of the file, or run it with `--help` where it has one.
+
+- **Python** means the project's virtual environment with `scripts/requirements.txt`.
+- **Blender** means `blender -b [FILE.blend] --python-exit-code 1 --python scripts/NAME.py -- OPTIONS`. Options go after `--`.
+- Run everything from the project folder.
+
+## Set-up
+
+| Script | Purpose | Reads | Writes | Runs in |
+|---|---|---|---|---|
+| `rbr_init` | create or complete a project; `--check` tests the environment | templates | `stage.json`, `docs/`, folders, a block in `AGENTS.md` | Python |
+| `rbr_demo` | small invented stage to try the tools | - | a new project folder | Python |
+| `rbr_config` | shared project settings, imported by the others | `stage.json` | - | both |
+
+## Data
+
+| Script | Purpose | Reads | Writes | Runs in |
+|---|---|---|---|---|
+| `rbr_wms_tiles` | download map tiles from any WMS | a WMS address | images with world files | Python |
+| `rbr_lidar_find` | **Poland only**: list and download LiDAR sheets and the terrain model | national services | `sources/lidar/` | Python |
+| `rbr_ortho_reproject` | join orthophoto sheets in the project CRS | GeoTIFF files | one PNG with a world file | Python |
+| `rbr_coverage` | does the orthophoto cover the driven line? | GeoTIFF files, `line.csv` | text, exit code | Python |
+| `rbr_lidar_raster` | picture of heights above the ground | LAZ files | one PNG with a world file | Python |
+| `rbr_ground_points` | collect ground points in one CRS | LAZ files | `model/ground.npy` | Python |
+| `rbr_profile` | height profile along the line, hints for bumps | `ground.npy`, `line.csv` | CSV | Python |
+| `rbr_kerb_steps` | kerb heights along surface edges | `surfaces.geojson`, `ground.npy` | CSV | Python |
+| `rbr_buildings_lod2` | cut out LoD1 or LoD2 buildings | ZIP with CityGML | OBJ in local coordinates | Python |
+| `rbr_shake` | bump candidates from an onboard video | video file | CSV | Python, ffmpeg |
+
+## Model
+
+| Script | Purpose | Reads | Writes | Runs in |
+|---|---|---|---|---|
+| `rbr_classes` | raster of surface classes | `surfaces.geojson` | `classes.npz`, preview PNG | Python |
+| `rbr_mesh` | ground mesh | `classes.npz`, `ground.npy`; optional `line.csv`, `bumps.csv`, kerb CSV | `mesh.npz`, `mesh_gaps.csv` | Python, starts Blender itself |
+| `rbr_textures` | draw plain textures, no photos needed | season | `model/textures/` | Python |
+| `rbr_surface` | UVs, blending and colour of the ground | `mesh.npz`, `classes.npz`; optional orthophoto (brightness only) | `surface.npz`, entries in `materials.json` | Python |
+| `rbr_scatter` | place listed trees and bushes, grass tufts along the verge | `mesh.npz`, `sources/route/plants.csv` | `objects_plants.npz` | Python |
+| `rbr_backdrop` | distant surroundings, joined to the mesh border | `mesh.npz`; optional terrain model | `objects_backdrop.npz` | Python |
+| `rbr_line` | driven line with heights and events | `line.csv`, `mesh.npz`, `stage.json` | `line.npz` | Python |
+| `rbr_collision_objects` | simple collision boxes near the driven line; the group name and words in object names decide the shape or skip it | `objects_*.npz`, `mesh.npz`, `line.npz` | `collision_objects.npz`, plan PNG | Python |
+
+## Scene, checks, export
+
+| Script | Purpose | Reads | Writes | Runs in |
+|---|---|---|---|---|
+| `rbr_scene` | build the scene from zero | all files in `model/` | `model/stage.blend` | Blender |
+| `rbr_scene_lib` | helpers for materials, collision, fences, line, weather | - | - | Blender, import only |
+| `rbr_shadows` | bake shadows, last | `stage.blend` | `stage.blend` | Blender |
+| `rbr_export` | export and print errors; `--trial` for a quick test | `stage.blend` | `model/export/` | Blender |
+| `rbr_view` | driver views along the line, or given cameras | `stage.blend` | `model/views/` | Blender |
+| `rbr_contact_sheet` | model and photos side by side | pictures | one sheet | Python |
+| `rbr_check_mesh` | holes, slivers, heights against LiDAR | `mesh.npz`, `ground.npy` | text, `check_heights.csv` | Python |
+| `rbr_mesh_stats` | density by distance, for any scene | `.blend` or `mesh.npz` | text | Blender or Python |
+| `rbr_check_drive` | move a car-sized box along the line, list what it touches | `stage.blend`, `line.npz` | text, exit code | Blender |
+| `rbr_check_overlap` | objects that cut into the road, float or are sunk | `stage.blend` | text, exit code | Blender |
+
+## Try it without data
+
+`rbr_demo` writes an invented stage of about 700 m. Use it to prove that the environment works, before any real data exists:
+
+```
+python SKILL/scripts/rbr_demo.py NEW_EMPTY_FOLDER
+cd NEW_EMPTY_FOLDER
+python SKILL/scripts/rbr_classes.py
+python SKILL/scripts/rbr_mesh.py
+python SKILL/scripts/rbr_check_mesh.py
+```
+
+The last command must end with exit code 0 and show 0 for every defect. If not, solve that first.
+
+`SKILL` is the skill folder. Ground points are already in the demo. Then run, in this order: `rbr_textures`, `rbr_surface`, `rbr_scatter --tufts`, `rbr_backdrop`, `rbr_line`, `rbr_collision_objects`, and in Blender `rbr_scene`, `rbr_check_drive`, `rbr_check_overlap`, `rbr_export --trial`, `rbr_shadows`, `rbr_export --trial`, `rbr_view`. This chain was run from a fresh install on 2026-12-24 with 0 export errors and 0 warnings; the project folder grew to about 140 MB [measured].
+
+`--trial` exports with the temporary id 9999 to `model/export/trial`. Never publish that package.
+
+## Data contract
+
+Scripts talk only through files. If your file follows this contract, every later step accepts it.
+
+Local coordinates: X = E - origin E, Y = N - origin N, Z = height, in metres. Files in `sources/route/` use the project CRS, files in `model/` use local coordinates.
+
+### You draw or write
+
+| File | Content |
+|---|---|
+| `stage.json` | `name`, `epsg`, `origin`, `bounds` [Emin, Nmin, Emax, Nmax]; optional `track_id`, `country`, `raster_res` (pixels per metre, default 10), `surfaces`, `season`, `stage`, `mesh` (settings listed as `OPT` in `rbr_mesh.py`) |
+| `sources/route/surfaces.geojson` | polygons with `class`, `certainty`, `source`; later ones win, uncovered ground is grass |
+| `sources/route/line.csv` | header `E,N`; the driven line from start to finish |
+| `sources/route/bumps.csv` | optional; `E,N,height_m,length_m,width_m,source` |
+| `sources/route/walls.csv` | optional; `E,N`, the brake wall |
+| `sources/route/plants.csv` | optional; `E,N,kind,height_m,source`; kinds are listed in `rbr_scatter.py` |
+| `model/materials.json` | exceptions for materials, see below; `rbr_surface` adds entries for the ground |
+
+Default surface classes: `grass`, `asphalt`, `concrete`, `paving`, `pavement`, `gravel`, `dirt`. Add or change one in `stage.json`. An entry replaces the whole class, so always give all three keys, with a code that no other class uses:
+
+```json
+"surfaces": {"setts": {"code": 7, "physical": "SETT_DRY", "driven": true}}
+```
+
+### Scripts write
+
+| File | Arrays |
+|---|---|
+| `model/ground.npy` | float32, N×3 ground points |
+| `model/classes.npz` | `cls` uint8 raster: row 0 is north, a cell is 1/`raster_res` m, the corner is Emin, Nmax |
+| `model/mesh.npz` | `V` (n,3), `F` (m,3) counter-clockwise from above, `cls` (m), `dist` (m) = metres from the driven area, `kerb` (m): 0 no, 1 side, 2 top; `names`, `codes` of the classes |
+| `model/line.npz` | `P` (k,3), `d` (k) distance, `start`, `finish`, `stop` |
+| `model/surface.npz` | `uv` (m,3,2), `uv2` (m,3,2), `color` (m,3,4) linear, alpha = share of Texture 2, `mat` (m), `materials` |
+| `model/objects_<group>.npz` | `V`, `F`, `uv` (m,3,2), `color` (m,3,3), `mat` (m), `materials`, `obj` (m), `names` |
+| the same, optional | `sway` (n,3): amplitude, frequency, phase per vertex, for `OBJECT_BLOCK` materials; without it the object stands still |
+| the same, for copies | `inst` (k,6): index in `protos`, x, y, z, rotation, scale; `protos`: names of the copied objects |
+| `model/collision_objects.npz` | `boxes` (k,8): x, y, z of the bottom, length, width, height, rotation, kind; `soft` (j,5): x, y, z, radius, height; `kinds`: optional physics names, `kind` is the index |
+
+- `m` is the number of triangles. Arrays with (m,3,...) hold one value for each triangle corner.
+- Rotations are in radians about Z.
+- Ground materials are named `<class>.<variant>_<near|any|far>`, for example `asphalt.old_near`.
+- `obj` says to which object a triangle belongs, as an index in `names`.
+- `rbr_scene` takes every `objects_*.npz` it finds. Delete the files of groups you no longer want.
+- `mesh.npz` and `surface.npz` must have the same number of triangles. After a new mesh, run the surface step again.
+
+`model/materials.json` maps a name to settings. An entry can use the full material name, the name without `_near`, or only the class. The most exact entry wins:
+
+```json
+{"asphalt": {"texture": "asphalt.png", "physical": "TARMAC_COARSE_CLEAN_DRY"},
+ "hedge": {"texture": "hedge.png", "alpha": true, "type": "OBJECT_BLOCK", "block": "NEAR"}}
+```
+
+`type`: a mesh type of the RBR Shader. `block`: `NEAR`, `ANY`, `FAR` or `BOTH`. `texture2` is the blended second texture. What is missing gets a default: ground uses `<class>.png`, and `<class>_<variant>.png` as Texture 2 if it exists; objects use the material name without `_near`, `_any` or `_far`, so `post_near` uses `post.png`. If that file does not exist you get a plain colour, and `rbr_scene` prints its name. A file that `materials.json` names must exist, or `rbr_scene` stops. `rbr_surface` writes such entries, so run `rbr_textures` too.
+
+## Site scripts in `tools/`
+
+The kit does not know your buildings, fences and gates. Write one small script per group in the project's `tools/`. Keep the kit's scripts unchanged, so that the kit can be updated.
+
+- Docstring first, with a `Usage:` line, what it reads and what it writes.
+- Name it after the group. Never use the name of a Python module.
+- Settings come from `rbr_config`. Positions come from a source file or a clearly labelled list, with the source and certainty of each value.
+- Read from `sources/` and `model/`. Write only to `model/`.
+- Stop with a clear message on missing input or NaN.
+- Use a fixed random seed for each group.
+- Building it twice must give the same result.
+
+A complete small example, posts along a hand-made list:
+
+```python
+"""Posts on the ground. Usage: python tools/posts.py   Reads sources/route/posts.csv (E,N,source), writes model/objects_posts.npz."""
+import csv, sys
+sys.path.insert(0, 'PATH/TO/SKILL/scripts')
+import numpy as np
+from rbr_config import load
+from rbr_check_mesh import height_or_stop
+
+cfg = load()
+rows = list(csv.DictReader(open(cfg.path('sources/route/posts.csv'), encoding='utf-8')))
+if not rows: sys.exit('posts.csv is empty')
+xy = np.array([[float(r['E']), float(r['N'])] for r in rows]) - cfg.origin
+mesh = np.load(cfg.path('model/mesh.npz'))
+z = height_or_stop(mesh['V'], mesh['F'], xy, 'posts')
+
+s, h = .05, 1.0   # half width and height in metres: replace with measured values
+V = np.array([[x, y, k] for k in (0, h) for x, y in ((-s, -s), (s, -s), (s, s), (-s, s))], 'float32')
+F = np.array([t for a in range(4) for b in [(a+1) % 4] for t in ((a, b, b+4), (a, b+4, a+4))] + [(4, 5, 6), (4, 6, 7)], 'int32')
+m = len(F)
+uv = np.zeros((m, 3, 2), 'float32'); uv[:, 1, 0] = uv[:, 2, :] = 1
+np.savez_compressed(cfg.path('model/objects_posts.npz'), V=V, F=F, uv=uv, color=np.full((m, 3, 3), .6, 'float32'),
+    mat=np.zeros(m, int), materials=np.array(['post_near']), obj=np.zeros(m, int), names=np.array(['post']), protos=np.array(['post']),
+    inst=np.c_[np.zeros(len(xy)), xy, z, np.zeros(len(xy)), np.ones(len(xy))])
+print(len(xy), 'posts')
+```
+
+Then run `rbr_scene` again. Collision for the posts is a separate step: `rbr_collision_objects`, or your own rows in `boxes`.
+
+### Things that are not a mesh
+
+Fences drawn by the game, tape, movable tyres, spectators and weather cannot go through `objects_*.npz`. Put them in `tools/scene_extra.py`. `rbr_scene` runs this file before it saves and gives it these names: `lib` (`rbr_scene_lib`), `cfg`, `sc` (scene), `ob` and `ground` (the ground), `line`, `stage`, `np`, `bpy`. Read the function list in `rbr_scene_lib.py` before writing your own.
+
+Heavy work with OpenCV or SciPy belongs in a normal Python script that writes a file. `scene_extra.py` then only reads that file.
+
+## After a change
+
+| You changed | Run again |
+|---|---|
+| `surfaces.geojson`, ground points, bumps | everything from `rbr_classes`, including surface, scatter and backdrop |
+| `line.csv` | everything from `rbr_mesh`: the line decides which roads count as used, and so the mesh density |
+| one object group | its script, collision, scene, overlap and drive checks, shadows |
+| `materials.json` | scene, shadows |
+| only the picture of a texture | export; the scene too if transparency was added or removed |
+| weather in `scene_extra.py` | scene, shadows, export |

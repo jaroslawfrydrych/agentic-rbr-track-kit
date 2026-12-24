@@ -1,0 +1,74 @@
+# Natural look
+
+A real place is uneven. Hard cuts, repeated patterns and surfaces that are too clean are what users notice first. Numbers marked "one site" come from the reference project: use them as a start.
+
+## Materials that survive export
+- Every visible face needs the add-on's **RBR Shader**; faces without it are not exported. Node rules: [materials](https://richardburnsrally.github.io/blender-track-exporter/materials.html).
+- Read vertex colours with the **Attribute** node, not Color Attribute. The second gave export errors in the reference project.
+- The game does not know Blender's procedural textures. Compute colours and values as attributes, and bake patterns to images.
+- Texture sides are powers of two. Keep PNG or JPG in the project; the exporter makes the DDS files.
+- Turn off backface culling for fences and plants.
+- `scripts/rbr_scene.py` builds materials from `model/materials.json`. Correct things there, not by hand in the `.blend`, or the next build loses them.
+
+## Vertex colour
+- Store light and shade of banks, walls and hollows in vertex colour. Without it the render looks flat.
+- On large areas add slow changes of tone. They hide texture tiling better than a bigger texture.
+- Shadows of objects on the ground are baked separately, at the end ([workflow.md](workflow.md), phase 11).
+- Colours sampled from an orthophoto carry its shadows, cars and tree crowns. Use clean parts only.
+
+## Verges and transitions
+The method was read from an official example scene and used in the reference project:
+
+1. The road material has two textures. Texture 2 is an atlas of **edge strips** with its own UV: U runs along the edge, V is the distance from it, and the real edge is in the middle of the strip.
+2. An irregular vertex alpha blends the two.
+3. Put several strip variants in the atlas and change variant along the road (every 16–32 m, one site).
+4. Add noise to the alpha, so the verge changes width.
+
+Also:
+- no hard line between asphalt and grass, but do not over-damage the edge either;
+- asphalt patches are elongated, with irregular edges and a similar tone;
+- old surfaces get sand, moss or grass in the joints **if photos show it**;
+- use the same blend for asphalt to concrete, and for gravel pulled onto the road.
+
+`scripts/rbr_surface.py` computes UVs, edge blend and colour.
+
+## Repetition
+- Look down long straight parts and across squares; repetition shows there, not in close views.
+- Vary by variants, slow tone changes, and rotated or mirrored instances. Do not add random damage.
+- Neighbouring objects of one kind must differ: the reference project used up to 4 variants per colour set of tyre stacks.
+- Scatter plants in clumps with gaps, not on a grid.
+
+## Markings and decals
+- Model road markings as thin meshes slightly above the road: 2 cm in the reference project (assumed value; flicker in the game not verified).
+- No collision on markings and other decals.
+- Take position and wear from orthophoto or photos of the target date.
+
+## Stretched sides: kerbs, steps, low walls
+"Fine from above, stretched from the side" has two different causes. Measure before fixing.
+
+- **Measure:** take the Jacobian of the UV map, in metres, in the plane of each triangle. The ratio of its singular values is 1.0 when nothing is stretched. Report vertical, sloped and flat faces separately.
+- **Wrong UV:** compute V of the side per vertex, as the 3D distance along the face from its top edge. The reference project required a 99th percentile below 1.5.
+- **Streaks in the texture itself:** plaster with vertical stains looks stretched on a low step even with perfect UVs. Use a texture without direction on low and flat concrete.
+
+## Plants
+- Moving plants near the road are **Object Block** materials, not Geom Block. Movement comes from vertex attributes: frequency, amplitude and phase offset. `rbr_scatter` writes them (`--sway`).
+- If a material reads these attributes, **every** mesh using it must have them, also still trees (amplitude 0). A missing one is an export error for each object, although Blender looks fine.
+- Amplitude is 0 at the base. In the two official examples the top had up to 0.2, frequency 0.16–0.24, with a random phase per clump (measured). Such small amplitudes were not noticeable in the game; the reference project then chose 0.4–0.5, not yet verified in the game.
+- Grass is clumps of 2–3 crossed planes with alpha. Turn crossed bushes so that they miss trunks and posts.
+- Grass clumps left out of the shadow bake can glow against darkened ground. Copy the ground tone under the clump to it after baking.
+
+## Season and weather
+- Take the season from the target date: leaves, grass colour, fallen leaves, bare branches, wet patches. Do not mix photos of different seasons without noticing.
+- Orthophotos are often from spring or summer. Use them for position, not for winter colours.
+- Overcast light needs no strong directional shadows; sunny light must match date and hour.
+- Start with **one** tint set and one weather. Each further tint set needs its own shadows. Each ticked surface state (Dry, Damp, Wet) needs an image for every texture.
+
+## New ground texture invisible or too dark?
+Check in this order: grass clumps covering it; brightness of the vertex colour; blend alpha. Compare colours on a render and a photo of the same place, **after** baking shadows.
+
+## Texture licensing
+- Use your own photos, textures drawn by script (`scripts/rbr_textures.py`), or sources whose licence clearly allows use in a published mod.
+- Textures and models from other stages, the original game or example scenes are not free to reuse unless their licence says so.
+- Orthophotos have licences too: check if derived textures may be redistributed and how to credit them.
+- Leave out logos and advertising unless the user has the right to use them. Blur people and number plates in photo textures.
+- Write source, author and licence of each texture into `docs/SOURCES.md` when you add it, not at the end.

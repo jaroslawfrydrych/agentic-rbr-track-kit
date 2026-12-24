@@ -1,0 +1,118 @@
+# Mesh rules and numbers
+
+Density makes sense where wheels feel it or the driver sees it. Everywhere else it costs frame rate and memory.
+
+Labels: **measured** (read from a scene or data), **proposal** (starting value, not a norm), **one site** (from the reference project only). RBR has no published density standard that we know of.
+
+## Measured in two official example scenes
+Median edge length in metres, by distance from the driveline (measured):
+
+| Band | Asphalt example | Gravel example |
+|---|---|---|
+| 0–2 m | 2.67 | 2.53 |
+| 2–4 m | 2.15 | 2.31 |
+| 4–6 m | 2.55 | 2.49 |
+| 6–10 m | 2.89 | 3.17 |
+| 10–20 m | 3.43 | 3.57 |
+| Any, 80–160 m | 13.5 | not measured |
+| Any, 160–320 m | 18.5 | not measured |
+
+Triangles (measured):
+
+| Part | Asphalt, about 6 km | Gravel, about 10 km |
+|---|---|---|
+| Total | 637,900 | 825,624 |
+| Object Block near / far | 294k / 101k | 346k / 129k |
+| Collision | 68k | 126.5k |
+| Geom Block near / any / far | 64.6k / 12.7k / 3.9k | 126k / 11k / 5.3k |
+| Super Bowl | 966 | 1.4k |
+
+Both are stages of the original game's age. Newer stages may be denser; we have not measured any. Measure any scene with `scripts/rbr_mesh_stats.py`.
+
+## Follow the road, not the driven line
+- Edge loops follow the axis and edges of the **real** road, path or square, across its full width.
+- A chicane, a hairpin between tyres or a cut corner does not change the mesh. The road runs on; the tyres are separate objects.
+- Split junctions and squares along their outlines and surface borders.
+- Model connecting roads that the stage does not use, with density falling with distance.
+- The driven line only selects density zones and defines the driveline.
+
+## Zones and target sizes (proposal)
+Measure distance from the **edge of the driven roads and squares**, not from the line.
+
+| Zone | Edge length | Type |
+|---|---|---|
+| Full width of a driven road, plus 6 m | 1–2 m, along the road | Near + collision |
+| Proven bump, gate threshold | 0.3–0.5 m, only locally | Near + collision |
+| 6–20 m | 3–4 m | Near + collision |
+| 20–40 m | 4–8 m | Near; collision everywhere the car can get to |
+| over 40 m | 13–20 m | Any |
+| Horizon and background masses | simple shapes | Super Bowl or Far |
+
+- Near is visible to about 600 m and Far from about 550 m ([exporter features](https://richardburnsrally.github.io/blender-track-exporter/print.html)). Compact stages often need no Far.
+- Collision must reach at least to the brake wall.
+
+## General rules
+- Leave flat areas sparse. Add an edge for a change of shape, surface or shadow, not "for density".
+- Avoid long thin triangles where cars drive.
+- Join zones with **shared vertices**. A gap in collision drops the car out of the world. Shared vertices are also needed to unwrap shadows.
+- Only **one collision surface** under the car. Do not add collision to pavements, low steps or decals already covered by the ground.
+- Do not duplicate geometry for a second lap.
+- Make repeated objects (tyres, blocks, trees, lamps) instances of one mesh.
+
+## Terrain from LiDAR
+- Use ground points (class 2) and smooth them. Do not carry point noise into the mesh; it was about 5 cm per point in the reference project (one site).
+- List holes in the data (under cars, buildings, bridges) and check each. A second flight can fill them after a **measured** height correction.
+- **Drops beside the road:** an outlier filter can remove real points at the top of a bank and fill the gap with an average from below. The verge then disappears and the drop starts at the asphalt. Do not loosen the filter everywhere; that damaged other banks in the reference project. Set heights there locally, straight from the LiDAR points.
+- When sampling heights from the mesh by nearest triangle centres, long thin triangles are missed and give NaN. Search wider for those points, and stop the script on any remaining NaN.
+
+## Kerbs
+1. Measure the step across the edge and average **along** it; single points do not show it. `scripts/rbr_kerb_steps.py` does this. The reference project used 5 m windows and got a value for only 74 of 135 sections of 20 m (one site). Draw the edge exactly first: an edge drawn 0.2-0.5 m off gave 5 cm where the kerb is about 10 cm (measured, one site), so treat the result as a lower bound.
+2. Fill a gap from the same kerb nearby (up to 40 m there). If that fails, use a photo or ask. No evidence means no kerb.
+3. Build kerbs only between a low surface (road) and a high one (pavement, verge). Accepted range there: 3–15 cm, up to 25 m from driven roads; beyond that it was noise or a bank. All these limits are starting values from one site.
+4. Geometry: separate loops for road, bottom, top and back. Divide along the kerb like the road, finer only in bends. No bevels. Make chips with texture, and with geometry only where cars run over them.
+5. Look at the result: LiDAR may have measured soil under a hedge instead of a kerb.
+
+Low steps in a curve: a pair of edge loops (±3 cm) per step, inside the ground mesh.
+Side textures: "Stretched sides" in [look.md](look.md).
+
+## Manholes that stick out in the driving lane
+Make them part of the ground mesh, not a separate object: a flat top and a gentle cone down to road level, sharing vertices with the road. A vertical side or a second collision body in the road may stop the car or let it fall through.
+
+Reference values (one site): 4 cm high (eyeballed), top radius 0.38 m, base radius 0.85 m, 10 sides, slope about 6° (measured in the mesh). The cover pattern is a decal 1 cm above, without collision. Do not overlap a manhole with a kerb: thin triangles appear. In-game behaviour is unverified.
+
+## Bumps only with evidence
+Add a bump or hole only if at least one of these is true:
+- a shake at the same place in several **separate** runs (two laps of one car are weaker proof);
+- a trace in LiDAR;
+- a photo;
+- confirmation from the user.
+
+With noise around 5 cm per point, a deviation under 3 cm proves nothing. Check first that the bump is not already in the LiDAR mesh, or you add it twice. Never add bumps to make a stage "more interesting". Record each in `sources/route/bumps.csv` with its source.
+
+## Super Bowl
+- Put background the car can never reach in the Super Bowl. It is always drawn; the same objects in Near alone disappear with distance.
+- Keep it light: the two examples use about 1,000–1,400 triangles (measured). The reference project used about 12,000; performance not measured.
+- A useful border: the edge of the ground mesh. Leave no visible gap between them.
+
+## Collision of objects
+Hard limits per shape: **30 vertices, 84 edges, 56 triangles**; at most 8192 different collision meshes per stage ([mesh types](https://richardburnsrally.github.io/blender-track-exporter/objects-mesh.html)). Use a separate simple shape, never a copy of the visible model.
+
+- **Buildings, walls, fences:** boxes along the wall, each up to 5 m long. This is a precaution: the longest shapes in the two examples are 5.9 m and 6.9 m (measured), and a car once drove through a wall that had a 50 m box. That length was the cause is not proven.
+- Box face on the visible face, thickness going into the building. For a thin fence, put the thickness on the side **away from the road**; a centred box sticks out invisibly.
+- Bottom 0.5 m below ground, thickness at least 0.3 m (proposal: a fast car might skip a thinner one).
+- **Trunks, lamps, posts:** one shared shape per kind, with a few thickness classes for trunks.
+- **Low steps:** a ramp instead of boxes. Its lower edge must be under the ground across its **whole width**; extend it until it is, and keep boxes behind it lower than the ramp.
+- **Movable objects:** visible mesh plus separate collision mesh, scale 1.
+- **Hedges** that slow the car: test the chosen preset in the game. A `BUSH` soft collision alone had no effect in the reference project.
+- Keep spectator collision behind the fence or tape: touching that shape ends the stage, even without touching the visible person.
+
+`scripts/rbr_collision_objects.py` prepares the shapes; how to check them is in [pitfalls.md](pitfalls.md).
+
+## Budget
+- Working target: about 600–800k triangles in total (proposal, from the two examples).
+- Compute it from **unique road length**, not driven kilometres.
+- A twisty compact stage shows much of itself at once: a reason to save.
+- For comparison (one site, about 2.7 km of unique road): 376,000 exported triangles plus 12,000 in the Super Bowl. Median ground edges were 1.3 m within 6 m of the line, 1.6 m at 6–20 m, 3.4 m at 20–40 m, 8 m at 40–80 m and 14 m at 80–160 m. It is denser than the examples because the mesh follows road edges and kerbs.
+
+## Before you hand it over
+Run `rbr_mesh_stats.py` and `rbr_check_mesh.py`, compare with the tables, and give the user the numbers. Collision must have no holes and no duplicate vertices.

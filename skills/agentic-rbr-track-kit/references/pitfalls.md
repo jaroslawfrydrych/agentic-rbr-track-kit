@@ -1,0 +1,73 @@
+# Pitfalls and checks
+
+## Review and checks
+Method: make the **whole list of differences** first, in `docs/REVIEW.md`; then fix; then run everything again. Percentages below are results of one site, not pass marks.
+
+| Check | Tool | What to look for |
+|---|---|---|
+| Onboard and photos | `rbr_view`, `rbr_contact_sheet` | same place and direction side by side, every few seconds of the route |
+| Map edges | own overlay | model edges against map edges near the route, both ways |
+| Heights | `rbr_check_mesh` | mesh against LiDAR ground points; places without points separately |
+| Mesh | `rbr_check_mesh`, `rbr_mesh_stats` | holes, edges with more than 2 faces, densities ([mesh.md](mesh.md)) |
+| Overlap | `rbr_check_overlap` | fence on the road, tree in a building, wall in a wall |
+| Drive-through | `rbr_check_drive` | the car body along the whole line against all collision |
+| Export | `rbr_export --trial` | 0 errors, warnings understood |
+| Game | the user | the list in [workflow.md](workflow.md), phase 11 |
+
+**Onboard comparison.** Before you say something is missing, check the camera. A video moment matched to the wrong metre shows a view without an object that the model does have. Anchor time at clear points: a wall corner, a post.
+
+**People behind a fence look too low?** Compare fence height from LiDAR and their distance from the fence. Do not lift them.
+
+**Map edges.** Do not "fix" all differences in bulk. A map line may be a building or a wall. In the reference project 79% of map lines had a model edge within 1 m, and 76% the other way round.
+
+**Heights.** The reference project ended with 3.8% of 1 m cells differing by more than 2 cm, 0.5% by more than 4 cm and 0.06% by more than 8 cm.
+
+**Overlap.** Look at every hit; some are correct.
+
+**Drive-through.** Move a car-sized box (about 4.2 × 1.8 m) along the line in small steps and test all collision: fixed, movable and soft. Then run a **wider** box that must hit the gates. If it hits nothing, the test is broken. A post close to the road may be real and is not automatically an error. Also check the reverse: visible walls within the car's reach that have no collision.
+
+**Test the test.** Any check that has never failed may be checking nothing. Give it one known error.
+
+## Data
+- Exit code 0 does not prove a download. Compare the size with the server's value and open the file.
+- Geodetic systems can be **rotated** against each other: a shift is not enough. Reproject, then compare road edges.
+- Some services swap axis order. Where E and N have similar values this gives no error, only a tile from another place. Compare one tile with a known object.
+- Reproject images from target pixel to source, or holes appear.
+- Do not mix heights from two LiDAR flights without a measured correction, even in the same height system. Measure it on hard, flat ground.
+- LiDAR classes can be wrong (ground marked as building). Orthophotos have shadows, cars and crowns over the edges.
+- A sharp wedge or sudden narrowing in a bend is usually an artefact where two map areas meet. Compare the width before and after it, and the orthophoto.
+- A building footprint near the route: overlay it on orthophoto and a LiDAR section before adding steps or terraces. A platform that is too big enters the road; a "plinth" may be a ramp.
+- A route sketched from video is several metres off. It is not a driveline and may pass through a building.
+- Leave sites with bot protection alone; ask the user for the material.
+- Do not put user data or the project name into requests to services.
+- Treat downloaded archives as untrusted: unpack each into its own folder, and do not run code from there.
+
+## Scripts and files
+- Never name a script like a Python module. Keep scripts apart from downloaded data.
+- NumPy cuts strings silently: a `U12` array shortens longer class names, so later comparisons are never true. Leave room.
+- When changing code automatically, check that the replaced text occurs exactly once.
+- After the mesh changes, face indices change. Rerun all later steps; old `surface.npz` or object files no longer fit.
+- Adding a random texture or object in the middle of a list changes all later ones. Use a separate seed and add at the end.
+- Shared code for heights must stop on NaN. A NaN position can later appear as an export warning about a "near-zero scale" collision instance.
+
+## Blender and exporter
+- Never have two processes writing one `.blend`, also across sessions.
+- `--factory-startup` disables the add-on. Start without it.
+- Blender's Python has numpy but not cv2 or scipy. Compute outside and pass files.
+- A `.blend` copied to another folder may render pink: texture paths are relative.
+- Hiding an object does not exclude it from export. Use a collection excluded from the view layer ([exporting](https://richardburnsrally.github.io/blender-track-exporter/exporting.html)).
+- Give the exporter the **parent** folder. A path that already ends in `<id>-<name>` creates a second, nested set and leaves the old files.
+- Hide collision shapes from renders, or they cover the model with dark patches.
+- Track name: plain ASCII is safest.
+- "Centre stage" should stay on: physics loses precision far from the origin.
+- The add-on turned a negative fog start into 0 without a message in the reference project. Always read the exported INI, not only the panel.
+
+## Ground, walls and fences
+- Lead the top of a wall or fence along **smoothed** ground; on a bridge, along the road.
+- Holes at bridges and banks: "Terrain from LiDAR" in [mesh.md](mesh.md).
+- Tyre stacks at a corner apex usually stand on the grass by the kerb, not on the asphalt. Check the video. A tape runs from the road edge to the last stack.
+
+## Reporting
+- A clean export is not a tested stage. Without a drive, write "not tested in the game".
+- When a fix follows a game test, it is untested again until the next drive.
+- Say what was not checked. Do not turn a value from one site into a general rule.

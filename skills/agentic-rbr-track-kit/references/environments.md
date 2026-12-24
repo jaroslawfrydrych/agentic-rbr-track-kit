@@ -1,0 +1,97 @@
+# Adapting to other places and surfaces
+
+> **Only an urban asphalt stage has been built with this method.** Everything else on this page is guidance, not experience. Tell the user so. Before building a whole stage of another kind, make a **small sample** (one typical stretch with its surface, edge, one of each object type and collision), export it, and let the user drive it. Write what you learn to the Lessons section of `docs/LOG.md`.
+
+No numbers are given here on purpose. Measure them in your sources or in the sample.
+
+## For every place
+1. Look for evidence first: what the wheels touch, what limits the road, what the car can hit, what closes the view.
+2. Define the surfaces in `stage.json` → `surfaces`: one class for each ground that drives or looks different.
+3. Choose physical materials below as a **starting point**. The exporter docs give no friction values; tune in the game.
+4. Zones, collision limits and evidence rules in [mesh.md](mesh.md) still apply.
+
+The names below are from exporter 1.0.0-rc.8. `{A,B}` means choose one. List all in Blender's Python: `from bl_ext.rbr.rbr_track_exporter.types import MaterialId`. For damp and wet, prefer the exporter's automatic maps ([physical materials](https://richardburnsrally.github.io/blender-track-exporter/physical-materials.html)).
+
+| Ground | Starting material |
+|---|---|
+| Good / rough asphalt | `TARMAC_MEDIUM_CLEAN_DRY` / `TARMAC_COARSE_CLEAN_DRY` |
+| Smooth concrete | `TARMAC_FINE_CLEAN_DRY` |
+| Asphalt with sand or gravel on it | `TARMAC_{FINE,MEDIUM,COARSE}_{SPRINKLED,COVERED}_DRY` |
+| Setts, cobbles | `SETT_DRY`, `COBBLE_DRY` |
+| Gravel | `GRAVEL_{FINE,MEDIUM,COARSE}_{SHALLOW,DEEP,DEEPER}_DRY`, `US_` variants |
+| Soil, field, forest track | `DIRT_{HARD,MEDIUM,SOFT}_DRY` |
+| Grass | `GRASS_{HARD,MEDIUM,SOFT}_DRY` |
+| Rough ground, rock | `ROUGH_{ROUGH,VERYROUGH}_DRY` |
+| Snow | `SNOWONGRAVEL_{SHALLOW,MEDIUM,DEEP}`, `SNOWONICE_{SHALLOW,MEDIUM,DEEP}` |
+| Snow bank, ice on asphalt | `SNOWWALL`, `SNOWWALL_BOTTOM`, `BLACK_ICE` |
+
+Matching a real surface to a name is a judgement: mark it unverified until driven.
+
+---
+
+## City — *proven in part: open urban area, asphalt*
+- **Evidence:** city edge maps, LoD2 buildings, LiDAR kerbs, street photos, onboard.
+- **Surfaces:** several asphalts, concrete, paving, setts.
+- **Mesh focus:** kerbs, junctions, squares, gates, manholes.
+- **Roadside collision:** buildings, walls, posts, fences, parked objects.
+- **Objects:** lamps, signs, bollards, street trees, hedges.
+- **Not proven:** tram tracks and overhead wires, continuous old-town blocks, viaducts, tunnels.
+
+## Village and open countryside — *unproven*
+- **Evidence:** orthophoto for field borders and driveways, LiDAR for ditches and banks, onboard for verges, gates and mud on the road.
+- **Surfaces:** narrow asphalt with broken edges, gravel entries, soil, grass.
+- **Mesh focus:** crown and camber, ditches, culverts, field entries, the edge drop from asphalt to verge. A ditch missed by smoothing changes how the stage drives.
+- **Roadside collision:** trees near the road, poles, farm walls, fences, culvert heads.
+- **Objects:** power lines, barns, road signs, bales, tall grass, lone trees.
+- **Watch:** long views. Check the backdrop and where distant ground ends. Keep crops seasonal.
+
+## Forest — *unproven*
+- **Evidence:** a LiDAR ground class under trees (check density, gaps are likely), a leaf-off orthophoto, onboard for trunk distance and undergrowth. Canopy hides road edges on orthophotos, so confirm the width another way.
+- **Surfaces:** gravel, soil, needles and leaves, grass in the middle strip.
+- **Mesh focus:** road profile, ruts and banks, stumps close to the edge.
+- **Roadside collision:** trunks next to the road first; no detailed collision deep in the forest.
+- **Objects:** few tree models, many instances; simple tree rows behind; undergrowth, log piles.
+- **Watch:** alpha planes cost performance and shadow-bake time. Test a dense sample for frame rate before planting everything.
+
+## Mountain — *unproven*
+- **Evidence:** LiDAR or terrain model over a much larger area, plus coarse terrain for distant ridges; photos of rock, barriers and retaining walls.
+- **Surfaces:** asphalt with stones near rock faces, gravel, rock.
+- **Mesh focus:** hairpins with changing camber, retaining walls, drops, rock faces. Steep faces need real vertical geometry; a height raster smears them. Overhangs and tunnels cannot come from a height raster at all.
+- **Roadside collision:** guard rails, rock, walls; decide with the user what an open drop does.
+- **Objects:** guard rails, marker posts, stone walls, galleries.
+- **Watch:** much of the route is visible at once from above. Check that the brake wall has collision ground under it on steep slopes, and that no hairpin of the driveline bends more than 180° between two points.
+
+---
+
+## Asphalt — *proven on one stage*
+Look for changes of asphalt, patches, broken edges and dirt at corner cuts. Rules: [mesh.md](mesh.md), [look.md](look.md).
+
+## Gravel — *unproven as the main surface*
+- Set the scene **Surface** to Gravel.
+- **Evidence:** onboard for ruts, stones and depth; photos of the target date, because gravel roads change through a season and through an event.
+- Decide with the user which state is modelled: fresh, normal or worn. The exporter supports these ages for road-surface textures.
+- **Mesh focus:** ruts and crown only with evidence. Edges are soft: rely on blending more than on sharp borders.
+- The gravel example in [mesh.md](mesh.md) gives measured densities.
+
+## Mixed surfaces — *unproven beyond short changes*
+- Split the mesh **exactly at the border** between surfaces, so that sound and grip change where the eye expects.
+- Use `SPRINKLED` or `COVERED` asphalt where gravel is dragged out, with evidence.
+- The scene has one Surface category: choose the dominant one and test how the rest behaves.
+
+## Snow and ice — *unproven*
+- Set the scene **Surface** to Snow.
+- **Evidence:** winter photos and onboard. Orthophotos and LiDAR are mostly made without snow, so road width and bank height must come from pictures or the user.
+- Decide what lies under the snow (gravel or ice) and where bare patches are.
+- **Mesh focus:** ploughed width, banks, rounded edges. Banks need collision; the exporter has a **Snow Wall** preset.
+- **Look:** white ground shows shading errors and overexposure at once. Check brightness and fog early in the game.
+
+## Rain and wet roads — *unproven*
+- Tick only the surface states you will finish. Each needs an image for every texture ([scene settings](https://richardburnsrally.github.io/blender-track-exporter/scene-settings.html)).
+- The exporter can derive damp and wet physical maps from the dry ones.
+- Puddles: use evidence or low points of the mesh. Water Splash quads can be limited to wet weather ([mesh types](https://richardburnsrally.github.io/blender-track-exporter/objects-mesh.html)); a ford is active in all weathers.
+- Rain, snow and fog are weather settings of the World ([world settings](https://richardburnsrally.github.io/blender-track-exporter/world-settings.html)).
+
+## Night — *unproven, may not be possible as expected*
+- The tint sets are Morning, Noon, Evening and Overcast; the exporter documentation we read has **no night set**.
+- Do not promise a night stage. Ask what the user expects, then export a short dark sample and let them judge headlights, lamps and fog.
+- In the reference project the car lights came on in daylight and changed only with sun direction and atmosphere settings together; the threshold is unknown.

@@ -1,0 +1,194 @@
+# Exporter: install, scene settings, objects, limits
+
+For Blender 5.3.x with RBR Track Exporter 1.0.0-rc.8. The official docs are the first source; this file adds what the kit learned on top of them. Read the linked page before using a feature. On another version, check the docs and the changelog first.
+
+Docs base: `https://richardburnsrally.github.io/blender-track-exporter/`. Whole book on one page: [print.html](https://richardburnsrally.github.io/blender-track-exporter/print.html).
+
+Labels used here:
+- **[game]** seen working in the game on the reference project (one urban asphalt stage)
+- **[exported]** exports without errors, effect in game not confirmed
+- **[measured]** read from files or official samples
+- **[guess]** a starting value, nobody has confirmed it
+
+Elsewhere: baked shadows in [shadows.md](shadows.md), sizes of meshes and collision shapes in [mesh.md](mesh.md), textures and plants in [look.md](look.md), grip per surface in [environments.md](environments.md).
+
+## 1. Install
+
+Page: [installation](https://richardburnsrally.github.io/blender-track-exporter/installation.html)
+
+1. Install Blender 5.3.x. The repository offers rc.8 for Blender 5.3 and rc.3 for 5.2, on Windows x64, macOS arm64 and Linux x64 (repository index read 2026-12-24).
+2. In Blender: Preferences > Get Extensions > Repositories > + > Add Remote Repository. URL: `https://richardburnsrally.github.io/blender-track-exporter/index.json`
+3. Search for "RBR Track Exporter" and install it. Installing software is the user's decision: ask first.
+4. Register an export directory in the add-on preferences. It must exist. Pick it per stage in Export To.
+
+An error about a missing binary means a wrong Blender version, a wrong platform or a source-only install.
+
+RBR itself is not needed for modelling or exporting. It is needed for the final test. Ask the user which computer has it.
+
+### Headless use
+
+- Run `blender -b --python-exit-code 1 -P script.py -- args`. Without the exit-code flag a failed script still returns 0.
+- Never use `--factory-startup`: it disables the add-on.
+- Blender's Python has numpy but not OpenCV or SciPy. Compute with those outside Blender and pass files.
+- An empty scene that keeps the add-on enabled: `bpy.ops.wm.read_homefile(use_empty=True, use_factory_startup=True)`.
+- `bpy.ops.rbr.import_track` is not available in rc.8.
+- Never let two processes write the same `.blend`.
+
+| Setting | Where |
+|---|---|
+| Name, id, tint sets, driveline, Car Location, brake wall, Export To | `scene.rbr_scene_settings` |
+| Weather and light | `world.rbr_world_settings` |
+| Mesh role (collision, interactive, fence) | `mesh.rbr_mesh_settings` |
+| Soft collision on an Empty | `object.rbr_object_settings` |
+| Event distances | `curve.rbr_curve_settings` |
+| Shadow bake | `scene.rbr_shadow_bake` |
+| Export directories | `preferences.addons['bl_ext.rbr.rbr_track_exporter'].preferences.export_directories` |
+| Export | `bpy.ops.rbr.export_track()`, then read `export_errors` and `export_warnings` in the scene settings |
+
+## 2. Materials
+
+Page: [materials](https://richardburnsrally.github.io/blender-track-exporter/materials.html)
+
+- A face is exported only if its material has an RBR Shader that reaches the EEVEE material output.
+- Colour and value inputs accept only the Attribute, RGB, Value and RBR Tint Set nodes. Use `ShaderNodeAttribute`; `ShaderNodeVertexColor` causes export errors [measured].
+- Images go through the RBR Texture node.
+- Texture formats: DXT1 for opaque, DXT5 for smooth alpha. Mipmap Levels 0 means the full chain.
+- To change a texture, replace the PNG and export again, even at a new size. No scene rebuild and no shadow bake is needed [measured in the export package].
+- Texture 1 and Texture 2 blend by the Blend input, for example the vertex alpha.
+- Backface culling is exported, except for Geom Block and Clipping Plane.
+
+| Type | Use for |
+|---|---|
+| Geom Block Near / Any / Far | ground, roads, buildings |
+| Object Block Near / Far / Both | trees, bushes, grass, people; can sway |
+| Super Bowl | backdrop the car never reaches |
+| Interactive Object Visual | the visible part of movable objects |
+| Water, Reflection, Clipping Plane | see the docs |
+
+The RBR Shader does not compute sunlight on your geometry. Light and shade must be in the vertex colour or in the baked shadows. Colours above about 1/1.2 look overexposed in game with the reference settings.
+
+## 3. Physical materials (grip)
+
+Page: [physical-materials](https://richardburnsrally.github.io/blender-track-exporter/physical-materials.html)
+
+- Grip is painted on the texture, in a 16×16 grid. It counts only on Geom Block Near with Generate Collision Mesh.
+- A triangle takes the smallest region that wholly contains its UVs. Otherwise it takes the Fallback. Always set the Fallback.
+- The Fallback lives in the texture's node tree, shared by all materials that use the image. Two materials cannot have different grip on one image. Use a second texture, or separate regions.
+- At most 256 different maps per collision mesh.
+- The docs give no friction numbers. Tune in the game.
+
+Starting names per surface are in [environments.md](environments.md).
+List all names in Blender: `from bl_ext.rbr.rbr_track_exporter.types import MaterialId; print([m.name for m in MaterialId])`
+
+## 4. Driveline, start and finish
+
+Page: [objects-driveline](https://richardburnsrally.github.io/blender-track-exporter/objects-driveline.html)
+
+- One open Bezier curve, scale 1, no modifiers. No turn over 180° between two points: add points in hairpins.
+- Events are distances in metres along the curve. 0 means "not set", so Start must be above 0.
+- The curve must continue past End of Stage.
+- Car Location is an Empty and is required.
+- Laps: let the curve run over itself. This gives no errors [exported]. Check splits and pacenotes on the second lap in game.
+
+Official Bisanne sample [measured]: a point every 5-6 m, Start about 38 m from the start of the curve, Car Location about 4 m before Start, splits near 1/3 and 2/3, End of Stage about 100 m after Finish, curve ends about 50 m later. Use these as defaults.
+
+- Start clock: append the `START_CLOCK` object from the official file and keep its name. Link: [stage-assets](https://richardburnsrally.github.io/blender-track-exporter/stage-assets.html), download rules: [samples.md](samples.md).
+- The game adds its own marshal and table at the stop [game]. Leave room there and check the place in game.
+- Measure the gap from the driveline to walls and buildings, not only to the road edge.
+
+## 5. Brake wall
+
+Page: [objects-fences](https://richardburnsrally.github.io/blender-track-exporter/objects-fences.html)
+
+- One closed poly curve per stage, 3 to 8191 points.
+- All of it must lie above ground that has collision. Otherwise the car can fall off the world.
+- Keep it a few metres inside the edge of the collision mesh.
+
+## 6. Collision: choose by effect
+
+Page: [objects-mesh](https://richardburnsrally.github.io/blender-track-exporter/objects-mesh.html)
+
+| Wanted effect | Build | State |
+|---|---|---|
+| Stops the car: wall, tree, post | separate simple mesh, type `STATIC_SHAPE_COLLISION`, plus `collision_physics.physics` such as `METAL_BARRIER`, `TREE`, `METAL_POLE`, `TREE_STUMP` | exported |
+| Moves when hit: cone, sign, block | visible mesh `INTERACTIVE_OBJECT`, a separate shape in `interactive_object_colmesh`, a preset in `interactive_object_physics` | exported |
+| Slows the car but lets it through: hedge | row of thin `BENDABLE_TREE` trunks about 0.5 m apart, plus soft spheres | strength not confirmed |
+| Ends the stage: spectator | static shape `SPECTATOR` plus a soft Empty `SPECTATOR` | game |
+| Smooth ride over low steps | invisible ramp: Geom Block Near with `is_geom_block_collision` and `is_geom_block_invisible` | exported |
+
+Movable objects:
+- Presets: `TRAFFIC_CONE`, `TRAFFIC_PIG` (shown as "Heavy Concrete Block"), `STREET_SIGN`, `BANNER_FENCE`, `LOG`, `LOG_POLE`, `WOODEN_FENCE_BAR`, `WOODEN_FENCE_POLE`. Mass cannot be edited.
+- There is no tyre preset. `TRAFFIC_PIG` for tyre stacks is a [guess]; try `LOG` if it feels too heavy.
+- Scale 1 applies to parents too. Only faces with an Interactive Object Visual material are visible.
+- Many objects can share one mesh.
+
+Soft collision Empties ([object-settings](https://richardburnsrally.github.io/blender-track-exporter/object-settings.html)):
+- Set `soft_collision=True` and a physics type. Display type CUBE or SPHERE, display size 1. The scale is then **half** the size of the box.
+- Split a long hedge into short parts along the curve. Trunks too close together may act like a wall [guess]: test in game.
+
+Spectators:
+- The game reacts when the car enters the Empty, even without touching the figure [game]. The Empty must not reach past the fence or tape onto the road. At a slanted fence, use more, smaller Empties.
+- Animated people are not supported. Build your own figures as an Object Block with amplitude 0.
+
+All collision shapes:
+- Limits, lengths and thickness: [mesh.md](mesh.md).
+- Shapes are invisible, so the visible model is a separate object.
+- Do not put `CONE` or `BANNER_STAND` in object names, except for the matching preset.
+- Shapes disabled for render still export [measured].
+
+## 7. Fences and tape
+
+Page: [objects-fences](https://richardburnsrally.github.io/blender-track-exporter/objects-fences.html)
+
+- Mesh with edges only: open chains with at least 2 posts. Closed loops are skipped.
+- Kinds: Tape, Net, Barbed Wire. The game draws them, so they do not show in a Blender render.
+- Tape on the add-on preview [measured there, not in game]: post 1.0 m high, one band 0.86-0.91 m above the point, 14 texture repeats per span whatever its length. The texture is opaque.
+- Two bands need two fences. Sink a fence into the ground to lower its band.
+
+## 8. Swaying plants
+
+How to use them is in "Plants" in [look.md](look.md). What the exporter side adds:
+
+- The Object Block inputs are Amplitude, Frequency and Phase Offset, fed by Attribute nodes. `rbr_scene_lib` wires them and `rbr_scatter --sway` sets the values.
+- In the add-on preview the movement is about amplitude × 0.075 m [measured there]. An amplitude of 0.09 is then about 7 mm.
+
+## 9. Weather and light
+
+Page: [world-settings](https://richardburnsrally.github.io/blender-track-exporter/world-settings.html)
+
+After each export, open the generated `TrackSettings.ini` and check the numbers. It shows what the game gets.
+
+- `light_direction` points **to** the sun. In the INI, SunDir is (-x, -z, -y) of it [measured].
+- Overcast start: `cloud_name='OVERCAST'`, `use_fog=True` with a light grey fog colour, `skybox_saturation=0`, `auto_balance=False`.
+- Use the same range for the normal fog and the Super Bowl fog, or the backdrop changes brightness at the border.
+- The add-on silently raises a negative `fog_start` or `superbowl_fog_start` to 0. If you need a negative value, write it with `world.rbr_world_settings.bl_system_properties_get()['fog_start'] = value` and check the INI [measured].
+- Car headlights can come on in daylight. On the reference project they did with the sun about 15° high. They went out after two changes made together: sun raised to about 40° **and** a stronger sun with a clearer atmosphere (`sun_intensity`, `extinction`, `inscattering`, scattering, `turbidity`, `terrain_reflectance_*`) [game]. Either change alone was not enough. The exact threshold is unknown.
+- Raising the sun departs from the real time of day: this is the user's decision.
+
+## 10. Scene settings and export
+
+Pages: [scene-settings](https://richardburnsrally.github.io/blender-track-exporter/scene-settings.html), [exporting](https://richardburnsrally.github.io/blender-track-exporter/exporting.html)
+
+- Track Name must fit Windows-1252. Plain ASCII is safest.
+- Track ID: the user picks a free one. The community list is `https://www.rallysimfans.hu/rbr/stages.php`. It refused an automated request (403 on 2026-12-24), so ask the user to look.
+- Start with one tint set. Each extra one needs its own shadow bake.
+- Turn Compress textures off for a faster trial export, and on for the release.
+- Installing the result, NGP and pacenotes: [workflow.md](workflow.md), phases 9 and 11. When to export: phase 7. More traps: [pitfalls.md](pitfalls.md).
+- Size of one full export [measured, one site]: 57 texture files, 47 MB.
+
+## 11. Problems and causes
+
+Page: [troubleshooting](https://richardburnsrally.github.io/blender-track-exporter/troubleshooting.html). Each message in the export panel has a button that jumps to the object.
+
+| Symptom | Likely cause |
+|---|---|
+| Object missing in game | no RBR Shader on the EEVEE output, or its collection is excluded |
+| Many errors, one per object | missing sway attribute, or a Vertex Color node |
+| "degenerate (near-zero scale) transform" | a NaN position from your own script [measured] |
+| Car falls through or off the world | gap in the collision mesh, or brake wall outside it |
+| Car drives through a wall | visual mesh without a collision shape, or a very long shape |
+| Car stops on nothing | shape sticks out past the visible wall, or a second collision surface |
+| Wrong grip | Fallback not set, or UVs cross a region border |
+| Distant buildings disappear | they are Near only |
+| Grass tufts too bright | they get no shadow map |
+| Everything overexposed | vertex colours too bright, or light colours too high |

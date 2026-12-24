@@ -1,0 +1,35 @@
+"""Exports model/stage.blend with the RBR Track Exporter and prints its errors and warnings. Exit code 1 = errors. The scene file is not changed.
+Usage: Blender -b model/stage.blend --python-exit-code 1 --python scripts/rbr_export.py -- [--trial] [--to FOLDER]
+--trial: quick check with a temporary id and uncompressed textures into model/export/trial; never publish it. Without it: name, track_id and country come from stage.json,
+output goes to model/export/stage, or to --to (for example the game folder)."""
+import argparse, collections, os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bpy
+from rbr_config import load
+
+TRIAL_ID = 9999   # placeholder, not reserved by anybody
+ap = argparse.ArgumentParser(prog='rbr_export.py'); ap.add_argument('--trial', action='store_true'); ap.add_argument('--to'); a = ap.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
+cfg = load(); sc = bpy.context.scene; ADDON = 'bl_ext.rbr.rbr_track_exporter'
+if ADDON not in bpy.context.preferences.addons: sys.exit('RBR Track Exporter is not enabled in this Blender (install 1.0.0-rc.8; do not run with --factory-startup)')
+if not bpy.data.filepath: sys.exit('open the scene first: Blender -b model/stage.blend ...')
+if a.trial and a.to: sys.exit('--trial always writes to model/export/trial; leave out --to')
+if not cfg.name.isascii(): sys.exit(f'stage name {cfg.name!r}: use plain ASCII letters')
+if not a.trial:
+    if not cfg.track_id: sys.exit('track_id is missing in stage.json: pick a free number from https://www.rallysimfans.hu/rbr/stages.php, or use --trial to test')
+    if not (isinstance(cfg.track_id, int) and cfg.track_id > 0): sys.exit(f'track_id {cfg.track_id!r}: a positive whole number is needed')
+    if not (isinstance(cfg.country, str) and len(cfg.country) == 2 and cfg.country.isalpha()): sys.exit('country is missing in stage.json: two letters, ISO 3166-1 alpha-2')
+out = os.path.abspath(a.to or cfg.path('model/export/'+('trial' if a.trial else 'stage'))); os.makedirs(out, exist_ok=True)
+s = sc.rbr_scene_settings; dirs = bpy.context.preferences.addons[ADDON].preferences.export_directories; d = dirs.add(); d.name = 'rbr_kit'; d.directory = out
+s.export_to = 'rbr_kit'; s.track_name = ('TRIAL ' if a.trial else '')+cfg.name; s.track_id = TRIAL_ID if a.trial else cfg.track_id; s.compress_textures = not a.trial
+if cfg.country: s.country_code = cfg.country.upper()
+bpy.context.view_layer.update(); failed = None
+try: result = bpy.ops.rbr.export_track()
+except RuntimeError as e: failed = str(e).strip()
+else: failed = None if result == {'FINISHED'} else f'exporter returned {result}'
+finally: dirs.remove(len(dirs)-1)   # preferences are not saved either
+for title, l in (('ERRORS', s.export_errors), ('WARNINGS', s.export_warnings)):
+    print(f'== {title} {len(l)}')
+    for (m, o), n in collections.Counter((e.message, ' / '.join(x.name for x in (e.object, e.material) if x)) for e in l).most_common(40): print(f'{n} x {m} | {o}')
+files = [os.path.join(p, x) for p, _, f in os.walk(out) for x in f]; print(f'{len(files)} files, {sum(map(os.path.getsize, files))/2**20:.1f} MB in {out}')
+if failed or s.export_errors: sys.exit(f'export failed: {failed or "see ERRORS above"}')
+print(f'export finished: {s.track_name}, id {s.track_id}'+(' (temporary, do not publish)' if a.trial else ''))

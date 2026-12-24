@@ -1,0 +1,35 @@
+"""Renders stills of model/stage.blend into model/views: driver view along the driveline or given cameras. A preview: the game adds its own sky, fog and headlights.
+Usage: Blender -b model/stage.blend --python-exit-code 1 --python scripts/rbr_view.py -- [--at 100 250 ...] [--every 200] [--height 1.2] [--back 0] [--mm 24] [--cam NAME,E,N,H,E2,N2,H2,MM ...] [--size 1600x1000]
+--at: metres from the first line point. --every: one frame each so many metres. --back: camera this far behind the point (with --height 4: chase view).
+--cam: camera and target in the coordinates of stage.json, H = height above the ground, MM = focal length."""
+import argparse, os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bpy, numpy as np
+from mathutils import Vector
+import rbr_scene_lib as lib
+from rbr_config import load
+
+ap = argparse.ArgumentParser(prog='rbr_view.py'); ap.add_argument('--at', type=float, nargs='*', default=[]); ap.add_argument('--every', type=float); ap.add_argument('--height', type=float, default=1.2); ap.add_argument('--back', type=float, default=0.)
+ap.add_argument('--mm', type=float, default=24.); ap.add_argument('--cam', nargs='*', default=[]); ap.add_argument('--size', default='1600x1000'); a = ap.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
+cfg = load(); sc = bpy.context.scene; ob = bpy.data.objects.get('ground')
+if not ob: sys.exit('no object "ground": open model/stage.blend')
+g = lib.Ground(ob); shots = []; f = cfg.path('model/line.npz')
+if a.at or a.every or not a.cam:
+    if not os.path.isfile(f): sys.exit('model/line.npz not found: use --cam')
+    ln = np.load(f); P, d = ln['P'], ln['d']; at = lambda s: Vector([float(np.interp(s, d, P[:, i])) for i in range(3)])
+    for s in a.at or np.arange(float(ln['start']), float(ln['stop']), a.every or 200):
+        if not d[0] <= s <= d[-1]: sys.exit(f'--at {s:g}: the line runs from {d[0]:.0f} to {d[-1]:.0f} m')
+        up = Vector((0, 0, a.height)); p = at(max(s-a.back, d[0])); q = at(min(s+12, d[-1])); q = q if (q-p).length > 1 else p+(p-at(s-5)); shots.append((f'line_{s:05.0f}', p+up, q+up*.8, a.mm))
+for c in a.cam:
+    try: n, *v = c.split(','); e, n1, h, e2, n2, h2, mm = map(float, v)
+    except ValueError: sys.exit(f'--cam {c}: need NAME,E,N,H,E2,N2,H2,MM')
+    pts = []
+    for x, y, z in ((e, n1, h), (e2, n2, h2)):
+        x, y = x-cfg.origin[0], y-cfg.origin[1]; k = g.z(x, y)
+        if k is None: sys.exit(f'--cam {c}: no ground under {x+cfg.origin[0]:.1f}, {y+cfg.origin[1]:.1f}')
+        pts.append(Vector((x, y, k+z)))
+    shots.append((n, *pts, mm))
+sc.render.engine = 'BLENDER_EEVEE'; sc.eevee.taa_render_samples = 16; sc.render.resolution_x, sc.render.resolution_y = map(int, a.size.lower().split('x')); sc.render.resolution_percentage = 100; sc.view_settings.view_transform = 'Standard'
+cam = bpy.data.objects.new('view', bpy.data.cameras.new('view')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.clip_end = 12000; os.makedirs(cfg.path('model/views'), exist_ok=True)
+for n, p, q, mm in shots:
+    cam.location = p; cam.rotation_euler = (q-p).to_track_quat('-Z', 'Y').to_euler(); cam.data.lens = mm; sc.render.filepath = cfg.path(f'model/views/{n}.png'); bpy.ops.render.render(write_still=True); print('view', sc.render.filepath)
