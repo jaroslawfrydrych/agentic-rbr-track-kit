@@ -43,8 +43,12 @@ Potem powiedz: *„Przygotuj ten projekt z agentic-rbr-track-kit. Chcę zrobić 
 
 Praca idzie od ogółu do szczegółu, małymi krokami: najpierw siatka dróg i terenu, potem budynki, zieleń, materiały i horyzont, a na końcu sama trasa, cienie i eksport. Po każdym kroku dostajesz zrzuty ekranu i od razu zgłaszasz poprawki, zanim dojdą kolejne detale.
 
+W kicie są też gotowe obiekty: rajdowe E46 Compact, sześć innych pojazdów low poly, tablice rajdowe oraz banery Frydrych Racing i MotoDesk (stojące i wiszące).
+
+![Przykładowe obiekty](docs/images/example-objects.jpg)
+
 Potrzebujesz Blendera 5.3.x, dodatku RBR Track Exporter 1.0.0-rc.8 i Pythona 3.10+. Sama gra (Windows) jest konieczna tylko do testu.
 
 Instrukcje dla agentów są po angielsku, ale agent rozmawia z Tobą w Twoim języku. Pełny opis: [README.md](README.md).
 
-Licencja: [GPL-3.0-or-later](LICENSE).
+Licencja: [GPL-3.0-or-later](LICENSE). Logotypy i znaki firmowe w `assets/objects/` należą do ich właścicieli.

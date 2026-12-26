@@ -81,6 +81,7 @@ All from one site; the look was checked in renders.
 
 - **The hump is already in the LiDAR.** Do not add it again. Compare the mesh with the points first.
 - **Keep the ground level up to the wall or railing.** Drop to the ditch only behind it, and hide the drop inside the thickness of the wall: two rows of points, one on each side of the wall axis. Otherwise the road seems to fall away before the wall. Exception: a real strip of grass between road and drop.
+- Rows that worked on one site: 0.14 m from the wall axis on the road side, 0.24 m on the drop side. Measure the distance of free points to the constrained **segments**, not to their vertices. A minimum-distance filter must not thin these rows, or earth shows in front of the wall: a smaller threshold there cut the wedge from 13 to 0 cm (median) and from 30 to 11 cm (95th percentile) [measured]. Check sections every 0.3 m.
 - Take the height at the road side of the wall from the nearest road or kerb, not from smoothed LiDAR. Smoothing mixes in the ditch.
 - Set these heights **locally**. Do not loosen the LiDAR filter for the whole site.
 - A filter that removes points too close together can delete one of the two rows. Use a smaller limit there.
@@ -113,7 +114,7 @@ Hard limits per shape: **30 vertices, 84 edges, 56 triangles**; at most 8192 dif
 - Box face on the visible face, thickness going into the building. For a thin fence, put the thickness on the side **away from the road**; a centred box sticks out invisibly.
 - Bottom 0.5 m below ground, thickness at least 0.3 m (proposal: a fast car might skip a thinner one).
 - **Trunks, lamps, posts:** one shared shape per kind, with a few thickness classes for trunks.
-- **Low steps:** a ramp instead of boxes. Its lower edge must be under the ground across its **whole width**; extend it until it is, and keep boxes behind it lower than the ramp.
+- **Low steps:** a ramp instead of boxes. Its lower edge must be under the ground across its **whole width**; extend it until it is, and keep boxes behind it lower than the ramp. A foot of constant length left a 9 cm lip where the ground falls away [measured]. With a movable object in front of the step, shorten the foot to a few cm, so that the lip equals the visible step.
 - **Movable objects:** visible mesh plus separate collision mesh, scale 1.
 - **Hedges** that slow the car: test the chosen preset in the game. A `BUSH` soft collision alone had no effect in the reference project.
 - Keep spectator collision behind the fence or tape: touching that shape ends the stage, even without touching the visible person.

@@ -45,6 +45,7 @@ Textures that shimmer, bleed, repeat or show streaks at a distance: [lod.md](lod
 - Model road markings as thin meshes slightly above the road: 2 cm in the reference project (assumed value; flicker in the game not verified).
 - No collision on markings and other decals.
 - Take position and wear from orthophoto or photos of the target date.
+- Store one real line as one line, not as pieces placed by eye. Fit it to the orthophoto with a cheapest-path search along the paint: the median of cross-sections bends towards tree shadows. Lay the result over the orthophoto and check the distance to the road edge.
 - Tyre marks: [course-objects.md](course-objects.md).
 
 ## Stretched sides: kerbs, steps, low walls
@@ -59,6 +60,7 @@ Textures that shimmer, bleed, repeat or show streaks at a distance: [lod.md](lod
 - Moving plants near the road are **Object Block** materials, not Geom Block. Movement comes from vertex attributes: frequency, amplitude and phase offset. `rbr_scatter` writes them (`--sway`).
 - If a material reads these attributes, **every** mesh using it must have them, also still trees (amplitude 0). A missing one is an export error for each object, although Blender looks fine.
 - Amplitude is 0 at the base. In the two official examples the top had up to 0.2, frequency 0.16–0.24, with a random phase per clump (measured). Such small amplitudes were not noticeable in the game; the reference project then chose 0.4–0.5, not yet verified in the game.
+- Blades are narrow, almost upright and darker than the ground texture. Wide, tilted, bright blades look like fern from close up and like leaves from above. If the plane is wider in proportion than its picture, the lean grows by the same ratio [eyeballed, on renders].
 - Grass is clumps of 2–3 crossed planes with alpha. Turn crossed bushes so that they miss trunks and posts.
 - Grass clumps left out of the shadow bake can glow against darkened ground. Copy the ground tone under the clump to it after baking.
 
@@ -75,5 +77,5 @@ Check in this order: grass clumps covering it; brightness of the vertex colour; 
 - Use your own photos, textures drawn by script (`scripts/rbr_textures.py`), or sources whose licence clearly allows use in a published mod.
 - Textures and models from other stages, the original game or example scenes are not free to reuse unless their licence says so.
 - Orthophotos have licences too: check if derived textures may be redistributed and how to credit them.
-- Leave out logos and advertising unless the user has the right to use them. Blur people and number plates in photo textures.
+- Leave out logos and advertising unless the user has the right to use them. This includes the example logos in `assets/objects/`. Blur people and number plates in photo textures.
 - Write source, author and licence of each texture into `docs/SOURCES.md` when you add it, not at the end.

@@ -52,7 +52,7 @@ Read only what the task needs.
 3. **The mesh follows the real road, not the driving line.** Tyres, barriers and tape are an overlay on real asphalt, gravel or grass.
 4. **Dense where the car drives, sparse far away.** One continuous welded surface: no gaps, no overlaps, no T-junctions.
 5. **One coordinate system in metres**, with a local origin near the stage. Reproject every source before you overlay it. Check alignment with a known point.
-6. **Respect licences.** Use open data and the user's own material, and record the origin in `docs/SOURCES.md`. Do not extract geometry from Google 3D Tiles or other services that forbid it. Do not copy meshes or textures from other people's stages.
+6. **Respect licences.** Use open data and the user's own material, and record the origin in `docs/SOURCES.md`. Do not extract geometry from Google 3D Tiles or other services that forbid it. Do not copy meshes or textures from other people's stages. The bundled objects in `assets/objects/` have their own notes, see [course-objects.md](references/course-objects.md).
 7. **One season, one light, one weather** across ground, plants, sky and shadows.
 8. **Avoid the generated look.** No visible tiling, no rows of identical trees, no uniform clean surfaces, no perfect straight edges where reality has none.
 9. **Physics is separate from looks.** A correct picture with a wrong physical material or missing collision is not finished.

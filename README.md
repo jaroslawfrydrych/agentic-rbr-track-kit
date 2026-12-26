@@ -58,7 +58,10 @@ No Node? Copy `skills/agentic-rbr-track-kit` into your project. [INSTALL.md](INS
 | Environments | City, countryside, tarmac, gravel, snow |
 | Data sources | National map services, orthophoto, LiDAR, buildings, licences |
 | Scripts | Data download, terrain, mesh, textures, scene, shadows, checks, export |
+| Example objects | E46 Compact rally car, six other low-poly vehicles, rally boards, Frydrych Racing and MotoDesk banners: standing and hanging |
 | Project documents | Markdown templates for the brief, route, sources, gaps, decisions, review and log |
+
+![Example objects: rally car, fire engine and ambulance, boards, banners](docs/images/example-objects.jpg)
 
 ## How it works
 
@@ -77,12 +80,14 @@ Everything is recorded in `docs/`, so a new session or another agent can continu
 ## Limits
 
 - The rules were proven on one urban tarmac stage. Advice for gravel and snow follows the exporter documentation and is marked where it has not been tried.
-- The scripts give a solid base. Buildings, signs and special objects of your place still need their own scripts or modelling.
+- The scripts give a solid base. A few vehicles, rally boards and banners are included. Buildings, road signs and special objects of your place still need their own scripts or modelling.
 - An export without errors is not proof. Only a drive in the game is.
 
 ## Licence and credits
 
 - This kit is free software under the [GNU GPL, version 3 or later](LICENSE) (GPL-3.0-or-later).
+- The Frydrych Racing and MotoDesk logos and other brand marks in `assets/objects/` belong to their owners. The GPL does not give you a right to the marks.
+- The E46 rally car (`assets/objects/e46_compact.*`) is the kit author's own model and is covered by the GPL like the rest of the kit.
 - RBR Track Exporter and its documentation: [richardburnsrally.github.io](https://richardburnsrally.github.io/blender-track-exporter/introduction.html).
 - Not affiliated with the makers of Richard Burns Rally, the exporter or RallySimFans.
 - Map data you download has its own licence. The agent records it in `docs/SOURCES.md`.

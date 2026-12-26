@@ -67,6 +67,10 @@ Page: [materials](https://richardburnsrally.github.io/blender-track-exporter/mat
 
 The RBR Shader does not compute sunlight on your geometry. Light and shade must be in the vertex colour or in the baked shadows. Colours above about 1/1.2 look overexposed in game with the reference settings.
 
+**Gloss.** Specular Texture and Specular Strength exist only on Geom Block and Water. Strength comes from an attribute, so it can differ from place to place. The global value is `geom_block_specular_glossiness` [code].
+
+**Normal maps.** RBRHUD 0.5.0.23 and later (RallySimFans plugin v76, 2026-12-13) reads an optional `<texture>_normal.dds`, according to its changelog. Plain RBR ignores it and exporter 1.0.0-rc.8 does not write it, so it has to be added again after every export. The channel layout, DDS format and folder are not known here. Do not guess them; find the author's instructions first. Not tested.
+
 ## 3. Physical materials (grip)
 
 Page: [physical-materials](https://richardburnsrally.github.io/blender-track-exporter/physical-materials.html)
@@ -149,6 +153,7 @@ Page: [objects-fences](https://richardburnsrally.github.io/blender-track-exporte
 - Kinds: Tape, Net, Barbed Wire. The game draws them, so they do not show in a Blender render.
 - Tape on the add-on preview [measured there, not in game]: post 1.0 m high, one band 0.86-0.91 m above the point, 14 texture repeats per span whatever its length. The texture is opaque.
 - Check an exported `.fnc` file: its second 32-bit unsigned integer is the number of fences [measured on one file with 32 fences]. It must match the scene.
+- With your own tape texture the exporter writes `FencePath=CustomData` in `Tracks<ID>.ini` and the DDS files in `CustomData/Textures/` [measured]. Ship that folder too.
 - Two bands need two fences. Sink a fence into the ground to lower its band.
 
 ## 8. Swaying plants
@@ -168,7 +173,7 @@ After each export, open the generated `TrackSettings.ini` and check the numbers.
 - Overcast start: `cloud_name='OVERCAST'`, `use_fog=True` with a light grey fog colour, `skybox_saturation=0`, `auto_balance=False`.
 - Use the same range for the normal fog and the Super Bowl fog, or the backdrop changes brightness at the border.
 - The add-on silently raises a negative `fog_start` or `superbowl_fog_start` to 0. If you need a negative value, write it with `world.rbr_world_settings.bl_system_properties_get()['fog_start'] = value` and check the INI [measured].
-- Car headlights can come on in daylight. On the reference project they did with the sun about 15° high. They went out after two changes made together: sun raised to about 40° **and** a stronger sun with a clearer atmosphere (`sun_intensity`, `extinction`, `inscattering`, scattering, `turbidity`, `terrain_reflectance_*`) [game]. Either change alone was not enough. The exact threshold is unknown.
+- Car headlights can come on in daylight. On the reference project they did with the sun about 15° high. They went out after two changes made together: sun raised to about 40° **and** a stronger sun with a clearer atmosphere (`sun_intensity`, `extinction`, `inscattering`, scattering, `turbidity`, `terrain_reflectance_*`) [game]. Either change alone was not enough. No effect: ambient, car and character light, specular, fog colour, sky saturation, `Cloud_Scale`, the weather name. The threshold and the keys that matter are unknown; the low sun as the cause is a [guess]. The values that worked are `WEATHER` in `rbr_scene_lib.py`.
 - Raising the sun departs from the real time of day: this is the user's decision.
 
 ## 10. Scene settings and export
@@ -183,7 +188,8 @@ Pages: [scene-settings](https://richardburnsrally.github.io/blender-track-export
 - A new export overwrites the exported files, so anything written into them afterwards, such as characters, is lost. Run the post-export steps again each time.
 - A changed PNG reaches the game only after a new export.
 - Draw distance and what to put in Near, Any and Far: [lod.md](lod.md).
-- Size of one full export [measured, one site]: 57 texture files, 47 MB.
+- Size [measured, one site]: the texture set of a trial export 57 files, 47 MB; a full export with spectators, grass and shadows 15 files, 106 MB.
+- To check exported textures, open `track-<ID>_O_textures.rbz`: it is an ordinary zip with `track-<ID>_O_textures/dry/<name>.dds` [measured].
 
 ## 11. Problems and causes
 

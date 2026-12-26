@@ -15,7 +15,7 @@ RBR does not cast live shadows from your buildings and trees onto the ground. Th
 | Run | Pixels per metre | Samples | Atlas | Bake time [measured, laptop CPU] |
 |---|---|---|---|---|
 | Trial | 1 | 8 | 852² | 38 s |
-| Full | 4 | 64 | 2026² | about 2.5 min |
+| Full, with the kerb band | 4 | 64 | 2040² | 224 s |
 
 ## Before you start
 
@@ -119,9 +119,9 @@ Hide from render during the bake, then restore:
 ## Checks
 
 1. Every operator returned FINISHED.
-2. The atlas is not empty and its maximum is at most 1. Print the 1st, 50th and 99th percentile. Reference: 0.18 / 0.77 / 0.97, overcast, Blend on a dense urban site. In Multiply open ground is 1.
+2. The atlas is not empty and its maximum is at most 1. Print the 1st, 50th and 99th percentile. Reference: 0.42 / 0.81 / 0.97, overcast, Blend with the kerb band on a dense urban site [measured]. In Multiply open ground is 1.
 3. The same camera view before and after: soft shade under trees and beside walls, no seam where strength reaches 0, dirt still visible, buildings unchanged.
-4. Trial export with 0 errors. Reference: about 112,000 triangles in one shadow map, about 61,000 with vertex colour only.
+4. Trial export with 0 errors. Reference: 113,096 triangles in one shadow map, 66,985 with vertex colour only [measured].
 5. In game: ground shadows were visible on the reference project [game]. Ask the user to look for glowing plants and seams.
 
 If the package is too large, the export option "Simplify shadows (experimental)" can shrink the maps. Check the result in game.

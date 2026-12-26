@@ -134,6 +134,8 @@ If the user shows a screenshot, use it only to understand what something looks l
 - A camera fixed to the car can show bumps (`scripts/rbr_shake.py`). A helmet camera cannot.
 - Check the year and the layout. The same place is often used in different versions.
 - Match time to distance at clear points, such as a corner or a pole. A wrong match makes you "miss" objects that are in the model.
+- **Where was the camera?** Solve position, height, angles and focal length from one frame (`scipy.optimize.least_squares`, `loss='soft_l1'`) against kerbs and lines of the mesh and trunks and lamps from LiDAR. Straight kerbs fix only the position **across** the road; trunks and lamps fix it **along** the road. Try trunk assignments separately for each metre along the road. Leave one point out and solve again (0.3 m difference on one site), then compare with a render from that place.
+- An object seen in a frame lies somewhere on the ray through that pixel. Its foot may be hidden behind a trunk or a hump. Check the ray before you fix the position, and compare with a render at 40-50 mm.
 - Ask the user for the file. Do not get around a site's download protection.
 
 **Photos** are best for materials, kerbs, façades and gates. Ask for the place, the date and something of known size in the picture. Photos taken by others are evidence only: do not turn them into textures without permission.

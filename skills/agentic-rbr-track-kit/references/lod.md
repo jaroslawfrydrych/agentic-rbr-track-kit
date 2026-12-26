@@ -28,7 +28,7 @@ The distances come from the [exporter features](https://richardburnsrally.github
 | Buildings | real outline, windows and doors in the texture, separate deep parts | box with a facade texture | plain shape in the Super Bowl |
 | Lamps, masts | geometry, collision shape | same mesh, material `ANY` | Super Bowl |
 | People | full figure | the same figure, fewer of them | none |
-| Vehicles | the hero ones in detail | 700-800 triangles, one atlas | flat shape or none |
+| Vehicles | the hero ones in detail | 700-800 triangles, one atlas each | flat shape or none |
 
 Ground zones in detail: [mesh.md](mesh.md). The metres above are [guess]; the ground numbers are from the reference project [measured].
 
@@ -49,7 +49,7 @@ Rules:
 4. Project the renders onto the shape and pack them in one atlas.
 5. Look at it from the distance and height of the driver, not from close up.
 
-Background vehicles drawn by a script came to 700-800 triangles with one 1024×512 atlas for all of them [measured]. Do not use photos of real cars as skins for them; blur number plates.
+Background vehicles drawn by a script came to 702-796 triangles, each with its own 1024×512 atlas [measured]. Six of them are bundled, see `course-objects.md`. Do not use photos of real cars as skins for them; blur number plates.
 
 ## Texture sizes and files
 

@@ -72,6 +72,7 @@ They are in `MAPS/GENERIC OBJECTS/SCRIPTS/`:
 - These limits are a [guess]. Radius, width and speed matter too, so a person must drive and correct the notes.
 - Two corners in the same direction melt into one. Split them where the curvature falls below about 40% of the weaker corner.
 - Community packs add calls with higher numbers. Players without the pack hear nothing for them, so say in the readme which pack is needed. See [the V3 co-driver pack](https://github.com/Smo-RBR/RBR-Janne-V3-Beifahrer) and [how to install pacenotes](https://luppisrbr.blogspot.com/p/how-to-install-pacenotes.html).
+- Call numbers of the Janne V3 pack, left/right: flat 26/25, easy 5/6, fast 4/7, medium 3/8, K 2/9, square 1/10, hairpin 0/11, acute 2040/2041. Distances: 10-90 m = 149-157, 100 = 158, 500 = 170, 1000 = 175. "To finish" 2105. Flags 0. Taken from existing stages and the linked pages, not tested in the game.
 - On the second lap the same corner needs its own call.
 
 ## Replay cameras
@@ -80,8 +81,8 @@ These are made in Blender **before** the export.
 
 - Settings: `cam.data.rbr_camera_settings` with `look_at_car`, `helicam`, `shake`, `follow_path`.
 - One frame of the timeline is one metre of the driveline. Markers bound to cameras switch between them.
-- An animated camera position is not exported. Use a fixed position with `look_at_car`.
+- An animated camera position is not exported. Use a fixed position with `look_at_car`; for a drone shot use `helicam` or `follow_path`.
 - Bound markers also override the camera of your preview renders: remove them in render scripts.
 - Test each camera every 2 m of its shot: rays to the centre and sides of the car at .9 m and to the wheels at .35 m. Count alpha textures correctly, or every bush blocks the view.
-- Penalise anything large close to the lens. Choose the sequence so that shots are not too short and do not jump across the road too often.
+- Penalise anything large close to the lens. A score that worked: the share of the field around the car (±2.5-6.5 m, at .7 and 2.8 m height) hidden by objects nearer than 0.6 of the distance; its weight of 8 is a [guess]. Choose the sequence by dynamic programming, so that shots are not too short and do not jump across the road too often.
 - Review a contact sheet: beginning, middle and end of every shot.
