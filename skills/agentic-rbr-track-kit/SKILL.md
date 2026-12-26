@@ -31,8 +31,11 @@ If `stage.json` exists: read `docs/STAGE.md`, `docs/GAPS.md` and the latest entr
 |---|---|
 | Order of work, gates, which document to update | [workflow.md](references/workflow.md) |
 | Finding and downloading maps, ortho, LiDAR, buildings | [data-sources.md](references/data-sources.md) |
-| Terrain, road, kerbs, density, near/any/far split | [mesh.md](references/mesh.md) |
+| Terrain, road, kerbs, small bridges, density, near/any/far split | [mesh.md](references/mesh.md) |
 | Textures, colour, wear, plants, realism | [look.md](references/look.md) |
+| Near, mid and far objects, low poly models, texture problems at a distance | [lod.md](references/lod.md) |
+| Start, finish, boards, movable objects, tyres, tyre marks, people | [course-objects.md](references/course-objects.md) |
+| Animated characters, pacenotes, replay cameras: added after the export | [post-export.md](references/post-export.md) |
 | City, countryside, tarmac, gravel, snow | [environments.md](references/environments.md) |
 | Materials, physics, driveline, collisions, export, in-game test | [exporter.md](references/exporter.md) |
 | Baking shadows (last step) | [shadows.md](references/shadows.md) |

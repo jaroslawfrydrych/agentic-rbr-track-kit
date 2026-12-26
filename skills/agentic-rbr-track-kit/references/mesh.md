@@ -49,6 +49,7 @@ Measure distance from the **edge of the driven roads and squares**, not from the
 | Horizon and background masses | simple shapes | Super Bowl or Far |
 
 - Near is visible to about 600 m and Far from about 550 m ([exporter features](https://richardburnsrally.github.io/blender-track-exporter/print.html)). Compact stages often need no Far.
+- What goes to which level, and low poly models: [lod.md](lod.md).
 - Collision must reach at least to the brake wall.
 
 ## General rules
@@ -74,6 +75,17 @@ Measure distance from the **edge of the driven roads and squares**, not from the
 
 Low steps in a curve: a pair of edge loops (±3 cm) per step, inside the ground mesh.
 Side textures: "Stretched sides" in [look.md](look.md).
+
+## Small bridges and culverts
+All from one site; the look was checked in renders.
+
+- **The hump is already in the LiDAR.** Do not add it again. Compare the mesh with the points first.
+- **Keep the ground level up to the wall or railing.** Drop to the ditch only behind it, and hide the drop inside the thickness of the wall: two rows of points, one on each side of the wall axis. Otherwise the road seems to fall away before the wall. Exception: a real strip of grass between road and drop.
+- Take the height at the road side of the wall from the nearest road or kerb, not from smoothed LiDAR. Smoothing mixes in the ditch.
+- Set these heights **locally**. Do not loosen the LiDAR filter for the whole site.
+- A filter that removes points too close together can delete one of the two rows. Use a smaller limit there.
+- Railing on both sides, straight, with a post at each end. Its top follows the road, not the ditch.
+- Check from the driver's view and from the side: no gap under the wall, no slope in front of it. Then check that the collision ground runs on without a hole.
 
 ## Manholes that stick out in the driving lane
 Make them part of the ground mesh, not a separate object: a flat top and a gentle cone down to road level, sharing vertices with the road. A vertical side or a second collision body in the road may stop the car or let it fall through.

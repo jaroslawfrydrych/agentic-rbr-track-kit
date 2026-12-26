@@ -53,7 +53,8 @@ No Node? Copy `skills/agentic-rbr-track-kit` into your project. [INSTALL.md](INS
 | Part | Content |
 |---|---|
 | Workflow | Phases from the first idea to the in-game test, with gates and checks |
-| Rules | Mesh density, near/any/far split, kerbs, textures, wear, plants, collisions, physics, shadows |
+| Rules | Mesh density, near/mid/far detail, kerbs, small bridges, textures, wear, plants, collisions, physics, shadows |
+| Course | Start, finish, boards, movable objects, tyres, tyre marks, animated marshals, pacenotes, replay cameras |
 | Environments | City, countryside, tarmac, gravel, snow |
 | Data sources | National map services, orthophoto, LiDAR, buildings, licences |
 | Scripts | Data download, terrain, mesh, textures, scene, shadows, checks, export |

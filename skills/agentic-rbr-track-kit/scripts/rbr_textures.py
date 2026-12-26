@@ -12,6 +12,7 @@ TILE = {'asphalt': (8, 8), 'asphalt_worn': (12, 12), 'asphalt_sand': (4, 4), 'co
         'fence_boards': (1.6, 1), 'treeline': (64, 16), 'tyre': (2, 1)}   # V = 1 for strips and fences: one repeat over the whole width or height
 VERGES = {('asphalt', 'grass'): 'verge_asphalt_grass', ('asphalt', 'gravel'): 'verge_asphalt_gravel', ('asphalt', 'dirt'): 'verge_asphalt_dirt',
           ('gravel', 'grass'): 'verge_gravel_grass', ('gravel', 'dirt'): 'verge_gravel_dirt', ('dirt', 'grass'): 'verge_dirt_grass'}
+KERB_SIDE = .7   # brightness of the vertical kerb face against the top (eyeballed; the vertex colours of rbr_surface.py darken it once more)
 VERGE_U, VERGE_W, VERGE_N = 8., 4., 4   # metres along one repeat, metres across one strip, number of strips. All strips are identical near U = 0: change strip only there
 def verge_v(strip, d): return (strip+.5+np.asarray(d)/VERGE_W)/VERGE_N   # V of a point d metres from the edge (d > 0: on the second, softer surface); strip 0 is at the bottom
 PLANTS = {'tree_bare_a': (0, 0), 'tree_bare_b': (1, 0), 'tree_leafy_a': (2, 0), 'tree_leafy_b': (3, 0), 'poplar': (0, 1), 'conifer': (1, 1), 'bush': (2, 1), 'bush_evergreen': (3, 1)}   # plants.png: 4 x 2 cells (column, row from the top)
@@ -100,8 +101,8 @@ def grass(b, S, worn=False):
     if worn: img = over(img, b.flat(SOIL, 1+b.mix((64, .3), (8, .3), (2, .35))), .5+b.mix((128, 1.2), (32, 1.), (8, .6)))
     img = litter(b, img, s['litter']*(12 if worn else 1), 260, (2, 6)); return snowed(b, img, S, .62 if worn else 1.0)
 def grass_worn(b, S): return grass(b, S, True)
-def kerb(b, S):   # 1 m stones along U, 1 m of V
-    d = np.minimum(b.X % 256, 255-b.X % 256)+3*(b.noise(16)-.5); img = b.flat((170, 169, 165), (.92+b.mix((64, .08), (16, .12), (4, .14), (2, .18)))*b.r.normal(1, .03, 4)[(b.X//256).astype(int)]); return over(img, (84, 80, 72), np.clip(3-d, 0, 1)*.85)
+def kerb(b, S):   # 1 m stones along U, 1 m of V; the side (V below KERB_LINE = .33 of rbr_surface.py) is darker, because a face of 5-15 cm is less than one texel of the shadow map
+    d = np.minimum(b.X % 256, 255-b.X % 256)+3*(b.noise(16)-.5); img = b.flat((170, 169, 165), (.92+b.mix((64, .08), (16, .12), (4, .14), (2, .18)))*b.r.normal(1, .03, 4)[(b.X//256).astype(int)]); img = over(img, (84, 80, 72), np.clip(3-d, 0, 1)*.85); return img*(KERB_SIDE+(1-KERB_SIDE)*np.clip((1-(b.Y+.5)/b.h-.3)/.03, 0, 1))[..., None]
 
 def verge(b, S, a, c, G):
     """Edge of two surfaces: strips with the edge in the middle, a below (d < 0), c above. The edge wanders and has soil, litter or crumbs beside it."""
@@ -225,7 +226,7 @@ def treeline(b, S, G):   # 64 x 16 m belt of trees, wraps in U; back rows paler
 SIZES = {'asphalt': (2048, 2048), 'asphalt_worn': (2048, 2048), 'kerb': (256, 1024), 'marking_white': (64, 1024), 'marking_yellow': (64, 1024), 'wall_plaster': (512, 512), 'wall_concrete': (512, 512), 'bark': (512, 512),
          'fence_mesh': (256, 256), 'fence_panel': (256, 256), 'fence_boards': (256, 256), 'tyre': (512, 1024), 'plants': (2048, 2048), 'tufts': (1024, 1024), 'treeline': (512, 2048), **{v: (2048, 2048) for v in VERGES.values()}}
 NAMES = [*TILE, 'plants', 'tufts', *VERGES.values()]
-ONCE_V = {'marking_white', 'marking_yellow', 'fence_panel', 'fence_boards', 'treeline', 'tyre', *VERGES.values()}; ATLAS = {'plants', 'tufts'}   # ONCE_V: repeats along U only
+ONCE_V = {'kerb', 'marking_white', 'marking_yellow', 'fence_panel', 'fence_boards', 'treeline', 'tyre', *VERGES.values()}; ATLAS = {'plants', 'tufts'}   # ONCE_V: repeats along U only
 
 def seam(img, axis):   # step across the wrap / usual step between neighbours; about 1 = no seam
     q = np.moveaxis(img.astype('float32'), axis, 0); q = q[..., :3]*q[..., 3:]/255 if q.shape[-1] == 4 else q; return float(abs(q[0]-q[-1]).mean()/max(np.percentile(abs(np.diff(q, axis=0)).mean(tuple(range(1, q.ndim))), 95), 1e-6))

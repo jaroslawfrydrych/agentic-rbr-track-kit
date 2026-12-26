@@ -56,9 +56,12 @@ Method: make the **whole list of differences** first, in `docs/REVIEW.md`; then 
 
 ## Blender and exporter
 - Never have two processes writing one `.blend`, also across sessions.
+- `BadZipFile` while reading an `.npz` usually means that another process is writing it. Look for a second session before you look for a bug.
+- Two faces in the same place, back to back, flicker. Use one face with backface culling off.
+- A marker bound to a camera overrides the camera you set for a render. Remove the markers or set the frame.
 - `--factory-startup` disables the add-on. Start without it.
 - Blender's Python has numpy but not cv2 or scipy. Compute outside and pass files.
-- A `.blend` copied to another folder may render pink: texture paths are relative.
+- A `.blend` moved to another folder renders pink: texture paths are relative. Render it from `model/`.
 - Hiding an object does not exclude it from export. Use a collection excluded from the view layer ([exporting](https://richardburnsrally.github.io/blender-track-exporter/exporting.html)).
 - Give the exporter the **parent** folder. A path that already ends in `<id>-<name>` creates a second, nested set and leaves the old files.
 - Hide collision shapes from renders, or they cover the model with dark patches.
@@ -70,6 +73,12 @@ Method: make the **whole list of differences** first, in `docs/REVIEW.md`; then 
 - Lead the top of a wall or fence along **smoothed** ground; on a bridge, along the road.
 - Holes at bridges and banks: "Terrain from LiDAR" in [mesh.md](mesh.md).
 - Tyre stacks at a corner apex usually stand on the grass by the kerb, not on the asphalt. Check the video. A tape runs from the road edge to the last stack.
+- Railings, walls and drops at bridges: "Small bridges and culverts" in [mesh.md](mesh.md).
+
+## Vehicles and packages
+- Build parked and background cars as simple models. A photo stretched over a box looks wrong from every other side.
+- On a rally car's door sticker the number sits at the end nearer the front of the car: left on the left side, right on the right side. Never mirror the text.
+- Number packages in one scheme, such as 1.4.0, and raise it with each one you hand over. Then the user can say which one they drove.
 
 ## Reporting
 - A clean export is not a tested stage. Without a drive, write "not tested in the game".

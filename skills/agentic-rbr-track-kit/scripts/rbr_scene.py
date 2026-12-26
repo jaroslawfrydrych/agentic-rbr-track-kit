@@ -63,6 +63,7 @@ else:
     key = np.array([order[c] for c in cls])*2+(dist > a.near); u, mat = np.unique(key, return_inverse=True); mats, kw = [lab[k//2]+('_any' if k % 2 else '_near') for k in u], {}
 me = lib.mesh('ground', V, F, [make(x, True) for x in mats], mat, **kw)
 me.attributes.new('dist_m', 'FLOAT', 'FACE').data.foreach_set('value', dist.astype('float32')); me.attributes.new('cls', 'INT', 'FACE').data.foreach_set('value', cls.astype('int32'))
+if 'kerb' in me_.files: me.attributes.new('kerb', 'INT', 'FACE').data.foreach_set('value', me_['kerb'].astype('int32'))   # rbr_shadows.py darkens the road at the foot of the sides (1)
 ob = lib.add_object('ground', me); ground = lib.Ground(ob); area = {}; T = V[F][..., :2].astype(float); sz = abs(np.cross(np.c_[T[:, 1]-T[:, 0], 0*cls], np.c_[T[:, 2]-T[:, 0], 0*cls])[:, 2])/2
 for c in np.unique(cls):
     if cfg.surfaces[names[c]]['driven']: p = cfg.surfaces[names[c]]['physical']; k = 'SNOW' if 'SNOW' in p or 'ICE' in p else 'TARMAC' if p.startswith(('TARMAC', 'COBBLE', 'SETT')) else 'GRAVEL'; area[k] = area.get(k, 0)+sz[cls == c].sum()

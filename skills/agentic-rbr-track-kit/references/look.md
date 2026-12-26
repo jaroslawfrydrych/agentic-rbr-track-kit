@@ -39,10 +39,13 @@ Also:
 - Tyre stacks stand close to the car, so the tread must be dense and readable, with real tyre proportions. A plain dark cylinder was rejected by the user of the reference project. Fix it in the `tyre` texture first, not with more triangles.
 - Scatter plants in clumps with gaps, not on a grid.
 
+Textures that shimmer, bleed, repeat or show streaks at a distance: [lod.md](lod.md).
+
 ## Markings and decals
 - Model road markings as thin meshes slightly above the road: 2 cm in the reference project (assumed value; flicker in the game not verified).
 - No collision on markings and other decals.
 - Take position and wear from orthophoto or photos of the target date.
+- Tyre marks: [course-objects.md](course-objects.md).
 
 ## Stretched sides: kerbs, steps, low walls
 "Fine from above, stretched from the side" has two different causes. Measure before fixing.
@@ -50,6 +53,7 @@ Also:
 - **Measure:** take the Jacobian of the UV map, in metres, in the plane of each triangle. The ratio of its singular values is 1.0 when nothing is stretched. Report vertical, sloped and flat faces separately.
 - **Wrong UV:** compute V of the side per vertex, as the 3D distance along the face from its top edge. The reference project required a 99th percentile below 1.5.
 - **Streaks in the texture itself:** plaster with vertical stains looks stretched on a low step even with perfect UVs. Use a texture without direction on low and flat concrete.
+- **Kerb side darker than its top:** wanted. Together with the band in the shadow map it makes the kerb readable, see [shadows.md](shadows.md).
 
 ## Plants
 - Moving plants near the road are **Object Block** materials, not Geom Block. Movement comes from vertex attributes: frequency, amplitude and phase offset. `rbr_scatter` writes them (`--sway`).

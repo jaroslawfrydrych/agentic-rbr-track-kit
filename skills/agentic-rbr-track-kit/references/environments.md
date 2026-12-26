@@ -27,6 +27,18 @@ The names below are from exporter 1.0.0-rc.8. `{A,B}` means choose one. List all
 
 Matching a real surface to a name is a judgement: mark it unverified until driven.
 
+### Tips for surfaces
+From one urban site, unless marked.
+
+- **Grip follows what is really there.** Setts, slabs and pavement are slippery when damp, which also discourages cutting. Choices made: `COBBLE_WET` for pavement, `SETT_DRY` for setts on the route [exported, not tested in the game].
+- A strip of dirt needs both the look and the physics of gravel or dirt. A changed texture alone does not change grip.
+- Old asphalt laid on concrete slabs may be smoother than the rest. Give it its own class if a source shows it.
+- Sand collects along kerbs, up to about 1 m wide [eyeballed]. Use the edge blend.
+- Paving with many joints, such as hexagonal slabs, is an even roughness. Do not model it as single bumps.
+- Take the outline of patches from the orthophoto. Do not take colours of small objects from compressed video.
+- Before you add a bump, check that the LiDAR mesh does not have it already.
+- Where a shortcut is possible, first look for what blocks it in reality: tyres, tape, blocks. Ask the user before you add something.
+
 ---
 
 ## City — *proven in part: open urban area, asphalt*

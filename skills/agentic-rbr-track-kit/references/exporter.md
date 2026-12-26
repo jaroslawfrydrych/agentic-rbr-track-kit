@@ -93,8 +93,8 @@ Page: [objects-driveline](https://richardburnsrally.github.io/blender-track-expo
 Official Bisanne sample [measured]: a point every 5-6 m, Start about 38 m from the start of the curve, Car Location about 4 m before Start, splits near 1/3 and 2/3, End of Stage about 100 m after Finish, curve ends about 50 m later. Use these as defaults.
 
 - Start clock: append the `START_CLOCK` object from the official file and keep its name. Link: [stage-assets](https://richardburnsrally.github.io/blender-track-exporter/stage-assets.html), download rules: [samples.md](samples.md).
-- Marshals: do not count on the game to add them. The exporter has no marshal model. In a test drive of the reference project no marshal appeared at the start or the finish [game], and the finish-to-summary step did not work there either, so a setup fault is possible. Check the finish and End of Stage first, leave room at the stop, and tell the user that marshals are an open point.
-- Stop boards: the Bisanne sample has two, about 5 m before End of Stage [measured].
+- Marshals: the exporter has none. Animated marshals at the start and at the STOP board can be added after the export and show in the game [game]: [post-export.md](post-export.md).
+- Stop boards: the Bisanne sample has two, about 5 m **after** End of Stage, which is 99.9 m after Finish [measured]. Order and side of all boards: [course-objects.md](course-objects.md).
 - Measure the gap from the driveline to walls and buildings, not only to the road edge.
 
 ## 5. Brake wall
@@ -119,7 +119,7 @@ Page: [objects-mesh](https://richardburnsrally.github.io/blender-track-exporter/
 
 Movable objects:
 - Presets: `TRAFFIC_CONE`, `TRAFFIC_PIG` (shown as "Heavy Concrete Block"), `STREET_SIGN`, `BANNER_FENCE`, `LOG`, `LOG_POLE`, `WOODEN_FENCE_BAR`, `WOODEN_FENCE_POLE`. Mass cannot be edited.
-- There is no tyre preset. `TRAFFIC_PIG` for tyre stacks is a [guess]; try `LOG` if it feels too heavy.
+- There is no tyre preset. `TRAFFIC_PIG` is heavy but can be pushed [game]; it suits tyre stacks and heavy fences. `STREET_SIGN` and `BANNER_FENCE` collide, but no mass is felt [game]. More: [course-objects.md](course-objects.md).
 - Scale 1 applies to parents too. Only faces with an Interactive Object Visual material are visible.
 - Many objects can share one mesh.
 
@@ -133,7 +133,7 @@ Spectators:
 - Start each shape about 0.2 m **behind** the rear face of the fence, wall or tape and let it grow backwards, away from the road. In the reference project 94 of 264 shapes stuck out in front, by up to 1.12 m, and the game counted hits without contact [game]. The corrected version is not yet confirmed in game.
 - Put people within about 1.6 m of each other into one shape [guess]. The Bisanne sample uses an Empty scale of 4.9 × 4.9 × 1.55 [measured].
 - Least distance from the driven line on one site: 6 m for spectators, 5 m for marshals [guess]. Ask for more on the outside of fast bends.
-- Animated people are not supported. Build your own figures as an Object Block with amplitude 0.
+- The exporter does not write animated people. Build standing figures as an Object Block with amplitude 0, or add characters of the game after the export: [post-export.md](post-export.md).
 
 All collision shapes:
 - Limits, lengths and thickness: [mesh.md](mesh.md).
@@ -156,7 +156,7 @@ Page: [objects-fences](https://richardburnsrally.github.io/blender-track-exporte
 How to use them is in "Plants" in [look.md](look.md). What the exporter side adds:
 
 - The Object Block inputs are Amplitude, Frequency and Phase Offset, fed by Attribute nodes. `rbr_scene_lib` wires them and `rbr_scatter --sway` sets the values.
-- In the add-on preview the movement is about amplitude × 0.075 m [measured there]. An amplitude of 0.09 is then about 7 mm.
+- In the add-on preview the movement is about amplitude × 0.075 m [measured there]. An amplitude of 0.09 is then about 7 mm. The offset is `sin(frequency * time + phase) * amplitude * 0.075 m` [read from the add-on code].
 
 ## 9. Weather and light
 
@@ -180,6 +180,9 @@ Pages: [scene-settings](https://richardburnsrally.github.io/blender-track-export
 - Start with one tint set. Each extra one needs its own shadow bake.
 - Turn Compress textures off for a faster trial export, and on for the release.
 - Installing the result, NGP and pacenotes: [workflow.md](workflow.md), phases 9 and 11. When to export: phase 7. More traps: [pitfalls.md](pitfalls.md).
+- A new export deletes everything you added to the exported folder by hand or by script, such as characters. Run the post-export steps again each time.
+- A changed PNG reaches the game only after a new export.
+- Draw distance and what to put in Near, Any and Far: [lod.md](lod.md).
 - Size of one full export [measured, one site]: 57 texture files, 47 MB.
 
 ## 11. Problems and causes
@@ -196,5 +199,6 @@ Page: [troubleshooting](https://richardburnsrally.github.io/blender-track-export
 | Car stops on nothing | shape sticks out past the visible wall, or a second collision surface |
 | Wrong grip | Fallback not set, or UVs cross a region border |
 | Distant buildings disappear | they are Near only |
+| Horizontal streaks above far trees | the texture wraps: use V Clamp, see [lod.md](lod.md) |
 | Grass tufts too bright | they get no shadow map |
 | Everything overexposed | vertex colours too bright, or light colours too high |

@@ -1,0 +1,87 @@
+# After the export: animations, pacenotes, cameras
+
+The exporter writes neither character animations nor full pacenotes for every need. Both can be added to a **finished export**.
+
+The formats below were read from finished stages [code]. Animated marshals at the start and STOP were seen in the game [game]. Everything else here is unverified in the game.
+
+## Rules
+
+- Work on a copy of the export and write the result beside it. Never edit the only copy.
+- A new export removes everything added here. Make it a script that runs after every export.
+- Parse, change, write, then parse the result again. First prove that reading and writing **without** a change gives the same bytes.
+- Use only scripts and models that come with the game. Refer to them by path; do not copy other people's files into your stage.
+
+## Animated characters
+
+Two files change:
+
+| File | Content |
+|---|---|
+| `.lbs` | which character stands where |
+| `.dls` | when the animation starts |
+
+### `.lbs`
+- Segments follow each other from byte 0. Each has a header of four `u32`: `8, n, type, size`, then `size` bytes. No alignment.
+- The exporter wrote the types 11, 3, 6, 18 in this order. Insert type 15 and then type 14, both with `n = 2`, before 18.
+- Type 15, groups: name ending in NUL, `u32` id, randomness, variants.
+- Type 14, objects: name ending in NUL, `u32` id, variant, parent; path of the LOAD script; path of the RUN script; 15 `f32`; `u32` colour as ARGB.
+- The 15 numbers: position (x, **height**, north), rotation in degrees, scale, centre of the box, half size of the box.
+- `.lb2` holds geometry only and does not change.
+
+### Scripts of the game
+They are in `MAPS/GENERIC OBJECTS/SCRIPTS/`:
+
+| Character | LOAD | RUN |
+|---|---|---|
+| Standing marshal | `LOAD_MARSHAL_STAND` | `RUN_SINGLESTATE_NOIDLE` |
+| Press | `LOAD_MEDIA_STAND` | `RUN_SINGLESTATE_NOIDLE` |
+| Walking marshal | `LOAD_MARSHAL_WALK` | `RUN_CYCLETWOSTATE_NOIDLE` |
+| Start marshals | `LOAD_START_RACE01B` | `RUN_THREESTATE` |
+| | `LOAD_START_RACE01C` | `RUN_STARTRACE01C` |
+| Finish marshals | `LOAD_END_RACE01A`, `…01B` | `RUN_END_RACE01A`, `…01B` |
+
+### `.dls`
+- The `u32` at byte 16 is the start of the trigger section. There: 12 `u32` counters `c`, then 8 `u32` pointers `p`.
+- `c[4]` ids, `c[5]` on/off entries, `c[6]` triggers, `c[9]` pacenotes.
+- Id: `<2I`, kind (0 character, 13 camera) and id. On/off: `<IfI`, the last number 0 = on, 1 = off. Trigger: `<Iff`.
+- The simplest safe way: write the new tables at the end of the file and change the pointers and counters.
+
+### Placement
+- "Centre stage" in the exporter moves the whole stage. Get the offset by comparing the first point in the `.trk` file with the same point in Blender. Without it the characters stand somewhere else.
+- Place table and chair **from the figure**, not the other way round: the seated pose has a fixed offset.
+- Chairs of the finish set differ from those of the start set, and the finish set stands about 1.17 times higher. Check each set alone.
+- Start the animation about 114 m before the figure. With several laps make one trigger for each lap.
+- Test the figure's box against the driven line like any other obstacle.
+
+## Pacenotes
+
+- Events in the `.dls`: 21 start, 22 finish, 23 split, 24 end of stage. Entry: `<IIf`, type, flags, distance; table pointer `p[5]`.
+- A first draft can come from the change of heading along the **driven line**, chicanes included:
+
+| Change of heading | Call |
+|---|---|
+| to 22° | flat |
+| to 32° | easy |
+| to 42° | fast |
+| to 55° | medium |
+| to 70° | K |
+| to 100° | square |
+| to 140° | acute |
+| above | hairpin |
+
+- These limits are a [guess]. Radius, width and speed matter too, so a person must drive and correct the notes.
+- Two corners in the same direction melt into one. Split them where the curvature falls below about 40% of the weaker corner.
+- Community packs add calls with higher numbers. Players without the pack hear nothing for them, so say in the readme which pack is needed. See [the V3 co-driver pack](https://github.com/Smo-RBR/RBR-Janne-V3-Beifahrer) and [how to install pacenotes](https://luppisrbr.blogspot.com/p/how-to-install-pacenotes.html).
+- On the second lap the same corner needs its own call.
+
+## Replay cameras
+
+These are made in Blender **before** the export.
+
+- Settings: `cam.data.rbr_camera_settings` with `look_at_car`, `helicam`, `shake`, `follow_path`.
+- One frame of the timeline is one metre of the driveline. Markers bound to cameras switch between them.
+- An animated camera position is not exported. Use a fixed position with `look_at_car`.
+- Bound markers also override the camera of your preview renders: remove them in render scripts.
+- Test each camera every 2 m of its shot: rays to the centre and sides of the car at .9 m and to the wheels at .35 m. Count alpha textures correctly, or every bush blocks the view.
+- Penalise anything large close to the lens. Choose the sequence so that shots are not too short and do not jump across the road too often.
+- Review a contact sheet: beginning, middle and end of every shot.

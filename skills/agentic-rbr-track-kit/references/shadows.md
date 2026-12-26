@@ -72,6 +72,21 @@ What the script does, so that you can check it:
 3. `--bounce` (0.3) adds back light reflected from walls and ground, which the bake ignores.
 4. `--skip PREFIX` leaves out objects that must not cast a shadow, such as flat decals and grass tufts.
 5. It stops if the scene already has baked shadows. Run `rbr_scene` again first.
+6. It adds a dark band at the foot of every kerb (`--kerb`), see below.
+
+## Dark band at kerbs
+
+A kerb looks flat without a dark line at its foot, and the plain bake does not give one. Shadow from an overcast sky fades within about one kerb height, 3-15 cm, but one texel at 4 px/m is 25 cm wide. So the script draws the band, and the kerb texture has a darker side.
+
+1. **On the road, in the shadow map.** Brightness is multiplied by `1 - 0.65 * h * (1 - d / 0.6 m)²`. `d` is the distance from the kerb foot. `h` grows with kerb height and is full from 8 cm. Only the side that the kerb face looks at gets the band, never the pavement behind it.
+2. **On the kerb face, in the texture.** An 8 cm face is about a third of a texel, so the map cannot darken it. `KERB_SIDE` (0.7) in `rbr_textures.py` does. This also works outside the mapped area.
+
+- All these numbers were chosen by eye against a well-made stage. They are not checked in the game.
+- The kerbs of one site were 4 / 8 / 14 cm high at the 5th, 50th and 95th percentile [measured].
+- The band is multiplied **after** the map is divided by the bare ground. The division removes every shade the ground casts on itself, so a band added before it would vanish.
+- `--kerb 0` turns the band off, `--kerb-width` sets its width. The script finds kerbs by the face attribute `kerb` from `mesh.npz`. If you write your own mesh, fill it: 0 no, 1 side, 2 top.
+- Raising the pixels per metre instead costs atlas space and still shows little.
+- Compare close views with and without the band. It should read as dirt and shade, not as a painted line.
 
 ## Cycles set-up
 
@@ -94,7 +109,7 @@ Hide from render during the bake, then restore:
 | Trap | What to do |
 |---|---|
 | The operators take every Near Geom Block, buildings too | set `geom_block_type` of the other materials to `ANY` during the bake, then back to `NEAR` |
-| Grass tufts glow on shaded ground [game] | after the bake, colour each tuft with the ground colour under it, including the shadow [exported on the reference project]. `rbr_shadows` does **not** do this: write it as a site script if tufts stand in shade |
+| Grass tufts glow on shaded ground [game] | after the bake, colour each tuft with the ground colour under it, including the shadow [exported on the reference project]. Keep a lower limit of about 0.3 on that brightness, or tufts turn black [eyeballed]. `rbr_shadows` does **not** do this: write it as a site script if tufts stand in shade |
 | Atlas empty, exit code 0 | check pixel values, see below |
 | Atlas lost after saving | pack the image before saving |
 | Hard edge where the strength ends | make the falloff longer; in Blend also bake with `COLOR` |
