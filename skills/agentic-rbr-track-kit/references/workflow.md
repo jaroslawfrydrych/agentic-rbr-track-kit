@@ -197,7 +197,7 @@ Run the methods in [pitfalls.md](pitfalls.md), "Review and checks". List first, 
 3. Dirt and gravel pulled onto the road where cars cut corners, only with evidence from photos or the user.
 4. Finishing checklist. These are proposals from one project's review, not proven recipes. Go through them with the user, one small step at a time:
    - **Short cuts:** find where leaving the road saves time. Block it with something that really stood there, or agree the change on a plan first. Pavements and grass need a physics material with the right grip.
-   - **Kerbs and corners:** sand and dirt along the kerbs through blending; faint tyre marks at braking points.
+   - **Kerbs and corners:** sand and dirt along the kerbs through blending; faint tyre marks at braking points, on asphalt only.
    - **Event furniture:** movable temporary fences, crowd barriers, road signs with collision, rally signs with correct graphics and order, lamps facing the right way.
    - **People:** marshals, photographers and timing equipment at start, finish and chicanes; see marshals in [exporter.md](exporter.md).
    - **Past the finish and far away:** nothing empty after the finish; distant objects the car cannot reach belong to the always visible backdrop.

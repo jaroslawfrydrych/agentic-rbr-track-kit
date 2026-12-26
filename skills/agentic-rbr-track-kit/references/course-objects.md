@@ -101,15 +101,33 @@ A movable object must not stand partly inside a kerb, a step or an invisible ram
 
 Marks show where cars brake and turn. They are flat strips above the road, without collision and without a cast shadow.
 
-- Two strips, .75 m left and right of the car's path, each about .2 m wide, .015 m above the road.
-- Crossing marks need different heights, or they flicker: `.015 + .001*(j % 5)` for mark number `j`.
-- Follow the driven line. Start before the braking point and end where the car turns in; in a hairpin the marks lie on the arc itself.
-- Before a chicane they start earlier than you expect. Watch several cars.
-- Smooth concrete slabs and setts take rubber quickly, so they get more marks than old asphalt.
-- Texture: U covers the **whole** mark once (it builds up slowly and fades at the end), V goes across. Use dark grain, about 44,44,46, not an even half-transparent grey band.
-- Vary length, strength and side offset. Leave clean road between groups.
+**Only on asphalt. Never on gravel, dirt or grass:** tyres leave no rubber marks there. A mark ends where the asphalt ends, also on a short gravel or dirt patch. Test the surface under every point of every mark, not only the first one. Test what the player sees, not only the base surface: gravel or sand blended over asphalt still counts as asphalt in the mesh data. Setts and smooth concrete slabs are an exception to ask the user about; none on rough hexagonal slabs [user decision, one site].
 
-All numbers are from one site [guess]; compare with your video.
+**Where** [rules set by the user on one site, approved as top-down pictures, not tested in the game]:
+
+| Place | Marks |
+|---|---|
+| Start | from where the car stands, the strongest ones |
+| Hard braking | from the first metre of braking, fading towards the turn-in |
+| Tight, slow corner or hairpin | on the arc, outer wheel stronger |
+| Fast corner, gentle bend, open square | none |
+
+- Follow the line a rally car really takes, not the middle of the road and not the raw driveline. Compute it between the road edges and the tyres, then get speed from curvature: braking points and slow corners come out of the speed. Check the lap time against the onboard.
+- Compare braking points with several cars on video; before a chicane they start earlier than you expect.
+- In hairpins and chicanes add a few marks on slightly different lines, as from other crews. Every line must be drivable: check clearance to edges and tyres, and the radius. Remove marks that come from a side no car comes from.
+- Start and end the marks of a hairpin at about the same height on both sides.
+- With more than one lap, do not draw the same corner twice.
+- No wide dark band for the driving line: the user rejected it as unnatural.
+- Subtle but visible. Vary length, strength and side offset; both wheels of one car share them. Leave clean road between groups.
+- Before you put the marks in the scene, show the user the whole route **from above**, in tiles. Driving views hide wrong lines.
+
+**How:**
+
+- Two strips, .75 m left and right of the car's path, each about .2 m wide, .015 m above the road [guess].
+- Crossing marks need different heights, or they flicker: `.015 + .001*(j % 5)` for mark number `j` [guess].
+- Texture: U covers the **whole** mark once (it builds up slowly and fades at the end), V goes across. Use dark grain, not an even half-transparent grey band. Several rows of different strength in one image give the variety.
+- Leave the marks out of the shadow map.
+- Rebuild them after every change of line, surface or tyres.
 
 ## People
 

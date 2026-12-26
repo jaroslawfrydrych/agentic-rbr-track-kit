@@ -84,6 +84,7 @@ Look for changes of asphalt, patches, broken edges and dirt at corner cuts. Rule
 - Decide with the user which state is modelled: fresh, normal or worn. The exporter supports these ages for road-surface textures.
 - **Mesh focus:** ruts and crown only with evidence. Edges are soft: rely on blending more than on sharp borders.
 - The gravel example in [mesh.md](mesh.md) gives measured densities.
+- No tyre marks: rubber leaves none on gravel. On a mixed stage they stay on the asphalt parts ([course-objects.md](course-objects.md)).
 
 ## Mixed surfaces — *unproven beyond short changes*
 - Split the mesh **exactly at the border** between surfaces, so that sound and grip change where the eye expects.
