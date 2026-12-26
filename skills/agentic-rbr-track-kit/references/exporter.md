@@ -77,7 +77,7 @@ Page: [physical-materials](https://richardburnsrally.github.io/blender-track-exp
 
 - Grip is painted on the texture, in a 16×16 grid. It counts only on Geom Block Near with Generate Collision Mesh.
 - A triangle takes the smallest region that wholly contains its UVs. Otherwise it takes the Fallback. Always set the Fallback.
-- The Fallback lives in the texture's node tree, shared by all materials that use the image. Two materials cannot have different grip on one image. Use a second texture, or separate regions.
+- The Fallback lives in the texture's node tree, shared by all materials that use the image. Two materials cannot have different grip on one image. Use a second texture, or separate regions. A script that sets the Fallback material by material on one shared tree gets the value of the last one, with no warning: choose the grip by texture, for Texture 2 as well.
 - At most 256 different maps per collision mesh.
 - The docs give no friction numbers. Tune in the game.
 
@@ -123,7 +123,7 @@ Page: [objects-mesh](https://richardburnsrally.github.io/blender-track-exporter/
 
 Movable objects:
 - Presets: `TRAFFIC_CONE`, `TRAFFIC_PIG` (shown as "Heavy Concrete Block"), `STREET_SIGN`, `BANNER_FENCE`, `LOG`, `LOG_POLE`, `WOODEN_FENCE_BAR`, `WOODEN_FENCE_POLE`. Mass cannot be edited.
-- There is no tyre preset. `TRAFFIC_PIG` is heavy but can be pushed [game]; it suits tyre stacks and heavy fences. `STREET_SIGN` and `BANNER_FENCE` collide, but no mass is felt [game]. More: [course-objects.md](course-objects.md).
+- There is no tyre preset. `TRAFFIC_PIG` is heavy but can be pushed [game]; it suits concrete blocks and heavy fences, but **not tyre stacks**: a light touch with a rear wheel overturned the car [game]. `STREET_SIGN` and `BANNER_FENCE` collide, but no mass is felt [game]. More: [course-objects.md](course-objects.md).
 - Scale 1 applies to parents too. Only faces with an Interactive Object Visual material are visible.
 - Many objects can share one mesh.
 

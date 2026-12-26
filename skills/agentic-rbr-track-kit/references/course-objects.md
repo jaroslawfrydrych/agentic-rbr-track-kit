@@ -76,10 +76,10 @@ Presets and the general set-up: [exporter.md](exporter.md), section 6.
 | `TRAFFIC_CONE` | rally boards | light |
 | `BANNER_FENCE` | advertising stands | collides, but no mass is felt [game] |
 | `STREET_SIGN` | road signs, start clock | collides, but no mass is felt [game] |
-| `TRAFFIC_PIG` | concrete fence foot | heavy and still movable [game] |
-| `LOG` | logs | not tested |
+| `TRAFFIC_PIG` | concrete fence foot | heavy and still movable; as a low tyre stack it overturned the car [game] |
+| `LOG` | logs | lighter; the kit uses it for tyre stacks; not tested in the game |
 
-- For something the driver should respect but can push, such as a tyre stack or a heavy fence, use `TRAFFIC_PIG`.
+- For something the driver should respect but can push, such as a concrete block or a heavy fence, use `TRAFFIC_PIG`.
 - For something that must not move, use a static shape.
 - Scenes made with the old add-on store the kind as a number: `obj["rbr_object_settings"].to_dict()["interactive_object_kind"]`; 1 cone, 2 pig, 3 sign, 6 banner, 7 log [code].
 
@@ -93,6 +93,8 @@ Presets and the general set-up: [exporter.md](exporter.md), section 6.
 A movable object must not stand partly inside a kerb, a step or an invisible ramp: it jumps when the stage loads. Check the outline of each object against all collision ground. Move the **whole** ramp back behind the outline; do not cut a hole in it.
 
 ### Tyres
+- **Collision of a stack:** a light touch with a rear wheel overturned the car [game]. That stack was a `TRAFFIC_PIG`, 2 tyres (0.4 m) high, with an 8-sided shape partly inside the visible tyre. Probably the wheel climbed it [guess].
+- `rbr_scene_lib.tyre_stack` therefore uses at least 3 tyres (0.6 m), a 12-sided shape 6 cm wider than the tyre (radius 0.37 m, 24 vertices, 44 triangles) and the lighter preset `LOG`. This is **not tested in the game**: ask the user to brush a stack with a rear wheel first.
 - Take position, number and height of stacks from video, not from imagination.
 - Chicane stacks stand on the road, placed from the road axis. The road mesh runs straight on below them. Stacks at a corner apex usually stand on the grass by the kerb.
 - In a hairpin the driven line turns round **behind the last stack**. Measure the clearance of every gate from the car body, not only from the line.

@@ -171,7 +171,7 @@ def soft_collision(name, x, y, z, radius, height, physics='BENDABLE_TREE'):
 # --- interactive objects
 def interactive(name, visual, collision, places, physics='TRAFFIC_PIG'):
     """Movable object at every (x, y, z, rot) of places. Only faces with an INTERACTIVE_OBJECT_VISUAL material show up in game. collision: convex mesh, for example prism().
-    physics: TRAFFIC_CONE, TRAFFIC_PIG (heavy block), STREET_SIGN, BANNER_FENCE, LOG, LOG_POLE... There is no tyre preset: TRAFFIC_PIG for tyre stacks is a guess, unverified in game."""
+    physics: TRAFFIC_CONE, TRAFFIC_PIG (heavy block), STREET_SIGN, BANNER_FENCE, LOG, LOG_POLE... There is no tyre preset; tyre_stack() uses LOG."""
     k = add_object('col_'+name, collision, (*places[0][:2], places[0][2]-20), coll='collisions'); k.hide_render = True
     s = visual.rbr_mesh_settings; s.mesh_type = 'INTERACTIVE_OBJECT'; s.interactive_object_colmesh = k; s.interactive_object_physics = physics
     return [add_object(name, visual, p, p[3] if len(p) > 3 else 0., coll='interactive') for p in places]
@@ -186,12 +186,14 @@ def solid(name, rings, mat, colors):
     k = np.minimum(np.array(K)*RAMP(normals(V, np.array(F)))[:, None], MAX_WHITE); return mesh(name, V, F, [mat], color=np.repeat(k[:, None], 3, 1))
 
 
-def tyre_stack(name, places, mat, count=4, radius=.31, tyre=.2, color=(.12, .12, .125)):
-    """Stack of car tyres as one movable body. Sizes: about 62 x 20 cm a tyre, eyeballed."""
+def tyre_stack(name, places, mat, count=4, radius=.31, tyre=.2, color=(.12, .12, .125), physics='LOG'):
+    """Stack of car tyres as one movable body. Sizes: about 62 x 20 cm a tyre, eyeballed. The shape is 6 cm wider than the tyre, 12-sided and at least 3 tyres high:
+    a wheel that touched a low 8-sided TRAFFIC_PIG stack overturned the car in game. This shape and LOG are not tested in game yet."""
+    if count < 3: raise ValueError(f'{name}: a stack needs at least 3 tyres; a wheel may climb a lower one')
     rings, cols = [], []
     for i in range(count):
         for r, h in ((radius*.9, .02), (radius, .22), (radius, .78), (radius*.9, .98)): rings.append(ring(r, (i+h)*tyre, 12)); cols.append(np.array(color)*(.4 if h == .98 else 1))
-    return interactive(name, solid(name, rings, mat, cols[:-1]+[cols[0]]), prism('col_'+name, ring(radius, 0), ring(radius, count*tyre)), places)
+    return interactive(name, solid(name, rings, mat, cols[:-1]+[cols[0]]), prism('col_'+name, ring(radius+.06, 0, 12), ring(radius+.06, count*tyre, 12)), places, physics)
 
 
 def block(name, places, mat, length=2., width=.6, height=.8, color=(.55, .55, .53)):

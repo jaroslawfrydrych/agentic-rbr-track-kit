@@ -58,6 +58,7 @@ Method: make the **whole list of differences** first, in `docs/REVIEW.md`; then 
 - Never have two processes writing one `.blend`, also across sessions.
 - `BadZipFile` while reading an `.npz` usually means that another process is writing it. Look for a second session before you look for a bug.
 - Two faces in the same place, back to back, flicker. Use one face with backface culling off.
+- To try another texture in a preview render, change the image **inside** the `ShaderNodeRBRTexture` node (type `CUSTOM GROUP`, image in its `node_tree`). EEVEE reads it there. Do not save the `.blend`.
 - A marker bound to a camera overrides the camera you set for a render. Remove the markers or set the frame.
 - `--factory-startup` disables the add-on. Start without it.
 - Blender's Python has numpy but not cv2 or scipy. Compute outside and pass files.
@@ -80,6 +81,13 @@ Method: make the **whole list of differences** first, in `docs/REVIEW.md`; then 
 - A parked car is static: one or two `METAL_BARRIER` boxes. The whole car stands on one surface, clear of the driven line, not half on a kerb.
 - On a rally car's door sticker the number sits at the end nearer the front of the car: left on the left side, right on the right side. Never mirror the text.
 - Number packages in one scheme, such as 1.4.0, and raise it with each one you hand over. Then the user can say which one they drove.
+
+## Camera from one video frame
+Use this when a view has to match a frame closely.
+- Fit position, height, angles and focal length together (`scipy.optimize.least_squares`, `loss='soft_l1'`) to kerbs and lines from the mesh and to trunks and lamps from LiDAR.
+- Straight kerbs fix only the sideways position. Trunks and lamps fix the position along the road.
+- It is easy to match a trunk to the wrong one. Try start positions every 1 m along the road and match the trunks again for each.
+- Repeat without one point at a time (0.3 m difference on one site) and compare with a render.
 
 ## Reporting
 - A clean export is not a tested stage. Without a drive, write "not tested in the game".

@@ -68,12 +68,16 @@ Measure distance from the **edge of the driven roads and squares**, not from the
 
 ## Kerbs
 1. Measure the step across the edge and average **along** it; single points do not show it. `scripts/rbr_kerb_steps.py` does this. The reference project used 5 m windows and got a value for only 74 of 135 sections of 20 m (one site). Draw the edge exactly first: an edge drawn 0.2-0.5 m off gave 5 cm where the kerb is about 10 cm (measured, one site), so treat the result as a lower bound.
-2. Fill a gap from the same kerb nearby (up to 40 m there). If that fails, use a photo or ask. No evidence means no kerb.
+2. Fill a gap from the same kerb nearby (up to 40 m there). If that fails, use a photo or ask. No evidence means no kerb. If the user or photos confirm that the kerb is **continuous**, fill every gap, however long, with one height: the median measured on that road. Interpolating between neighbours gave about 5 cm where the road had 9 cm, because LiDAR heights are a lower bound (one site). Refill about 2 m at both ends of each gap too, where the height ramps to zero. Check on the side faces of the mesh, not in the height table. `rbr_mesh.py` fills short gaps only; put the other heights into the kerb CSV.
 3. Build kerbs only between a low surface (road) and a high one (pavement, verge). Accepted range there: 3–15 cm, up to 25 m from driven roads; beyond that it was noise or a bank. All these limits are starting values from one site.
 4. Geometry: separate loops for road, bottom, top and back. Divide along the kerb like the road, finer only in bends. No bevels. Make chips with texture, and with geometry only where cars run over them.
 5. Look at the result: LiDAR may have measured soil under a hedge instead of a kerb.
 
 Low steps in a curve: a pair of edge loops (±3 cm) per step, inside the ground mesh.
+**Straight lines.** Real kerbs have no notches, zigzags or waves. These come from edge points read through shade or grass, and from joints of two outlines. Compare each kerb line with its own version smoothed over a few metres, list deviations above 5 cm and check each on the orthophoto. Correct the outline, not the mesh, then run the whole chain again.
+
+**A height you set by hand.** Raising only the top edge makes a hump: on one site the top was at 15 cm and the pavement 0.6 m behind it at 7 cm [measured]. Raise the ground behind the kerb too: fully for 1.5 m, fading out at 4 m (one site). A limit on the distance from the driven road, such as the 25 m above, silently cuts such a kerb. Check the step along its whole length.
+
 Side textures: "Stretched sides" in [look.md](look.md).
 
 ## Small bridges and culverts
@@ -82,6 +86,7 @@ All from one site; the look was checked in renders.
 - **The hump is already in the LiDAR.** Do not add it again. Compare the mesh with the points first.
 - **Keep the ground level up to the wall or railing.** Drop to the ditch only behind it, and hide the drop inside the thickness of the wall: two rows of points, one on each side of the wall axis. Otherwise the road seems to fall away before the wall. Exception: a real strip of grass between road and drop.
 - Rows that worked on one site: 0.14 m from the wall axis on the road side, 0.24 m on the drop side. Measure the distance of free points to the constrained **segments**, not to their vertices. A minimum-distance filter must not thin these rows, or earth shows in front of the wall: a smaller threshold there cut the wedge from 13 to 0 cm (median) and from 30 to 11 cm (95th percentile) [measured]. Check sections every 0.3 m.
+- Join neighbouring points of each row with constrained edges. With points alone the triangulation can pull a triangle from the drop to the kerb: moving a kerb by 12 cm made a 35 cm dip in the road [measured].
 - Take the height at the road side of the wall from the nearest road or kerb, not from smoothed LiDAR. Smoothing mixes in the ditch.
 - Set these heights **locally**. Do not loosen the LiDAR filter for the whole site.
 - A filter that removes points too close together can delete one of the two rows. Use a smaller limit there.

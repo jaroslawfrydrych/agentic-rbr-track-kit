@@ -1,16 +1,15 @@
 """Bakes soft sky shadows onto the ground of model/stage.blend and saves them in it. Always the LAST step before the export: rbr_scene.py builds the scene from zero and drops them.
-Usage: Blender -b model/stage.blend --python-exit-code 1 --python scripts/rbr_shadows.py -- [--px 4] [--samples 64] [--full 15] [--zero 35] [--bounce .3] [--kerb .65] [--kerb-width .6] [--skip PREFIX ...]
+Usage: Blender -b model/stage.blend --python-exit-code 1 --python scripts/rbr_shadows.py -- [--px 4] [--samples 64] [--full 15] [--zero 35] [--bounce .3] [--kerb .5] [--kerb-width .6] [--skip PREFIX ...]
 --px: pixels per metre; try 1 with --samples 8 first. --full, --zero: metres from the driven area where the shadow is at full strength and gone;
 only NEAR ground has a map, so both shrink when the NEAR zone ends earlier.
---bounce: light added back for walls and ground, which the bake ignores (0 = black under roofs; .3 eyeballed on one site). --kerb: darkness of the band on the road at the foot of a kerb (0 = none), --kerb-width: its width in metres; a kerb below 8 cm gives a weaker band (all eyeballed on one site).
+--bounce: light added back for walls and ground, which the bake ignores (0 = black under roofs; .3 eyeballed on one site). --kerb: darkness of the band on the road at the foot of a kerb (0 = none), --kerb-width: its width in metres; a kerb below 4 cm gives a weaker band (all eyeballed on one site).
 --skip: objects that cast no shadow, by name prefix (flat decals, grass tufts)."""
-import argparse, sys, time
+import argparse, os, shutil, sys, tempfile, time
 import bpy, numpy as np
-from mathutils import Vector
-from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
 
 ap = argparse.ArgumentParser(prog='rbr_shadows.py')
-for n, t, d in (('px', float, 4.), ('samples', int, 64), ('full', float, 15.), ('zero', float, 35.), ('bounce', float, .3), ('kerb', float, .65), ('kerb-width', float, .6)): ap.add_argument('--'+n, type=t, default=d)
+for n, t, d in (('px', float, 4.), ('samples', int, 64), ('full', float, 15.), ('zero', float, 35.), ('bounce', float, .3), ('kerb', float, .5), ('kerb-width', float, .6)): ap.add_argument('--'+n, type=t, default=d)
 ap.add_argument('--skip', nargs='*', default=[]); a = ap.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
 sc = bpy.context.scene; ob = bpy.data.objects.get('ground'); t0 = time.time()
 if not hasattr(sc, 'rbr_shadow_bake'): sys.exit('RBR Track Exporter is not enabled in this Blender (install 1.0.0-rc.8; do not run with --factory-startup)')
@@ -19,20 +18,39 @@ if any(i.name.startswith('RBR Shadow') for i in bpy.data.images): sys.exit('this
 if not 0 <= a.full < a.zero or min(a.px, a.samples) <= 0 or not 0 <= a.bounce < 1 or not 0 <= a.kerb <= 1 or a.kerb_width <= 0: sys.exit('need 0 <= full < zero, px, samples and kerb-width above 0, bounce from 0 to below 1, kerb from 0 to 1')
 me, u = ob.data, sc.rbr_shadow_bake; node = lambda m: next((n for n in m.node_tree.nodes if n.bl_idname == 'ShaderNodeRBR'), None) if m and m.node_tree else None
 
-KERB_FULL = .08   # m, height of a kerb that gives the full band
-flip, band = [], []
+KERB_FULL, MAP_PX, TILE = .04, .1, 300.   # m: height of a kerb that gives the full band; pixel and tile of the band map
+flip, band, look = [], [], []
 
 
-def kerb_band(V, F, side, near):
-    """Per corner: distance from the kerb foot (m, 9 = no band) and strength from the kerb height. Only faces the kerb side looks at, so the pavement behind it stays light."""
-    W = np.zeros((len(F), 3, 3), 'float32'); W[..., 0] = 9; T = V[F]; h = np.ptp(T[side][..., 2], 1); tree = BVHTree.FromPolygons(V.tolist(), F[side].tolist())
-    for f in np.flatnonzero(near & ~side):
-        c = T[f].mean(0); q, n, _, _ = tree.find_nearest(Vector(c), 4)
-        if q is None or (c[0]-q.x)*n.x+(c[1]-q.y)*n.y <= .01: continue
-        for k in range(3):
-            q, _, i, _ = tree.find_nearest(Vector(T[f, k]), 9)
-            if q is not None: W[f, k, :2] = np.hypot(T[f, k, 0]-q.x, T[f, k, 1]-q.y), min(h[i]/KERB_FULL, 1)
-    return W
+def kerb_foot(V, F, side):
+    """Points every MAP_PX along the foot of the kerbs, the horizontal direction to the road, and strength from the kerb height, smoothed over about 1 m so that the band does not flicker."""
+    T = F[side]; e = np.sort(np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), 1); top = np.concatenate([T[:, 2], T[:, 0], T[:, 1]])
+    n = np.cross(V[T[:, 1]]-V[T[:, 0]], V[T[:, 2]]-V[T[:, 0]])[:, :2]; n = np.tile(n/np.maximum(np.hypot(*n.T), 1e-9)[:, None], (3, 1))
+    _, i, c = np.unique(e, axis=0, return_inverse=True, return_counts=True); a, b = V[e[:, 0]], V[e[:, 1]]; d = b-a; l = np.hypot(d[:, 0], d[:, 1])
+    t = ((V[top]-a)[:, :2]*d[:, :2]).sum(1)/np.maximum(l, 1e-9)**2; h = V[top][:, 2]-a[:, 2]-t*d[:, 2]   # the foot is the outer edge of the side strip with the third corner above it
+    k = np.flatnonzero((c[i.ravel()] == 1) & (l > .02) & (h > .005)); m = np.ceil(l[k]/MAP_PX).astype(int)
+    if not len(k): return np.zeros((0, 2)), np.zeros((0, 2)), np.zeros(0)
+    j = np.repeat(k, m); f = (np.arange(len(j))-np.repeat(np.cumsum(m)-m, m)+.5)/np.repeat(m, m); P = a[j, :2]+d[j, :2]*f[:, None]; N = n[j]; s = np.clip(h[j]/KERB_FULL, 0, 1); tree = KDTree(len(P))
+    for q, (x, y) in enumerate(P): tree.insert((x, y, 0), q)
+    tree.balance(); out = np.empty(len(P))
+    for q, (x, y) in enumerate(P):
+        z = [(i, r) for _, i, r in tree.find_range((x, y, 0), 2)]; i = np.array([i for i, _ in z]); w = np.exp(-.5*np.array([r for _, r in z])**2)*(N[i]@N[q] > .7); out[q] = (w*s[i]).sum()/w.sum()
+    return P, N, out
+
+
+def band_maps(P, N, s):
+    """The band seen from above, in tiles: (corner, size in m, rows from south to north). Drawn from the kerb line and not from triangle corners: road triangles are metres long, so corner values gave wedges and gaps."""
+    tree = KDTree(len(P)); w = int(np.ceil(a.kerb_width/MAP_PX))+1; o = np.stack(np.meshgrid(*[np.arange(-w, w+1)]*2), -1).reshape(-1, 2)
+    for q, (x, y) in enumerate(P): tree.insert((x, y, 0), q)
+    tree.balance(); tile = np.floor(P/TILE).astype(int)
+    for t in np.unique(tile, axis=0):
+        p = P[(tile == t).all(1)]; r = p.min(0)-(w+2)*MAP_PX; W, H = np.ceil((p.max(0)-r)/MAP_PX).astype(int)+w+2; M = np.zeros((H, W), 'float32')
+        cell = np.unique(np.floor((p-r)/MAP_PX).astype(int), axis=0); use = np.zeros((H, W), bool)
+        for i, j in o: use[cell[:, 1]+j, cell[:, 0]+i] = True
+        for y, x in np.argwhere(use):
+            X = r+(np.array((x, y))+.5)*MAP_PX; _, i, d = tree.find((*X, 0))
+            if d < a.kerb_width and (X-P[i])@N[i] > -.15: M[y, x] = s[i]*.5*(1+np.cos(np.pi*d/a.kerb_width))   # 15 cm behind the foot only feeds the filtering; the kerb itself is masked out
+        yield r, np.array((W, H))*MAP_PX, M
 
 
 def cycles_output(m, ground):
@@ -50,8 +68,9 @@ def cycles_output(m, ground):
                 if isinstance(v, (int, float)): n.inputs[i].default_value = v
                 else: L(v, n.inputs[i])
             return n.outputs[0]
-        e, x, g = N('ShaderNodeAttribute'), N('ShaderNodeSeparateXYZ'), N('ShaderNodeMath'); e.attribute_name = 'kerb_band'; L(e.outputs['Vector'], x.inputs[0]); z = M('SUBTRACT', 1, M('DIVIDE', x.outputs[0], a.kerb_width), True)
-        g.operation = 'MULTIPLY_ADD'; g.inputs[1].default_value = 0; band.append(g); L(M('POWER', M('MULTIPLY', M('MULTIPLY', M('MULTIPLY', z, z), x.outputs[1]), a.kerb), 2.2), g.inputs[0]); L(f.outputs[0], g.inputs[2]); L(g.outputs[0], d.inputs['Color'])   # strength x (1 - d/width)^2, on only for its own bake
+        e, g, x, v, q = N('ShaderNodeAttribute'), N('ShaderNodeMath'), N('ShaderNodeTexCoord'), N('ShaderNodeVectorMath'), N('ShaderNodeTexImage'); e.attribute_name = 'kerb_low'; v.operation = 'MULTIPLY_ADD'; q.extension = 'CLIP'; look.append((v, q))
+        L(x.outputs['Object'], v.inputs[0]); L(v.outputs[0], q.inputs[0]); g.operation = 'MULTIPLY_ADD'; g.inputs[1].default_value = 0; band.append(g)
+        L(M('POWER', M('MULTIPLY', M('MULTIPLY', q.outputs['Color'], e.outputs['Fac']), a.kerb), 2.2), g.inputs[0]); L(f.outputs[0], g.inputs[2]); L(g.outputs[0], d.inputs['Color'])   # on only for its own bake
     elif s.mesh_type in ('OBJECT_BLOCK', 'INTERACTIVE_OBJECT_VISUAL'):
         t = next((i for i in s.inputs if i.name in ('Texture', 'Texture 1') and i.is_linked), None); q = t and t.links[0].from_node; q = q and getattr(q, 'node_tree', None); im = q and next((n.image for n in q.nodes if getattr(n, 'image', None)), None)
         if im:
@@ -72,8 +91,9 @@ d = np.bincount(vi, np.repeat(s, 3), len(me.vertices))/np.maximum(np.bincount(vi
 w = np.clip((a.zero-d)/(a.zero-a.full), 0, 1).astype('float32'); w[vi[np.repeat(far, 3)]] = 0; me.attributes.new(u.strength_attribute, 'FLOAT', 'POINT').data.foreach_set('value', w)
 V = np.zeros(len(me.vertices)*3); me.vertices.foreach_get('co', V); side = np.zeros(len(s), 'int32')
 if 'kerb' in me.attributes: me.attributes['kerb'].data.foreach_get('value', side)
-side = side == 1; kerbs = a.kerb > 0 and side.any()
-if kerbs: W = kerb_band(V.reshape(-1, 3), vi.reshape(-1, 3), side, s < a.zero); me.attributes.new('kerb_band', 'FLOAT_VECTOR', 'CORNER').data.foreach_set('vector', W.ravel()); print(f'kerb band: {(W[..., 0].min(1) < a.kerb_width).sum()} triangles at {side.sum()} kerb sides')
+low = side == 0; side = (side == 1) & (s < a.zero); kerbs = a.kerb > 0 and side.any()
+if kerbs: foot_line = kerb_foot(V.reshape(-1, 3), vi.reshape(-1, 3), side); kerbs = len(foot_line[0]) > 0
+if kerbs: me.attributes.new('kerb_low', 'FLOAT', 'FACE').data.foreach_set('value', low.astype('float32')); print(f'kerb band: {len(foot_line[0])*MAP_PX:.0f} m of kerb foot, mean strength {foot_line[2].mean():.2f}')
 # the add-on bakes every NEAR material; only the ground needs a map
 own = set(me.materials); other = [n for m in bpy.data.materials if m not in own for n in [node(m)] if n and n.mesh_type == 'GEOM_BLOCK' and n.geom_block_type == 'NEAR']
 for n in other: n.geom_block_type = 'ANY'
@@ -108,7 +128,15 @@ for f in flip: f.inputs[1].default_value, f.inputs[2].default_value = 1, 0
 fade = bake(8)
 if kerbs:
     for f, g in zip(flip, band): f.inputs[1].default_value = 0; g.inputs[1].default_value = 1
-    foot = bake(8)
+    foot = {}; tmp = tempfile.mkdtemp()
+    for r, size, M in band_maps(*foot_line):   # one bake per tile, so that a long stage does not need one huge picture
+        im = bpy.data.images.new('kerb_band', M.shape[1], M.shape[0], float_buffer=True, is_data=True); im.pixels.foreach_set(np.repeat(M.ravel(), 4))
+        im.file_format = 'OPEN_EXR'; im.filepath_raw = os.path.join(tmp, f'{r[0]:.0f}_{r[1]:.0f}.exr'); im.save(); im.source = 'FILE'   # the Cycles bake reads a picture that is only in memory as black (Blender 5.3.1, measured)
+        for v, q in look: q.image = im; v.inputs[1].default_value, v.inputs[2].default_value = (*1/size, 0), (*-r/size, 0)
+        for n, p in bake(8).items(): foot[n] = np.maximum(foot[n], p) if n in foot else p
+        bpy.data.images.remove(im)
+    shutil.rmtree(tmp)
+    if max(p[:, :3].max() for p in foot.values()) < .02: sys.exit('the kerb band did not reach the map')
 for f, g in zip(flip, band): f.inputs[1].default_value, f.inputs[2].default_value, g.inputs[1].default_value = 0, 1, 0
 for o, h in objects: o.hide_render = h
 full = bake(a.samples)
@@ -124,5 +152,5 @@ for name, p in full.items():
     v[~m] = 1; p[:, :3] = v[:, None]; v = v[m]
     im.pixels.foreach_set(p.ravel()); im.pack(); found += 1; print(name, tuple(im.size), 'brightness p1/p50/p99', np.percentile(v, [1, 50, 99]).round(3), f'| darkened by objects: {(v < .95).mean():.1%} of the map')
 if not found: sys.exit('no baked shadow image')
-if kerbs: me.attributes.remove(me.attributes['kerb_band'])
+if kerbs: me.attributes.remove(me.attributes['kerb_low'])
 bpy.context.preferences.filepaths.save_version = 0; bpy.ops.wm.save_mainfile(compress=True); print(f'shadows saved in {bpy.data.filepath}, {time.time()-t0:.0f} s')

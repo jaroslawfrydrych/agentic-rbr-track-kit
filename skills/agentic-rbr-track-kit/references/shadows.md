@@ -78,10 +78,12 @@ What the script does, so that you can check it:
 
 A kerb looks flat without a dark line at its foot, and the plain bake does not give one. Shadow from an overcast sky fades within about one kerb height, 3-15 cm, but one texel at 4 px/m is 25 cm wide. So the script draws the band, and the kerb texture has a darker side.
 
-1. **On the road, in the shadow map.** Brightness is multiplied by `1 - 0.65 * h * (1 - d / 0.6 m)²`. `d` is the distance from the kerb foot. `h` grows with kerb height and is full from 8 cm. Only the side that the kerb face looks at gets the band, never the pavement behind it.
+1. **On the road, in the shadow map.** Brightness is multiplied by `1 - 0.5 * h * (1 + cos(π * d / 0.6 m)) / 2`. `d` is the distance from the kerb foot. `h` grows with kerb height, is full from 4 cm and is smoothed over about 1 m along the kerb, so the band does not flicker. Only the side that the kerb face looks at gets the band, never the pavement behind it.
 2. **On the kerb face, in the texture.** An 8 cm face is about a third of a texel, so the map cannot darken it. `KERB_SIDE` (0.7) in `rbr_textures.py` does. This also works outside the mapped area.
 
 - All these numbers were chosen by eye against a well-made stage. They are not checked in the game.
+- The band is drawn as a map seen from above (10 cm pixels) from the line of the kerb foot, and the bake reads it by position. Do not store it at triangle corners: road triangles are 1-4 m long, so the band gets dark wedges and gaps. On one site more than 0.1 of brightness was wrong on 2.6% of the band area [measured], and the user saw it.
+- A Cycles bake read a picture that existed only in memory (`images.new`, also packed) as black, without an error [measured, Blender 5.3.1]. Save it to a file first. `rbr_shadows` does, and stops when the band does not reach the map.
 - The kerbs of one site were 4 / 8 / 14 cm high at the 5th, 50th and 95th percentile [measured].
 - The band is multiplied **after** the map is divided by the bare ground. The division removes every shade the ground casts on itself, so a band added before it would vanish.
 - `--kerb 0` turns the band off, `--kerb-width` sets its width. The script finds kerbs by the face attribute `kerb` from `mesh.npz`. If you write your own mesh, fill it: 0 no, 1 side, 2 top.
