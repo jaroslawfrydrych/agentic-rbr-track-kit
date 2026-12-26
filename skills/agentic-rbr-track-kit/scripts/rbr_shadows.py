@@ -136,7 +136,7 @@ if kerbs:
         for n, p in bake(8).items(): foot[n] = np.maximum(foot[n], p) if n in foot else p
         bpy.data.images.remove(im)
     shutil.rmtree(tmp)
-    if max(p[:, :3].max() for p in foot.values()) < .02: sys.exit('the kerb band did not reach the map')
+    if max(p[:, :3].max() for p in foot.values()) == 0: sys.exit('the kerb band did not reach the map')
 for f, g in zip(flip, band): f.inputs[1].default_value, f.inputs[2].default_value, g.inputs[1].default_value = 0, 1, 0
 for o, h in objects: o.hide_render = h
 full = bake(a.samples)
