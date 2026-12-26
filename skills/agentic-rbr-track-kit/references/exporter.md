@@ -156,7 +156,7 @@ Page: [objects-fences](https://richardburnsrally.github.io/blender-track-exporte
 How to use them is in "Plants" in [look.md](look.md). What the exporter side adds:
 
 - The Object Block inputs are Amplitude, Frequency and Phase Offset, fed by Attribute nodes. `rbr_scene_lib` wires them and `rbr_scatter --sway` sets the values.
-- In the add-on preview the movement is about amplitude × 0.075 m [measured there]. An amplitude of 0.09 is then about 7 mm. The offset is `sin(frequency * time + phase) * amplitude * 0.075 m` [read from the add-on code].
+- The preview offset is `sin(frequency * time + phase) * amplitude * 0.075 m`, along X only [read from the add-on code]. An amplitude of 0.09 is then about 7 mm.
 
 ## 9. Weather and light
 
@@ -180,7 +180,7 @@ Pages: [scene-settings](https://richardburnsrally.github.io/blender-track-export
 - Start with one tint set. Each extra one needs its own shadow bake.
 - Turn Compress textures off for a faster trial export, and on for the release.
 - Installing the result, NGP and pacenotes: [workflow.md](workflow.md), phases 9 and 11. When to export: phase 7. More traps: [pitfalls.md](pitfalls.md).
-- A new export deletes everything you added to the exported folder by hand or by script, such as characters. Run the post-export steps again each time.
+- A new export overwrites the exported files, so anything written into them afterwards, such as characters, is lost. Run the post-export steps again each time.
 - A changed PNG reaches the game only after a new export.
 - Draw distance and what to put in Near, Any and Far: [lod.md](lod.md).
 - Size of one full export [measured, one site]: 57 texture files, 47 MB.
