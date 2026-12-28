@@ -13,6 +13,7 @@ Method: make the **whole list of differences** first, in `docs/REVIEW.md`; then 
 | Drive-through | `rbr_check_drive` | the car body along the whole line against all collision |
 | Plants in the way | `rbr_check_foliage` | visible leaves in the space of the car; transparent parts are ignored |
 | Missing collision | `rbr_check_walls` | visible walls, trunks, posts and rocks the car can reach that have no collision |
+| Ways off the route | own top-view plan, see "Leak check" below | openings to the brake wall or to another part of the route |
 | Export | `rbr_export --trial` | 0 errors, warnings understood |
 | Game | the user | the list in [workflow.md](workflow.md), phase 11 |
 
@@ -27,6 +28,16 @@ Method: make the **whole list of differences** first, in `docs/REVIEW.md`; then 
 **Overlap.** Look at every hit; some are correct.
 
 **Drive-through.** Move a car-sized box (about 4.2 × 1.8 m) along the line in small steps and test all collision: fixed, movable and soft. Then run a **wider** box that must hit the gates. If it hits nothing, the test is broken. A post close to the road may be real and is not automatically an error. Also check the reverse with `rbr_check_walls`: visible walls, trunks and posts within the car's reach that have no collision. Test it once too: remove one box and it must name that object. Read its list of objects skipped by name: a wall called `grass_edge` is skipped, `grass_bank_wall` is not.
+
+**Leak check.** `rbr_check_drive` and `rbr_check_walls` do not tell whether the car can leave the route. The kit has no script for this; the method below worked on one site and is not tested in the game.
+- Work on a copy of the `.blend` and read the collision from the scene, not from the scripts that made it. Keep the parts that reach the height of the car body, about 0.15–1.4 m above the ground.
+- Treat the car as a circle of radius 0.9 m, half its width. An opening is wider than 1.8 m. A single tree, post or tyre stack is not a barrier; one site counted only chains longer than 5 m.
+- From points along the driven line, look to both sides for the first thing hit: barrier, brake wall, or another part of the route. List two kinds: long stretches **without any barrier**, and **gaps** between two barriers. For each give metre, side, width, where it leads and how many metres it skips.
+- A closed brake wall does not mean a closed route. On one site the drive and wall checks passed, and the leak check still found 21 open stretches and 17 gaps of 3.2–17.5 m; the longest short cut went through a hedge and skipped about 2.1 km of a 5.3 km stage [computed from the model, one site].
+- Hedges, tapes, light boards and ground steps do not count as barriers. Heavy movable objects do, but mark them: the car may push them away.
+- Count twice: with walls only, and with spectators and short-cut zones. Those are meant to end the stage, not to stop the car.
+- Draw it from above at high resolution: road edges, driven line per lap, collision by effect, tapes, spectators, brake wall, numbered openings, scale, and the time of the scene. Add close-ups, a vector file and a table. A PNG over 8000 px on a side may not open on a phone.
+- An opening is a finding, not an error: a real place has them. The user decides which to close. Run the check again after each change of collision or line.
 
 **False hits on plants.** `rbr_check_drive` tests whole planes, so transparent corners of tree pictures count: 291 hits on one site, none of them visible. Run it with `--ignore` for these names **and** run `rbr_check_foliage`, never only the first.
 
