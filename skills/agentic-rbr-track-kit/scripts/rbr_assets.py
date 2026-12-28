@@ -185,8 +185,10 @@ def course(kind, places):
     me = quads(k, faces(), [material(None, False)]*2); out = []
     for x, y, z, rot in places:
         out.append(lib.add_object(k, me, (x, y, z), rot, coll='assets')); c, s = np.cos(rot), np.sin(rot)
-        for a, b in [(i*l/2, j*w/2) for i in (-1, 1) for j in (-1, 1)] if kind == 'tent' else [(0, 0)]:   # a tent collides with its four legs only
-            lib.static_box(k, x+a*c-b*s, y+a*s+b*c, z, *((.08, .08) if kind == 'tent' else (l, w)), h, rot, dict(tent='METAL_POLE', logs='TREE_STUMP').get(kind, 'METAL_BARRIER'))
+        n = int(np.ceil(w/5)); parts = [(0, (j+.5)*w/n-w/2) for j in range(n)]; size = (l, w/n)   # boxes at most 5 m long
+        if kind == 'tent': parts = [(i*l/2, j*w/2) for i in (-1, 1) for j in (-1, 1)]; size = (.08, .08)   # its four legs only
+        for a, b in parts:
+            lib.static_box(k, x+a*c-b*s, y+a*s+b*c, z, *size, h, rot, dict(tent='METAL_POLE', logs='TREE_STUMP').get(kind, 'METAL_BARRIER'))
     return out
 
 
