@@ -90,6 +90,13 @@ A kerb looks flat without a dark line at its foot, and the plain bake does not g
 - Raising the pixels per metre instead costs atlas space and still shows little.
 - Compare close views with and without the band. It should read as dirt and shade, not as a painted line.
 
+### The same band at low walls
+A low wall has the same problem. `rbr_shadows` does **not** draw this band; write it as a site script. Values from one site [eyeballed, not checked in the game]:
+- Width `0.4 + 0.5 * H`, kept between 0.6 and 1.2 m, where `H` is the height of the wall. Full strength from H = 0.4 m.
+- Strength 0.45 on the sunny side, 0.7 on the other. Draw it only on the outer sides, not under the wall.
+- Split the face of the wall into 3 strips by height and darken the lowest by vertex colour.
+- Texels under the wall are zero after the bake. Fill them from their neighbours before you apply `--bounce`, or black wedges show beside the wall.
+
 ## Cycles set-up
 
 - The RBR Shader glows in Cycles. Give each material a second Material Output with target `CYCLES`, and set the original to `EEVEE`.
@@ -120,6 +127,7 @@ Hide from render during the bake, then restore:
 | Hard edge where the strength ends | make the falloff longer; in Blend also bake with `COLOR` |
 | Atlas too large | shorten the falloff before you lower the pixels per metre |
 | Dark ground after the bake | expected: ground became 3-6% darker [measured]. Compare textures and photos after the bake, not before |
+| An object far from the road has no shadow | the strength has fallen to 0 there, and Any ground gets no map. Set full strength and `NEAR` for the ground triangles under it (14 triangles for one vehicle [measured]) [result not checked yet] |
 
 ## Checks
 

@@ -74,6 +74,8 @@ They are in `MAPS/GENERIC OBJECTS/SCRIPTS/`:
 - Community packs add calls with higher numbers. Players without the pack hear nothing for them, so say in the readme which pack is needed. See [the V3 co-driver pack](https://github.com/Smo-RBR/RBR-Janne-V3-Beifahrer) and [how to install pacenotes](https://luppisrbr.blogspot.com/p/how-to-install-pacenotes.html).
 - Call numbers of the Janne V3 pack, left/right: flat 26/25, easy 5/6, fast 4/7, medium 3/8, K 2/9, square 1/10, hairpin 0/11, acute 2040/2041. Distances: 10-90 m = 149-157, 100 = 158, 500 = 170, 1000 = 175. "To finish" 2105. Flags 0. Taken from existing stages and the linked pages, not tested in the game.
 - On the second lap the same corner needs its own call.
+- Notes that the user edits in the game with the NGPCarMenu plugin are not in `Maps` but in `Plugins/NGPCarMenu/MyPacenotes/<track name>/`: sections `[Pn]` with `type`, `distance` and `flag`. Never write there.
+- Before each export look for such a file that is newer than your notes, and compare the content, not the name. Take its calls over, but keep types 21-24 from the exporter. If the driveline has changed since, convert the distances.
 
 ## Replay cameras
 
@@ -82,6 +84,10 @@ These are made in Blender **before** the export.
 - Settings: `cam.data.rbr_camera_settings` with `look_at_car`, `helicam`, `shake`, `follow_path`.
 - One frame of the timeline is one metre of the driveline. Markers bound to cameras switch between them.
 - An animated camera position is not exported. Use a fixed position with `look_at_car`; for a drone shot use `helicam` or `follow_path`.
+- The first camera must cover the driveline from 0 m, not from the start line. Replays failed with the first camera at 150 m and the start at 44 m, and worked after the change [game]. `clip_start` changed in the same version, so the cause is not certain.
+- Field of view: the exporter takes `camera.angle` as vertical and writes 4/3 of it into the `.dls` [measured]. A normal sensor gave 112°, which the user found too wide. Set `sensor_fit='VERTICAL'` and `sensor_height=20.25`; then a 24 mm lens gives 61°. The official samples mostly use 60°, range 10-90° [measured].
+- Set `clip_start` to 0.1 [not confirmed in the game].
+- Cameras stand on the verge, at least about 1 m off the carriageway [user wish, one site]. Test it by the ground class under the camera.
 - Bound markers also override the camera of your preview renders: remove them in render scripts.
 - Test each camera every 2 m of its shot: rays to the centre and sides of the car at .9 m and to the wheels at .35 m. Count alpha textures correctly, or every bush blocks the view.
 - Penalise anything large close to the lens. A score that worked: the share of the field around the car (±2.5-6.5 m, at .7 and 2.8 m height) hidden by objects nearer than 0.6 of the distance; its weight of 8 is a [guess]. Choose the sequence by dynamic programming, so that shots are not too short and do not jump across the road too often.

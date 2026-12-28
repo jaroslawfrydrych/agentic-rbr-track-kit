@@ -32,6 +32,7 @@ Matching a real surface to a name is a judgement: mark it unverified until drive
 ### Tips for surfaces
 From one urban site, unless marked.
 
+- Good asphalt changed from `TARMAC_FINE_CLEAN` to `TARMAC_MEDIUM_CLEAN`, and the user then called the stage too slippery [game, one site]. It went back to FINE; that version is not yet confirmed. If asphalt feels slippery, try FINE, and first check for a loose Texture 2 on the lane ([exporter.md](exporter.md), section 3).
 - **Grip follows what is really there.** Setts, slabs and pavement are slippery when damp, which also discourages cutting. Choices made: `COBBLE_WET` for pavement, `SETT_DRY` for setts on the route [exported, not tested in the game]. The old exporter manual calls sett slightly grippier than cobble, without numbers.
 - A strip of dirt needs both the look and the physics of gravel or dirt. A changed texture alone does not change grip.
 - Old asphalt laid on concrete slabs may be smoother than the rest. Give it its own class if a source shows it.

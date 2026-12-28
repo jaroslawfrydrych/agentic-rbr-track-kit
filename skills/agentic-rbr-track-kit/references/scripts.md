@@ -94,7 +94,7 @@ Local coordinates: X = E - origin E, Y = N - origin N, Z = height, in metres. Fi
 | `sources/route/line.csv` | header `E,N`; the driven line from start to finish |
 | `sources/route/bumps.csv` | optional; `E,N,height_m,length_m,width_m,source` |
 | `sources/route/walls.csv` | optional; `E,N`, the brake wall; it must enclose the whole driven line, or `rbr_check_walls` stops |
-| `sources/route/collision_manual.csv` | optional; `E,N,length,width,height,rotation,kind`: your own collision shapes. Metres, degrees counter-clockwise from east, height above the ground up to 4 m. `kind`: `METAL_BARRIER`, `TREE`, `METAL_POLE`, or `SOFT` (a cylinder, `width` is its diameter) |
+| `sources/route/collision_manual.csv` | optional; `E,N,length,width,height,rotation,kind`: your own collision shapes. Metres, degrees counter-clockwise from east, height above the ground up to 4 m. `kind`: `METAL_BARRIER`, `TREE`, `METAL_POLE`, or `SOFT` (an unrotated box, `width` is its side) |
 | `sources/route/plants.csv` | optional; `E,N,kind,height_m,source`; kinds are listed in `rbr_scatter.py` |
 | `model/materials.json` | exceptions for materials, see below; `rbr_surface` adds entries for the ground |
 
