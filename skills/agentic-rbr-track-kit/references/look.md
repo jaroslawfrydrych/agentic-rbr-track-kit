@@ -34,6 +34,12 @@ Also:
 
 `scripts/rbr_surface.py` computes UVs, edge blend and colour.
 
+### Broken road edge
+For an old road without a kerb, where photos or video show earth and rubble on the asphalt (checked on renders, one site):
+- First correct the outline from the orthophoto. Asphalt drawn too wide, or with a square notch, still looks wrong under any texture.
+- Then blend earth, fine rubble and leaves onto the asphalt in patches that reach .1–1 m inwards [eyeballed]. An even strip only moves the hard line.
+- No rubber on the dirt: cut the tyre marks where it covers the asphalt.
+
 ## Repetition
 - Look down long straight parts and across squares; repetition shows there, not in close views.
 - Vary by variants, slow tone changes, and rotated or mirrored instances. Do not add random damage.
@@ -68,6 +74,7 @@ Textures that shimmer, bleed, repeat or show streaks at a distance: [lod.md](lod
 - Grass clumps left out of the shadow bake can glow against darkened ground. Copy the ground tone under the clump to it after baking.
 - The same holds for every plant without a shadow map. One site used the ground's shadow times its light, plus darker copies of the plant material for half shade (×.76) and deep shade (×.55) [eyeballed].
 - **Hedges:** a box with a leaf texture looks like a flat fence and was rejected in the game. Use rows of separate bushes with different sizes and turns; keep the box only as hidden collision.
+- **Shrubs growing through a fence:** let some branches pass to the road side, but only where the fence stands far enough back. One site kept every shrub at least 2.5 m from the driven line. Crossing the fence is intended here; crossing the car's space is not, so run `rbr_check_foliage` and `rbr_check_drive`.
 - **Crossed planes seen edge-on** are thin bright streaks. Near the road turn them so that no plane points at the driver.
 - Planes near the road overlap the car's space with their transparent parts. `rbr_check_foliage` counts only visible pixels; `rbr_check_drive` counts the whole plane.
 

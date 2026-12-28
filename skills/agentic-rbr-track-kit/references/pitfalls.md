@@ -80,6 +80,9 @@ Method: make the **whole list of differences** first, in `docs/REVIEW.md`; then 
 ## Ground, walls and fences
 - A warning plate, sign or tyre stack stands **before** the object it protects or announces, never on it or inside it. Assert this in the script that places them: distance along the line, sign < start of the object.
 - Lead the top of a wall or fence along **smoothed** ground; on a bridge, along the road.
+- An old painted metal fence: **pale faded paint with rust patches**, not rust all over (user decision, one site). End posts in a cleaner, white tone were rejected too: posts, bars and props share one worn paint.
+- Props behind such a fence start **at the upright posts**, not between them. Do not add a leaning post along the fence line at its end unless a photo shows one. Take length and height from LiDAR, the side and the order of parts from video and the orthophoto.
+- Props are visual detail: the collision boxes of the fence itself are enough, if the car cannot reach the props from behind.
 - Holes at bridges and banks: "Terrain from LiDAR" in [mesh.md](mesh.md).
 - Tyre stacks at a corner apex usually stand on the grass by the kerb, not on the asphalt. Check the video. A tape runs from the road edge to the last stack.
 - Railings, walls and drops at bridges: "Small bridges and culverts" in [mesh.md](mesh.md).

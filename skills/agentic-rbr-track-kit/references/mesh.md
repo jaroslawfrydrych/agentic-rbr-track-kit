@@ -107,6 +107,15 @@ Add a bump or hole only if at least one of these is true:
 
 With noise around 5 cm per point, a deviation under 3 cm proves nothing. Check first that the bump is not already in the LiDAR mesh, or you add it twice. Never add bumps to make a stage "more interesting". Record each in `sources/route/bumps.csv` with its source.
 
+### A step across the road
+Where the asphalt is worn down to bare earth, the car drops over a step. Look for it in the LiDAR mesh first; on one site it was already there [measured].
+1. Measure the dip in the mesh **along the driven line**, once per lap; two laps cross it at different places.
+2. If the user wants it deeper, add a small local offset that fades to 0 at its border. Record it as a user decision, not a measurement. One site: +4 cm turned dips of 5 and 4 cm into 9 and 8 cm [measured in the mesh; not tested in the game].
+3. Assert in the script that the offset lowers some vertices and stays on the road, so that a later change of the outline cannot drop it silently.
+4. Take the heights of the driven line, tyre marks and other overlays again from the new mesh, then run `rbr_check_drive`.
+
+The dirt that belongs to such a place: "Broken road edge" in [look.md](look.md).
+
 ### Rough gravel
 A gravel road built from LiDAR alone is too smooth to feel like gravel. If the user or a video says it is rough, a **pattern** is allowed: record "rough" as evidence and the single bumps as invented. This one was driven and accepted by the user on one site [game]; places and sizes are [eyeballed]:
 
