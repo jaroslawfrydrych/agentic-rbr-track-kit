@@ -116,6 +116,7 @@ A movable object must not stand partly inside a kerb, a step or an invisible ram
 ### Tyres
 - **Collision of a stack:** a light touch with a rear wheel overturned the car [game]. That stack was a `TRAFFIC_PIG`, 2 tyres (0.4 m) high, with an 8-sided shape partly inside the visible tyre. Probably the wheel climbed it [guess].
 - `rbr_scene_lib.tyre_stack` therefore uses at least 3 tyres (0.6 m), a 12-sided shape 6 cm wider than the tyre (radius 0.37 m, 24 vertices, 44 triangles) and the lighter preset `LOG`. Stacks of 3 tyres with this shape and preset stood in a stage that the user drove and accepted [game]. Nobody reported a touch with a rear wheel, so still ask the user to brush a stack.
+- On another occasion the user found `LOG` stacks too light and asked for heavy ones again [user decision, one site]. The answer was `TRAFFIC_PIG` with the new shape: at least 3 tyres, 12 sides, radius 0.37 m [not tested in the game]. The overturned car above was the old low shape, so the risk is open: tell the user, and test a touch with a rear wheel.
 - Take position, number and height of stacks from video, not from imagination.
 - Chicane stacks stand on the road, placed from the road axis. The road mesh runs straight on below them. Stacks at a corner apex usually stand on the grass by the kerb.
 - In a hairpin the driven line turns round **behind the last stack**. Measure the clearance of every gate from the car body, not only from the line.
@@ -165,4 +166,6 @@ Marks show where cars brake and turn. They are flat strips above the road, witho
 - Drive line against every outline: nothing stands in the way of the car except the obstacles you planned.
 - Pairs of boards: angle to the line 90°, same distance along it.
 - Every foot lies on the ground: no gap, not sunk.
+- Every foot stands on the right surface. Look up the ground class under each post, not only under the middle of the object: signs belong on grass or pavement, not on the carriageway.
+- Boards and banners on a fence: check that fence, posts and the low wall with its cap do not cut through the outline of the board. The lower edge can go into the wall even when the height of the fence is right.
 - Send pictures of the start, finish and STOP from the driver's seat, and compare them with the onboard video.

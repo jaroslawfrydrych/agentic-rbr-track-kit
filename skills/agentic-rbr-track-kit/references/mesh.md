@@ -34,6 +34,7 @@ Both are stages of the original game's age. Newer stages may be denser; we have 
 - A chicane, a hairpin between tyres or a cut corner does not change the mesh. The road runs on; the tyres are separate objects.
 - Split junctions and squares along their outlines and surface borders.
 - Model connecting roads that the stage does not use, with density falling with distance.
+- "The road looks too narrow": first measure how far the texture of leaves or dirt reaches onto it (1.6 m on one site [measured]). Change the outline only after that.
 - The driven line only selects density zones and defines the driveline.
 
 ## Zones and target sizes (proposal)
@@ -75,6 +76,9 @@ Measure distance from the **edge of the driven roads and squares**, not from the
 
 Low steps in a curve: a pair of edge loops (±3 cm) per step, inside the ground mesh.
 **Straight lines.** Real kerbs have no notches, zigzags or waves. These come from edge points read through shade or grass, and from joints of two outlines. Compare each kerb line with its own version smoothed over a few metres, list deviations above 5 cm and check each on the orthophoto. Correct the outline, not the mesh, then run the whole chain again.
+Steps left by tracing a raster can be smoothed: use a line smoothed over 3 m wherever it stays within 7-10 cm of the line smoothed over 0.4 m, so real corners remain. The 95th percentile of the change of direction fell from 4.4° to 0.35° [measured, one site].
+
+**A kerb needs a high surface behind it.** It forms only on a border between carriageway and grass or pavement. For a kerb between two paved areas, draw a narrow strip of that class behind it.
 
 **A height you set by hand.** Raising only the top edge makes a hump: on one site the top was at 15 cm and the pavement 0.6 m behind it at 7 cm [measured]. Raise the ground behind the kerb too: fully for 1.5 m, fading out at 4 m (one site). A limit on the distance from the driven road, such as the 25 m above, silently cuts such a kerb. Check the step along its whole length.
 
@@ -92,6 +96,8 @@ All from one site; the look was checked in renders.
 - A filter that removes points too close together can delete one of the two rows. Use a smaller limit there.
 - Railing on both sides, straight, with a post at each end. Its top follows the road, not the ditch.
 - Check from the driver's view and from the side: no gap under the wall, no slope in front of it. Then check that the collision ground runs on without a hole.
+
+**Retaining wall with the road on the higher side.** Put one row 0.14 m from the axis on each side, a point at least every 0.6 m, both rows as constrained edges. On a wall 0.35 m thick, rows at 0.24 m lie outside it: the ground at the wall was up to 0.98 m off, and 0.08 m after the change [measured, one site]. Check both faces of the wall.
 
 ## Manholes that stick out in the driving lane
 Make them part of the ground mesh, not a separate object: a flat top and a gentle cone down to road level, sharing vertices with the road. A vertical side or a second collision body in the road may stop the car or let it fall through.
@@ -143,7 +149,7 @@ Hard limits per shape: **30 vertices, 84 edges, 56 triangles**; at most 8192 dif
 - **Rocks and lumps:** a convex ring prism up to 5 m across is enough; the visible mesh is not needed.
 - **Low steps:** a ramp instead of boxes. Its lower edge must be under the ground across its **whole width**; extend it until it is, and keep boxes behind it lower than the ramp. A foot of constant length left a 9 cm lip where the ground falls away [measured]. With a movable object in front of the step, shorten the foot to a few cm, so that the lip equals the visible step.
 - **Movable objects:** visible mesh plus separate collision mesh, scale 1.
-- **Hedges** that slow the car: test the chosen preset in the game. A `BUSH` soft collision alone had no effect in the reference project.
+- **Hedges** that slow the car: test the chosen preset in the game. A `BUSH` soft collision alone had no effect in the reference project. The later `BENDABLE_TREE` spheres there had centres 195-584 m from their instances [measured in the `.trk`], and the `BUSH` shapes were probably misplaced too (see "Spectators" in [exporter.md](exporter.md)); not tested again [unverified].
 - Keep spectator collision behind the fence or tape: touching that shape ends the stage, even without touching the visible person.
 
 `scripts/rbr_collision_objects.py` prepares the shapes and `scripts/rbr_check_walls.py` lists what it missed. Rocks and heaps get upright boxes around their outline at car height; model a separate low shape if the car must ride up on them. Faces under 45° count as drivable [guess]. Add your own shapes in `sources/route/collision_manual.csv` ([scripts.md](scripts.md)). How to check them is in [pitfalls.md](pitfalls.md).

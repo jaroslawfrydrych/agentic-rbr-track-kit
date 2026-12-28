@@ -148,7 +148,7 @@ def ring(r, z, n=8): return [(r*np.cos(2*np.pi*i/n), r*np.sin(2*np.pi*i/n), z) f
 
 # --- collisions
 def static_shape(name, me, physics='METAL_BARRIER', at=(0, 0, 0), rot=0., scale=1.):
-    """Invisible fixed obstacle; me: convex mesh, at most 30 vertices and 56 triangles. physics: TREE, TREE_STUMP, METAL_BARRIER, METAL_POLE, ROCK, SPECTATOR..."""
+    """Invisible fixed obstacle; me: convex mesh, at most 30 vertices and 56 triangles. physics: TREE, TREE_STUMP, METAL_BARRIER, METAL_POLE, ROCK... Not SPECTATOR: it stopped the car like a tree; use soft_collision."""
     me.rbr_mesh_settings.mesh_type = 'STATIC_SHAPE_COLLISION'; me.rbr_mesh_settings.collision_physics.physics = physics
     o = add_object('col_'+name, me, at, rot, scale, 'collisions'); o.hide_render = True; o.display_type = 'WIRE'; return o
 
@@ -163,8 +163,10 @@ def static_box(name, x, y, z, length, width, height, rot=0., physics='METAL_BARR
 
 
 def soft_collision(name, x, y, z, radius, height, physics='BENDABLE_TREE'):
-    """Bendable volume (hedge, young tree) standing on z. BUSH alone was not felt in game on one site; BENDABLE_TREE was."""
-    o = add_object('soft_'+name, None, (x, y, z+height/2), coll='collisions'); o.empty_display_type = 'SPHERE'; o.empty_display_size = 1; o.scale = (radius, radius, height/2)
+    """Bendable volume (hedge, young tree) standing on z. No soft hedge is confirmed in game: on one site the shapes were misplaced, so only the fixed trunks were surely there.
+    The place is on a parent Empty: without one the exporter writes the centre in world coordinates, far from the instance."""
+    p = add_object('soft_place_'+name, None, (x, y, z+height/2), coll='collisions'); p.empty_display_size = .1
+    o = add_object('soft_'+name, None, coll='collisions'); o.parent = p; o.empty_display_type = 'CUBE'; o.empty_display_size = 1; o.scale = (radius, radius, height/2)  # a SPHERE keeps only one radius in the .trk
     o.rbr_object_settings.soft_collision = True; o.rbr_object_settings.collision_physics.physics = physics; return o
 
 

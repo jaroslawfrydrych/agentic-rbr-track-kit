@@ -78,6 +78,8 @@ Page: [physical-materials](https://richardburnsrally.github.io/blender-track-exp
 - Grip is painted on the texture, in a 16×16 grid. It counts only on Geom Block Near with Generate Collision Mesh.
 - A triangle takes the smallest region that wholly contains its UVs. Otherwise it takes the Fallback. Always set the Fallback.
 - The Fallback lives in the texture's node tree, shared by all materials that use the image. Two materials cannot have different grip on one image. Use a second texture, or separate regions. A script that sets the Fallback material by material on one shared tree gets the value of the last one, with no warning: choose the grip by texture, for Texture 2 as well.
+- To give the same picture another grip, copy the PNG under another name.
+- A second texture is also a second physical material, mixed by the vertex alpha. A verge of dirt can so bring loose-surface grip onto the driven lane. Under the driveline, list the metres and the alpha for each material.
 - At most 256 different maps per collision mesh.
 - The docs give no friction numbers. Tune in the game.
 
@@ -123,23 +125,26 @@ Page: [objects-mesh](https://richardburnsrally.github.io/blender-track-exporter/
 |---|---|---|
 | Stops the car: wall, tree, post | separate simple mesh, type `STATIC_SHAPE_COLLISION`, plus `collision_physics.physics` such as `METAL_BARRIER`, `TREE`, `METAL_POLE`, `TREE_STUMP` | exported |
 | Moves when hit: cone, sign, block | visible mesh `INTERACTIVE_OBJECT`, a separate shape in `interactive_object_colmesh`, a preset in `interactive_object_physics` | exported |
-| Slows the car but lets it through: hedge | row of thin `BENDABLE_TREE` trunks about 0.5 m apart, plus soft spheres | strength not confirmed |
-| Ends the stage: spectator | static shape `SPECTATOR` plus a soft Empty `SPECTATOR` | game |
+| Slows the car but lets it through: hedge | row of thin `BENDABLE_TREE` trunks about 0.5 m apart, plus soft boxes | strength not confirmed |
+| Ends the stage: spectator, blocked short cut | **only** a soft Empty `SPECTATOR`, child of a plain Empty; no static shape | see "Spectators" below |
 | Smooth ride over low steps | invisible ramp: Geom Block Near with `is_geom_block_collision` and `is_geom_block_invisible` | exported |
 
 Movable objects:
 - Presets: `TRAFFIC_CONE`, `TRAFFIC_PIG` (shown as "Heavy Concrete Block"), `STREET_SIGN`, `BANNER_FENCE`, `LOG`, `LOG_POLE`, `WOODEN_FENCE_BAR`, `WOODEN_FENCE_POLE`. Mass cannot be edited.
-- There is no tyre preset. `TRAFFIC_PIG` is heavy but can be pushed [game]; it suits concrete blocks and heavy fences, but **not tyre stacks**: a light touch with a rear wheel overturned the car [game]. `STREET_SIGN` and `BANNER_FENCE` collide, but no mass is felt [game]. More: [course-objects.md](course-objects.md).
+- There is no tyre preset. `TRAFFIC_PIG` is heavy but can be pushed [game]; it suits concrete blocks and heavy fences, but a light touch with a rear wheel on a **low** tyre stack overturned the car [game]. Which preset fits a stack is still open. `STREET_SIGN` and `BANNER_FENCE` collide, but no mass is felt [game]. More: [course-objects.md](course-objects.md).
 - Scale 1 applies to parents too. Only faces with an Interactive Object Visual material are visible.
 - Many objects can share one mesh.
+- Heavy furniture such as a concrete bench: one visible mesh, one convex shape of full height, `TRAFFIC_PIG`. Remove the old static shape at that place [not tested in the game].
 
 Soft collision Empties ([object-settings](https://richardburnsrally.github.io/blender-track-exporter/object-settings.html)):
-- Set `soft_collision=True` and a physics type. Display type CUBE or SPHERE, display size 1. The scale is then **half** the size of the box.
+- Set `soft_collision=True` and a physics type. Display type CUBE or SPHERE, display size 1. The scale is then **half** the size of the box. For anything tall use CUBE: a SPHERE with scale 0.25, 0.25, 0.9 was exported as a ball of radius 0.25 m, the height was lost [measured in the `.trk`].
 - Split a long hedge into short parts along the curve. Trunks too close together may act like a wall [guess]: test in game.
 
 Spectators:
 - The game reacts when the car enters the Empty, even without touching the figure [game]. The Empty must not reach past the fence or tape onto the road. At a slanted fence, use more, smaller Empties.
-- Two kinds work together: a hard static shape with physics `SPECTATOR` and a soft Empty. Check both against the same limit.
+- Use only the soft Empty. A static shape with physics `SPECTATOR` stopped the car like a tree [game]. The official samples and the original stages that were checked have soft shapes only [measured].
+- Make the soft Empty a **child** of a plain Empty. The parent carries the position and the Z rotation; the child sits at its origin and has only a scale. Without a parent the exporter wrote the centre of the shape in world coordinates, up to 462 m from the start of its instance; original stages have about 0, 0, 0.7 [measured in the `.trk`]. In that version the car drove straight through the spectators [game]. That the missing parent was the cause is not proven, and the version with parents is not yet confirmed in the game. `rbr_scene_lib.soft_collision` builds the pair.
+- After the export, read the `.trk`: count the soft shapes and check that each centre is within 1 m of the start of its instance. After the name of the shape come zero bytes, then u16 physics (200 `SPECTATOR`, 121 `BENDABLE_TREE`), u32 type (1 box, 2 sphere), three floats of the centre, and three half sizes or one radius [measured, exporter 1.0.0-rc.8].
 - Start each shape about 0.2 m **behind** the rear face of the fence, wall or tape and let it grow backwards, away from the road. In the reference project 94 of 264 shapes stuck out in front, by up to 1.12 m, and the game counted hits without contact [game]. The corrected version is not yet confirmed in game.
 - Put people within about 1.6 m of each other into one shape [guess]. The Bisanne sample uses an Empty scale of 4.9 × 4.9 × 1.55 [measured].
 - Least distance from the driven line on one site: 6 m for spectators, 5 m for marshals [guess]. Ask for more on the outside of fast bends.

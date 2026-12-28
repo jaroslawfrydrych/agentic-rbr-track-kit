@@ -52,6 +52,9 @@ Method: make the **whole list of differences** first, in `docs/REVIEW.md`; then 
 - NumPy cuts strings silently: a `U12` array shortens longer class names, so later comparisons are never true. Leave room.
 - When changing code automatically, check that the replaced text occurs exactly once.
 - After the mesh changes, face indices change. Rerun all later steps; old `surface.npz` or object files no longer fit.
+- UV and texture must come from the same version. After a change of an atlas, rerun the script that writes the UVs.
+- A work copy without one of the texture folders can build without an error and give other plants. Compare the list of textures with the original.
+- Several agents in one folder: agree who owns which file, hand over small patches with exact anchors, and never copy an older version of a file over a newer one. One session applies the patches and builds.
 - Adding a random texture or object in the middle of a list changes all later ones. Use a separate seed and add at the end.
 - A checker that reuses the detection code of the generator repeats its mistakes and reports nothing. Measure the visible mesh again in the checker.
 - Test the ground along a wall, not only at its middle. A roof edge or terrace can be out of reach at one end and at bumper height at the other [measured].
@@ -83,6 +86,9 @@ Method: make the **whole list of differences** first, in `docs/REVIEW.md`; then 
 - An old painted metal fence: **pale faded paint with rust patches**, not rust all over (user decision, one site). End posts in a cleaner, white tone were rejected too: posts, bars and props share one worn paint.
 - Props behind such a fence start **at the upright posts**, not between them. Do not add a leaning post along the fence line at its end unless a photo shows one. Take length and height from LiDAR, the side and the order of parts from video and the orthophoto.
 - Props are visual detail: the collision boxes of the fence itself are enough, if the car cannot reach the props from behind.
+- A fence on a low wall: let the mesh of the fence run about 0.4 m down into the wall, so no gap shows where the heights differ [one site].
+- Test movable objects against the **invisible** collision too, not only against each other. For a tree count only the trunk, about 1 m around its axis; the planes of the crown give false hits.
+- Objects placed by the index of a driveline point move when the line changes. Store a position on the map and project it onto the line.
 - Holes at bridges and banks: "Terrain from LiDAR" in [mesh.md](mesh.md).
 - Tyre stacks at a corner apex usually stand on the grass by the kerb, not on the asphalt. Check the video. A tape runs from the road edge to the last stack.
 - Railings, walls and drops at bridges: "Small bridges and culverts" in [mesh.md](mesh.md).
@@ -92,6 +98,10 @@ Method: make the **whole list of differences** first, in `docs/REVIEW.md`; then 
 - A parked car is static: one or two `METAL_BARRIER` boxes. The whole car stands on one surface, clear of the driven line, not half on a kerb.
 - On a rally car's door sticker the number sits at the end nearer the front of the car: left on the left side, right on the right side. Never mirror the text.
 - Number packages in one scheme, such as 1.4.0, and raise it with each one you hand over. Then the user can say which one they drove.
+- To release while others still work, copy the project at a moment when the scene and all `*.npz` files fit together (on macOS `cp -c -R` costs almost no space), and export from the copy.
+- Zip with the folder layout of the game. After a copy over the network compare checksums.
+- A running game locks `.trk`, `.col`, `.mat` and `_textures.rbz`. Copying over them gave a mix of two versions [measured]. Close the game, copy the new files beside the old ones, then swap the names.
+- An update replaces only the files of the stage. Leave `lbsloading.log`, `Tracks.ini`, `TrackSettings.ini` and `Plugins/` as the user has them.
 
 ## Camera from one video frame
 Use this when a view has to match a frame closely.

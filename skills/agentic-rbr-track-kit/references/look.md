@@ -32,6 +32,18 @@ Also:
 - old surfaces get sand, moss or grass in the joints **if photos show it**;
 - use the same blend for asphalt to concrete, and for gravel pulled onto the road.
 
+**Concrete slabs that fade into grass.** One site, look checked in renders only:
+- Let the **grass overlap the outermost slabs**: grass is Texture 2 on the slab side, and its alpha rises to 1 at the shared edge. The triangles on the grass side stay pure grass.
+- Rejected: a separate atlas of slab edges (a bright row and a straight line) and half-transparent slabs over blades of grass (an odd mixture of both).
+- The fade is as wide as the triangles at the edge. Add a row of vertices about 0.6 m inside. The fade was then 0.24-0.66 m wide, and up to 4.7 m without the row [measured].
+- One triangle has room for only one second texture. Decide which transition wins where three surfaces meet.
+
+**Triangular teeth on a border** appear when the two sides of a shared edge have a different mixture. Give both sides the same look there, and alpha 1 at a border with clean asphalt. As a check, add up the length of the edges whose sides differ.
+
+**Dirt road.** Use a tile as wide as the road, V along the direction of travel, with two dark wheel strips and lighter gravel on the middle hump and the edges [renders].
+
+**Wavy streaks along a road** come from the UVs. Take U from the signed perpendicular distance to a line with a point every 5 cm and an interpolated direction. The 99th percentile of the stretch fell from 2.53 to 1.62 [measured]. Do not clip UVs to the edge of a patch: clipping stretched 344 m² of triangles around the patches, and 0.1 m² was left without it [measured].
+
 `scripts/rbr_surface.py` computes UVs, edge blend and colour.
 
 ### Broken road edge
@@ -70,6 +82,7 @@ Textures that shimmer, bleed, repeat or show streaks at a distance: [lod.md](lod
 - If a material reads these attributes, **every** mesh using it must have them, also still trees (amplitude 0). A missing one is an export error for each object, although Blender looks fine.
 - Amplitude is 0 at the base. In the two official examples the top had up to 0.2, frequency 0.16–0.24, with a random phase per clump (measured). Such small amplitudes were not noticeable in the game; the reference project then chose 0.4–0.5, not yet verified in the game.
 - Blades are narrow, almost upright and darker than the ground texture. Wide, tilted, bright blades look like fern from close up and like leaves from above. If the plane is wider in proportion than its picture, the lean grows by the same ratio [eyeballed, on renders].
+- Plants from an atlas: a cell stretched 2 times still looks good, 4.3 times is blurred [eyeballed].
 - Grass is clumps of 2–3 crossed planes with alpha. Turn crossed bushes so that they miss trunks and posts.
 - Grass clumps left out of the shadow bake can glow against darkened ground. Copy the ground tone under the clump to it after baking.
 - The same holds for every plant without a shadow map. One site used the ground's shadow times its light, plus darker copies of the plant material for half shade (×.76) and deep shade (×.55) [eyeballed].
