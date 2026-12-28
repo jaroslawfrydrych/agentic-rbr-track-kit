@@ -10,7 +10,7 @@ KINDS = 'crisp_clear', 'hazy_partcloud', 'norain_lightcloud', 'lightfog_lightclo
 LIGHT = dict(Car_Ambient_Lighting=1.5, Car_Diffuse_Lighting=1, Car_Shadow_Alpha=.11, Cloud_Scale=.749, Extinction=.45, FogRed=.608503, FogGreen=.625483, FogBlue=.647687, FogStart=0, SuperbowlFogStart=0,
              Inscattering=.177, Mie_Multiplier=.001, Rayleigh_Multiplier=.054, SkyboxSaturation=.5, Skybox_Scale=130.24, Specular_Alpha=.3, Specular_Glossiness=8, Sun_Intensity=95, Terrain_Reflectance=.092,
              Terrain_Reflectance_Red=.44, Terrain_Reflectance_Green=.45, Terrain_Reflectance_Blue=.48, Turbidity=.234)
-RANGE = dict(Sun_Intensity=(95, 125), Extinction=(.4, .45), Car_Ambient_Lighting=(1, 2))   # noon weathers of working stages, see exporter.md; the first two measured, the last one eyeballed
+RANGE = dict(Sun_Intensity=(85, 125), Extinction=(.15, .45), Car_Ambient_Lighting=(1, 2))   # noon weathers of working stages (95-125, .4-.45) and the overcast WEATHER of rbr_scene_lib.py (85, .15), all daylight in game; see exporter.md. The last range is eyeballed
 HEAD = re.compile(r'^\[([^\]\r\n]+)\][^\r\n]*(?:\r?\n|$)', re.M)
 
 
