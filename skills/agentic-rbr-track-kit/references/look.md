@@ -15,6 +15,8 @@ A real place is uneven. Hard cuts, repeated patterns and surfaces that are too c
 - On large areas add slow changes of tone. They hide texture tiling better than a bigger texture.
 - Shadows of objects on the ground are baked separately, at the end ([workflow.md](workflow.md), phase 11).
 - Colours sampled from an orthophoto carry its shadows, cars and tree crowns. Use clean parts only.
+- **The game multiplies by about 1.2.** Keep vertex colour at or below 1/1.2 (`MAX_WHITE` in `rbr_scene_lib.py`), or light surfaces glow.
+- Do not brighten or saturate textures to make a Blender render match a photo. On one stage the renders looked right and the user found the whole stage glaring in the game [game]. Judge saturation in the game, early.
 
 ## Verges and transitions
 The method was read from an official example scene and used in the reference project:
@@ -64,12 +66,16 @@ Textures that shimmer, bleed, repeat or show streaks at a distance: [lod.md](lod
 - Blades are narrow, almost upright and darker than the ground texture. Wide, tilted, bright blades look like fern from close up and like leaves from above. If the plane is wider in proportion than its picture, the lean grows by the same ratio [eyeballed, on renders].
 - Grass is clumps of 2–3 crossed planes with alpha. Turn crossed bushes so that they miss trunks and posts.
 - Grass clumps left out of the shadow bake can glow against darkened ground. Copy the ground tone under the clump to it after baking.
+- The same holds for every plant without a shadow map. One site used the ground's shadow times its light, plus darker copies of the plant material for half shade (×.76) and deep shade (×.55) [eyeballed].
+- **Hedges:** a box with a leaf texture looks like a flat fence and was rejected in the game. Use rows of separate bushes with different sizes and turns; keep the box only as hidden collision.
+- **Crossed planes seen edge-on** are thin bright streaks. Near the road turn them so that no plane points at the driver.
+- Planes near the road overlap the car's space with their transparent parts. `rbr_check_foliage` counts only visible pixels; `rbr_check_drive` counts the whole plane.
 
 ## Season and weather
 - Take the season from the target date: leaves, grass colour, fallen leaves, bare branches, wet patches. Do not mix photos of different seasons without noticing.
 - Orthophotos are often from spring or summer. Use them for position, not for winter colours.
 - Overcast light needs no strong directional shadows; sunny light must match date and hour.
-- Start with **one** tint set and one weather. Each further tint set needs its own shadows. Each ticked surface state (Dry, Damp, Wet) needs an image for every texture.
+- Start with **one** tint set and one weather while building; before you hand the stage over, fill all day weathers ([exporter.md](exporter.md), section 9). Each further tint set needs its own shadows. Each ticked surface state (Dry, Damp, Wet) needs an image for every texture.
 
 ## New ground texture invisible or too dark?
 Check in this order: grass clumps covering it; brightness of the vertex colour; blend alpha. Compare colours on a render and a photo of the same place, **after** baking shadows.

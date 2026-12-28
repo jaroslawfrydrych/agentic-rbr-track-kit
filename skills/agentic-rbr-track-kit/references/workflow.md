@@ -163,7 +163,8 @@ Start as soon as the first materials exist, not after phase 6. Repeat after ever
 
 1. `rbr_line` → `rbr_collision_objects` → `rbr_check_walls` → `rbr_scene` → `rbr_export --trial`. The line may still be the draft from phase 1.
 2. Read errors and warnings. Files may be written even when there are errors, so their presence proves nothing.
-3. If the user can, load this version in the game now. One early drive shows more than many renders.
+3. If the user can, load this version in the game now. One early drive shows more than many renders. Do it at least twice: after mesh and surface (light, road width, bumps, grip), and after the first plants, fences and signs (saturation, transparency, collision).
+   - On one stage the first drive came at the very end. It showed night light, glaring colours, hedges like flat fences, opaque nets and gravel without bumps. All had looked right in Blender, and each fix cost a new build, bake and export.
 
 **Exit check:** 0 errors; each warning understood.
 **Update:** `LOG.md` (result), `STAGE.md` (track id, country).

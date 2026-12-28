@@ -11,6 +11,7 @@ Method: make the **whole list of differences** first, in `docs/REVIEW.md`; then 
 | Mesh | `rbr_check_mesh`, `rbr_mesh_stats` | holes, edges with more than 2 faces, densities ([mesh.md](mesh.md)) |
 | Overlap | `rbr_check_overlap` | fence on the road, tree in a building, wall in a wall |
 | Drive-through | `rbr_check_drive` | the car body along the whole line against all collision |
+| Plants in the way | `rbr_check_foliage` | visible leaves in the space of the car; transparent parts are ignored |
 | Missing collision | `rbr_check_walls` | visible walls, trunks, posts and rocks the car can reach that have no collision |
 | Export | `rbr_export --trial` | 0 errors, warnings understood |
 | Game | the user | the list in [workflow.md](workflow.md), phase 11 |
@@ -27,6 +28,8 @@ Method: make the **whole list of differences** first, in `docs/REVIEW.md`; then 
 
 **Drive-through.** Move a car-sized box (about 4.2 × 1.8 m) along the line in small steps and test all collision: fixed, movable and soft. Then run a **wider** box that must hit the gates. If it hits nothing, the test is broken. A post close to the road may be real and is not automatically an error. Also check the reverse with `rbr_check_walls`: visible walls, trunks and posts within the car's reach that have no collision. Test it once too: remove one box and it must name that object. Read its list of objects skipped by name: a wall called `grass_edge` is skipped, `grass_bank_wall` is not.
 
+**False hits on plants.** `rbr_check_drive` tests whole planes, so transparent corners of tree pictures count: 291 hits on one site, none of them visible. Run it with `--ignore` for these names **and** run `rbr_check_foliage`, never only the first.
+
 **Test the test.** Any check that has never failed may be checking nothing. Give it one known error.
 
 ## Data
@@ -42,6 +45,7 @@ Method: make the **whole list of differences** first, in `docs/REVIEW.md`; then 
 - Leave sites with bot protection alone; ask the user for the material.
 - Do not put user data or the project name into requests to services.
 - Treat downloaded archives as untrusted: unpack each into its own folder, and do not run code from there.
+- Too many parallel requests lose answers without an error. On one LiDAR index 6 workers with 576 queries dropped some; 4 workers with 172 worked [measured]. Count the answers.
 
 ## Scripts and files
 - Never name a script like a Python module. Keep scripts apart from downloaded data.
@@ -56,6 +60,9 @@ Method: make the **whole list of differences** first, in `docs/REVIEW.md`; then 
 
 ## Blender and exporter
 - Never have two processes writing one `.blend`, also across sessions.
+- Two or more Blender processes with a large stage can fill memory and swap. Check both before starting another.
+- With tens of thousands of objects a script can be slow because add-on handlers run after each change. In a script that only builds or renders, clear `bpy.app.handlers.depsgraph_update_post` first [measured].
+- A picture from yesterday is not evidence. Compare the time of a render with the time of the `.blend`.
 - `BadZipFile` while reading an `.npz` usually means that another process is writing it. Look for a second session before you look for a bug.
 - Two faces in the same place, back to back, flicker. Use one face with backface culling off.
 - To try another texture in a preview render, change the image **inside** the `ShaderNodeRBRTexture` node (type `CUSTOM GROUP`, image in its `node_tree`). EEVEE reads it there. Do not save the `.blend`.
@@ -71,6 +78,7 @@ Method: make the **whole list of differences** first, in `docs/REVIEW.md`; then 
 - The add-on turned a negative fog start into 0 without a message in the reference project. Always read the exported INI, not only the panel.
 
 ## Ground, walls and fences
+- A warning plate, sign or tyre stack stands **before** the object it protects or announces, never on it or inside it. Assert this in the script that places them: distance along the line, sign < start of the object.
 - Lead the top of a wall or fence along **smoothed** ground; on a bridge, along the road.
 - Holes at bridges and banks: "Terrain from LiDAR" in [mesh.md](mesh.md).
 - Tyre stacks at a corner apex usually stand on the grass by the kerb, not on the asphalt. Check the video. A tape runs from the road edge to the last stack.
@@ -92,4 +100,5 @@ Use this when a view has to match a frame closely.
 ## Reporting
 - A clean export is not a tested stage. Without a drive, write "not tested in the game".
 - When a fix follows a game test, it is untested again until the next drive.
+- A good render is not a tested look either: light, saturation, transparent fences and smooth gravel all looked right in Blender on one site and were wrong in the game.
 - Say what was not checked. Do not turn a value from one site into a general rule.

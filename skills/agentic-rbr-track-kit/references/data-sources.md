@@ -127,10 +127,15 @@ Put all credits into the stage's readme.
 
 If the user shows a screenshot, use it only to understand what something looks like. Take dimensions from the sources above. Treat other commercial map services the same way unless their terms clearly allow it.
 
+Looking at street-level pictures the user has access to, to learn what stands beside the road, is the same case: look, write down **what** is there, take position and size from open data. Skip places without pictures; do not guess them. Pictures have dates: the rally's own boards, tape and posts are not in them.
+
 ## 7. Evidence for the route and the look
 
 **Onboard video** is the best evidence for the route, the tyres, the bumps and the look.
 - Several cars are better than one. Two laps of one car are weaker evidence than two cars.
+- Look for a car from the **end** of the field: it shows the soil on cut corners, the tyre marks and the moved posts. An early car shows the clean road.
+- A video may be from another stage of the same rally. Match at least three fixed objects before you use it. If only the day matches, use it for light and season only.
+- Speed or position printed in the picture gives distance along the route; shadows give the hour.
 - A camera fixed to the car can show bumps (`scripts/rbr_shake.py`). A helmet camera cannot.
 - Check the year and the layout. The same place is often used in different versions.
 - Match time to distance at clear points, such as a corner or a pole. A wrong match makes you "miss" objects that are in the model.
