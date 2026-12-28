@@ -86,6 +86,7 @@ Method: make the **whole list of differences** first, in `docs/REVIEW.md`; then 
 - An old painted metal fence: **pale faded paint with rust patches**, not rust all over (user decision, one site). End posts in a cleaner, white tone were rejected too: posts, bars and props share one worn paint.
 - Props behind such a fence start **at the upright posts**, not between them. Do not add a leaning post along the fence line at its end unless a photo shows one. Take length and height from LiDAR, the side and the order of parts from video and the orthophoto.
 - Props are visual detail: the collision boxes of the fence itself are enough, if the car cannot reach the props from behind.
+- Gaps at the joints of walls, fences and gates let light into the baked shadow: "Walls, fences and gates" in [shadows.md](shadows.md).
 - A fence on a low wall: let the mesh of the fence run about 0.4 m down into the wall, so no gap shows where the heights differ [one site].
 - Test movable objects against the **invisible** collision too, not only against each other. For a tree count only the trunk, about 1 m around its axis; the planes of the crown give false hits.
 - Objects placed by the index of a driveline point move when the line changes. Store a position on the map and project it onto the line.
