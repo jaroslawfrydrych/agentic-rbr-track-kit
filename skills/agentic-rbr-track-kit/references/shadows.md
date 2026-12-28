@@ -100,10 +100,12 @@ One rule for everything that stands on the ground and casts a shadow:
 4. **Bake again** after any change to them.
 
 ### Dark band at low walls
-A low wall has the same problem as a kerb. The reference project uses this band at low walls, fence bases, terraces and steps; not yet at gates and plain building walls. `rbr_shadows` does **not** draw this band; write it as a site script. Values from one site [eyeballed, not checked in the game]:
+A low wall has the same problem as a kerb. The reference project uses this band at low walls, fence bases, terraces, steps, gates and building walls. `rbr_shadows` does **not** draw this band; write it as a site script. Values from one site [eyeballed, not checked in the game]:
 - Width `0.4 + 0.5 * H`, kept between 0.6 and 1.2 m, where `H` is the height of the wall. Full strength from H = 0.4 m.
 - Strength 0.45 on the sunny side, 0.7 on the other. Draw it only on the outer sides, not under the wall.
-- Split the face of the wall into 3 strips by height and darken the lowest by vertex colour.
+- Treat a narrow post as a low wall. Darken both sides of a solid gate leaf. Give a plinth the strength of the full wall above it, not of the plinth alone.
+- Skip mesh and bars. Select them by the alpha of the material, not by its name: a name filter let one mesh gate through.
+- Split the face of a low wall into 3 strips by height and darken the lowest by vertex colour.
 - Texels under the wall are zero after the bake. Fill them from their neighbours before you apply `--bounce`, or black wedges show beside the wall.
 - Keep walls and kerbs in separate channels of the band map, so that you can change one alone.
 
