@@ -145,6 +145,11 @@ All collision shapes:
 - Do not put `CONE` or `BANNER_STAND` in object names, except for the matching preset.
 - Shapes disabled for render still export [measured].
 
+**Many movable objects.** On one stage 1,372 movable objects drove without problems [game]. Garden fences, signs and thin trees were movable `TRAFFIC_PIG` bodies [user decision, one site]:
+- Scale must be 1. Make one model per height, for example one per metre, instead of scaling instances.
+- Bodies must not overlap at the start, or they throw each other away. Test all pairs within about 6 m with rotated boxes, and drop or move one of each pair.
+- Trees: over 6 m a fixed trunk; under 6 m and within 8 m of the line a movable or soft one [user decision, one site].
+
 ## 7. Fences and tape
 
 Page: [objects-fences](https://richardburnsrally.github.io/blender-track-exporter/objects-fences.html)
@@ -155,6 +160,7 @@ Page: [objects-fences](https://richardburnsrally.github.io/blender-track-exporte
 - Check an exported `.fnc` file: its second 32-bit unsigned integer is the number of fences [measured on one file with 32 fences]. It must match the scene.
 - With your own tape texture the exporter writes `FencePath=CustomData` in `Tracks<ID>.ini` and the DDS files in `CustomData/Textures/` [measured]. Ship that folder too.
 - Two bands need two fences. Sink a fence into the ground to lower its band.
+- **Nets and fences you model yourself need alpha.** On a Geom Block the transparent parts were drawn solid in the game, although Blender showed them clear. As the visual mesh of an interactive object (`INTERACTIVE_OBJECT_VISUAL`) they were transparent [game, one stage].
 
 ## 8. Swaying plants
 
@@ -174,6 +180,11 @@ After each export, open the generated `TrackSettings.ini` and check the numbers.
 - Use the same range for the normal fog and the Super Bowl fog, or the backdrop changes brightness at the border.
 - The add-on silently raises a negative `fog_start` or `superbowl_fog_start` to 0. If you need a negative value, write it with `world.rbr_world_settings.bl_system_properties_get()['fog_start'] = value` and check the INI [measured].
 - Car headlights can come on in daylight. On the reference project they did with the sun about 15° high. They went out after two changes made together: sun raised to about 40° **and** a stronger sun with a clearer atmosphere (`sun_intensity`, `extinction`, `inscattering`, scattering, `turbidity`, `terrain_reflectance_*`) [game]. Either change alone was not enough. No effect: ambient, car and character light, specular, fog colour, sky saturation, `Cloud_Scale`, the weather name. The threshold and the keys that matter are unknown; the low sun as the cause is a [guess]. The values that worked are `WEATHER` in `rbr_scene_lib.py`.
+- **Night in the middle of the day.** `Sun_Intensity` 50 with `Extinction` .07 and car ambient .8 gave a dark stage with headlights on, although every Blender render looked sunny [game, one site]. Do not lower these to calm bright colours; darken the textures and vertex colours instead ([look.md](look.md)).
+- Compare your INI with noon weathers of working stages. In 465 of them the sun was 95-125, extinction .4-.45 and car ambient about 1.7; at night the median sun was 15 [measured]. Raw INI values and the panel use different names, so read the exported file. The overcast `WEATHER` of `rbr_scene_lib.py` (sun 85, extinction .15, ambient 1.2, sun about 40° high) also gave daylight [game, one site]: a value outside the noon range is not wrong by itself.
+- `scripts/rbr_weather.py` checks an exported `TrackSettings` file against the range of both, and can write a tested **sunny** daylight set (`--daylight`); do not use that one on an overcast stage. The set was confirmed in one weather on one stage [game]; the copies under other weather names were not driven [guess].
+- **Every tint set has its own weather list.** An empty list gives an empty `TrackSettings` and a glaring default light. A weather name that is missing falls back to a default too, so the player who picks another weather sees another stage. Fill all day names: `rbr_weather.py --fill`.
+- Section names: the exporter wrote `N_...` where the working stages we compared use `n_...` [measured]. `rbr_weather.py` renames them.
 - Raising the sun departs from the real time of day: this is the user's decision.
 
 ## 10. Scene settings and export
@@ -207,4 +218,8 @@ Page: [troubleshooting](https://richardburnsrally.github.io/blender-track-export
 | Distant buildings disappear | they are Near only |
 | Horizontal streaks above far trees | the texture wraps: use V Clamp, see [lod.md](lod.md) |
 | Grass tufts too bright | they get no shadow map |
+| Dark, headlights on at noon | sun intensity or extinction too low, see section 9 |
+| Glaring light in some weathers only | that weather or tint set is missing in `TrackSettings` |
+| Colours glow, look too saturated | vertex colour above 1/1.2, or plant textures brightened for the render |
+| Fence, net or tape is opaque | alpha on a Geom Block; use the visual mesh of an interactive object |
 | Everything overexposed | vertex colours too bright, or light colours too high |

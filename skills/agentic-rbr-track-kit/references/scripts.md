@@ -48,7 +48,7 @@ What each script does, which files connect them, and how to write a script for o
 |---|---|---|---|---|
 | `rbr_scene` | build the scene from zero | all files in `model/` | `model/stage.blend` | Blender |
 | `rbr_scene_lib` | helpers for materials, collision, fences, line, weather | - | - | Blender, import only |
-| `rbr_assets` | ready vehicles, rally boards, advertising stands and hanging banners, see [course-objects.md](course-objects.md) | `assets/objects/` | copies in `model/textures/` | Blender, import only |
+| `rbr_assets` | ready vehicles, rally boards, advertising stands, banners, tyre stacks, posts, arrow boards and other course objects, see [course-objects.md](course-objects.md) | `assets/objects/` | copies in `model/textures/` | Blender, import only |
 | `rbr_shadows` | bake shadows, last; dark band at kerbs (`--kerb`, `--kerb-width`) | `stage.blend` | `stage.blend` | Blender |
 | `rbr_export` | export and print errors; `--trial` for a quick test | `stage.blend` | `model/export/` | Blender |
 | `rbr_view` | driver views along the line, or given cameras | `stage.blend` | `model/views/` | Blender |
@@ -58,6 +58,8 @@ What each script does, which files connect them, and how to write a script for o
 | `rbr_check_drive` | move a car-sized box along the line, list what it touches | `stage.blend`, `line.npz` | text, exit code | Blender |
 | `rbr_check_walls` | list visible walls, trunks, posts and rocks the car can reach that have no collision; also prints the objects skipped by name | `objects_*.npz`, `mesh.npz`, `line.npz`, `collision_objects.npz`, `sources/route/walls.csv` if present | text, `check_walls.png`, exit code | Python |
 | `rbr_check_overlap` | objects that cut into the road, float or are sunk | `stage.blend` | text, exit code | Blender |
+| `rbr_check_foliage` | leaves, branches and other visible parts in the space of the car, along the line | `stage.blend` | text, exit code | Blender |
+| `rbr_weather` | checks that every weather has light values, a sky and daylight; `--fill` and `--daylight` repair a file | exported `TrackSettings*.ini` | the same file, only with an option | Python |
 
 ## Try it without data
 
@@ -73,7 +75,7 @@ python SKILL/scripts/rbr_check_mesh.py
 
 The last command must end with exit code 0 and show 0 for every defect. If not, solve that first.
 
-`SKILL` is the skill folder. Ground points are already in the demo. Then run, in this order: `rbr_textures`, `rbr_surface`, `rbr_scatter --tufts`, `rbr_backdrop`, `rbr_line`, `rbr_collision_objects`, `rbr_check_walls`, and in Blender `rbr_scene`, `rbr_check_drive`, `rbr_check_overlap`, `rbr_export --trial`, `rbr_shadows`, `rbr_export --trial`, `rbr_view`. This chain was run on a new demo folder on 2026-12-26 with 0 export errors and 0 warnings; the project folder grew to about 140 MB [measured]. To see the bundled vehicles, boards and banners there, write `import rbr_assets as A; A.demo(lib, ground)` into `tools/scene_extra.py` before `rbr_scene`, and run `rbr_check_overlap` with `--ignore banner_`.
+`SKILL` is the skill folder. Ground points are already in the demo. Then run, in this order: `rbr_textures`, `rbr_surface`, `rbr_scatter --tufts`, `rbr_backdrop`, `rbr_line`, `rbr_collision_objects`, `rbr_check_walls`, and in Blender `rbr_scene`, `rbr_check_drive`, `rbr_check_overlap`, `rbr_check_foliage`, `rbr_export --trial`, `rbr_shadows`, `rbr_export --trial`, `rbr_view`; last in Python `rbr_weather FILE --fill` on the exported `TrackSettings` file. This chain was run on a new demo folder on 2026-12-28, with all bundled objects, with 0 export errors and 0 warnings; the project folder grew to about 150 MB [measured]. To see all bundled objects there, write `import rbr_assets as A; A.demo(lib, ground)` into `tools/scene_extra.py` before `rbr_scene`, and run `rbr_check_overlap` with `--ignore banner_`.
 
 `--trial` exports with the temporary id 9999 to `model/export/trial`. Never publish that package.
 
@@ -176,7 +178,7 @@ Then run `rbr_scene` again. Collision for the posts is a separate step: `rbr_col
 
 ### Things that are not a mesh
 
-Fences drawn by the game, tape, movable tyres, spectators and weather cannot go through `objects_*.npz`. Put them in `tools/scene_extra.py`. `rbr_scene` runs this file before it saves and gives it these names: `lib` (`rbr_scene_lib`), `cfg`, `sc` (scene), `ob` and `ground` (the ground), `line`, `stage`, `np`, `bpy`. Read the function list in `rbr_scene_lib.py` before writing your own. Parked vehicles, rally boards and banners are ready in `rbr_assets`.
+Fences drawn by the game, tape, movable tyres, spectators and weather cannot go through `objects_*.npz`. Put them in `tools/scene_extra.py`. `rbr_scene` runs this file before it saves and gives it these names: `lib` (`rbr_scene_lib`), `cfg`, `sc` (scene), `ob` and `ground` (the ground), `line`, `stage`, `np`, `bpy`. Read the function list in `rbr_scene_lib.py` before writing your own. Parked vehicles, rally boards, banners, tyre stacks and posts are ready in `rbr_assets`.
 
 Heavy work with OpenCV or SciPy belongs in a normal Python script that writes a file. `scene_extra.py` then only reads that file.
 

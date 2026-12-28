@@ -107,6 +107,17 @@ Add a bump or hole only if at least one of these is true:
 
 With noise around 5 cm per point, a deviation under 3 cm proves nothing. Check first that the bump is not already in the LiDAR mesh, or you add it twice. Never add bumps to make a stage "more interesting". Record each in `sources/route/bumps.csv` with its source.
 
+### Rough gravel
+A gravel road built from LiDAR alone is too smooth to feel like gravel. If the user or a video says it is rough, a **pattern** is allowed: record "rough" as evidence and the single bumps as invented. This one was driven and accepted by the user on one site [game]; places and sizes are [eyeballed]:
+
+| Part | Height | Length | Width | Spacing |
+|---|---|---|---|---|
+| Potholes, each wheel track on its own (.75 m from the middle), 70% holes | −.03 to −.065 m | 1-2.2 m | .7-1.1 m | 1.8-4.2 m |
+| Small humps, the other 30% | +.02 to +.04 m | same | same | same |
+| Long waves over the whole road | ±.02 to ±.045 m | 3-5.5 m | 2.6 m | 4.5-8 m |
+
+Leave about 4 m without bumps at each joint to asphalt. Use a fixed random seed and one factor for all heights, so the user can ask for more or less. The mesh must be fine enough to hold a 1 m hole.
+
 ## Super Bowl
 - Put background the car can never reach in the Super Bowl. It is always drawn; the same objects in Near alone disappear with distance.
 - Keep it light: the two examples use about 1,000–1,400 triangles (measured). The reference project used about 12,000; performance not measured.
@@ -119,6 +130,8 @@ Hard limits per shape: **30 vertices, 84 edges, 56 triangles**; at most 8192 dif
 - Box face on the visible face, thickness going into the building. For a thin fence, put the thickness on the side **away from the road**; a centred box sticks out invisibly.
 - Bottom 0.5 m below ground, thickness at least 0.3 m (proposal: a fast car might skip a thinner one).
 - **Trunks, lamps, posts:** one shared shape per kind, with a few thickness classes for trunks.
+- **Trunks on a bank:** take the place from the tree's own origin. The cut of crossed pictures at bumper height is shifted on a slope, and the box ends up beside the trunk.
+- **Rocks and lumps:** a convex ring prism up to 5 m across is enough; the visible mesh is not needed.
 - **Low steps:** a ramp instead of boxes. Its lower edge must be under the ground across its **whole width**; extend it until it is, and keep boxes behind it lower than the ramp. A foot of constant length left a 9 cm lip where the ground falls away [measured]. With a movable object in front of the step, shorten the foot to a few cm, so that the lip equals the visible step.
 - **Movable objects:** visible mesh plus separate collision mesh, scale 1.
 - **Hedges** that slow the car: test the chosen preset in the game. A `BUSH` soft collision alone had no effect in the reference project.

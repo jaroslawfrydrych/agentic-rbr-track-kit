@@ -31,7 +31,7 @@ Take the real positions from onboard video and the rules of the event. A rally o
 ## Boards
 
 - Compute every pair from the driven line: take the point at the wanted distance, its direction, and the line at a right angle to it. Both boards lie on that line. Placing them by eye gives crooked pairs.
-- Start, finish-warning, finish, STOP and end boards stand on the asphalt at its edge, with the **whole** stand on the asphalt. Other signs stand on the verge or pavement.
+- Start, finish-warning, finish, STOP and end boards stand on the asphalt at its edge, with the **whole** stand on the asphalt. Other signs stand on the verge or pavement. This differs between events: on a second stage the user wanted the finish boards on both sides **off** the asphalt [user decision, one site]. Follow the onboard video of your event.
 - Test the complete foot, not its centre, against road, kerb, wall and other objects.
 - Build: tube frame with a crossbar about .15 m above the ground; the sheet is tied in the corners and leaves a small gap to the frame. A plain floating rectangle looks wrong.
 - Front and back are different. Do not mirror text on the back.
@@ -49,6 +49,8 @@ A.vehicle('e46_compact', x, y, z(x, y), rot)
 A.board('finish', [(x1, y1, z(x1, y1), rot), (x2, y2, z(x2, y2), rot)])   # one call per kind, all places
 A.ad_frame('motodesk', [(x, y, z(x, y), rot)])                            # standing
 A.banner('frydrych_racing', x, y, z(x, y), rot, above=.3)                 # hanging on a fence or wall
+A.course('delineator_right', [(x, y, z(x, y), rot)])                      # posts, arrows, railing, tent ...
+A.tyres('mixed', [(x, y, z(x, y), rot)], count=4)                     # stack of tyres
 ```
 
 | Function | Names | Behaviour |
@@ -57,15 +59,31 @@ A.banner('frydrych_racing', x, y, z(x, y), rot, above=.3)                 # hang
 | `board` | `radio_warning`, `radio_point`, `stop`, `finish_warning`, `finish`, `start`, `end` | movable, `TRAFFIC_CONE` |
 | `ad_frame` | `frydrych_racing`, `motodesk` | 3.2 × 1 m stand, printed on both sides, movable, `BANNER_FENCE` |
 | `banner` | same logos | 3.2 × 1 m, printed on the front, no collision of its own: the fence or wall behind has it |
+| `course` | `delineator_left`, `delineator_right`, `arrows_left`, `arrows_right`, `hazard_left`, `hazard_right`, `warning`, `bale` | movable, `TRAFFIC_PIG` |
+| `course` | `cone`, `photocell`, `extinguisher` | movable, `TRAFFIC_CONE` |
+| `course` | `barrier`, `table` | movable, `BANNER_FENCE` |
+| `course` | `tent`, `rail`, `logs`, `pallets` | fixed |
+| `tyres` | `black`, `white`, `red`, `mixed`, `dark`, or a tuple of colours from the bottom, such as `('red', 'white')` | movable, `LOG`; needs `rbr_textures` first |
 
 - Coordinates are local (minus the origin in `stage.json`), `rot` in radians. The front of a vehicle is +X and its origin lies under the rear axle. The front of boards, stands and banners is −Y: for a driver with heading `h` use `rot = h - pi/2`.
+- `delineator` is the flat red and white post on a black foot that a car can drive over. For `delineator` and `hazard`, left and right is the side of the road the object stands on. For `arrows` it is the direction the arrows point.
+- `warning` is a blank yellow plate: print your own text on it. `rail` is a yellow bridge railing on a concrete edge.
+- For a movable object give the **highest** ground under its foot as `z`, not the ground at its centre. On a slope the centre value sinks one side into the ground.
 - Vehicles do not tilt. Put them on flat ground.
 - Keep a hanging banner at least 2 cm in front of the fence. `rbr_check_overlap` reports it as floating, which is correct: run the check with `--ignore banner_`.
 - Your own logo: put a 1024 × 512 picture at `model/textures/banner_NAME.png` and use `NAME`.
 - To see everything once, put `import rbr_assets as A; A.demo(lib, ground)` into `tools/scene_extra.py` of a demo stage.
-- Exported with 0 errors and 0 warnings, both sides checked on renders [measured]. Not tested in the game. The size of the board frame is partly eyeballed.
+- Exported with 0 errors and 0 warnings, both sides checked on renders [measured]. These exact models are not tested in the game; the same kinds of objects stood in a stage that a user drove and accepted. The size of the board frame is partly eyeballed.
 - The logos belong to Frydrych Racing and MotoDesk. Use them as examples; on a public stage ask the owner, or use your own.
 - The e46 is the kit author's own model, shared under the licence of the kit. Its badges are plain silver discs without a maker's logo.
+
+## Posts against cutting, arrows and bridges
+
+- **Posts against cutting** stand at the inner edge of a corner, where cars would leave the road. Take the side and the place from onboard video; a post on the wrong side invites the cut it should stop. The stripes fall towards the road.
+- **Arrow boards** stand on the outer side of the corner, face the driver and point into the corner. Check the direction in a picture from the driver's seat.
+- **Bridge or culvert**, in driving order: warning plate, tyre stacks, railing. A warning always stands **before** the object, never on it or in it.
+- Keep the railing and the things that protect it apart. On one site the plate and the stacks stand at least 4.3 m before the middle of a short railing [eyeballed, one site]. Measure your railing and test the outlines.
+- Look for an onboard of a car that started late: it shows the dirt that others carried onto the road.
 
 ## Movable objects
 
@@ -77,10 +95,12 @@ Presets and the general set-up: [exporter.md](exporter.md), section 6.
 | `BANNER_FENCE` | advertising stands | collides, but no mass is felt [game] |
 | `STREET_SIGN` | road signs, start clock | collides, but no mass is felt [game] |
 | `TRAFFIC_PIG` | concrete fence foot | heavy and still movable; as a low tyre stack it overturned the car [game] |
-| `LOG` | logs | lighter; the kit uses it for tyre stacks; not tested in the game |
+| `LOG` | logs | lighter; the kit uses it for tyre stacks, see below |
 
 - For something the driver should respect but can push, such as a concrete block or a heavy fence, use `TRAFFIC_PIG`.
 - For something that must not move, use a static shape.
+- Road signs, small posts, light fences and thin trees near the road: a second user found them wrong as fixed objects and asked for heavy movable ones, `TRAFFIC_PIG` [user decision, one site]. The driver feels the hit and the object falls. Large trees, walls and buildings stay fixed.
+- Many movable objects may cost frame rate. One accepted stage has 1,372 of them [measured]; nobody measured the frame rate there.
 - Scenes made with the old add-on store the kind as a number: `obj["rbr_object_settings"].to_dict()["interactive_object_kind"]`; 1 cone, 2 pig, 3 sign, 6 banner, 7 log [code].
 
 ### Temporary fence
@@ -94,7 +114,7 @@ A movable object must not stand partly inside a kerb, a step or an invisible ram
 
 ### Tyres
 - **Collision of a stack:** a light touch with a rear wheel overturned the car [game]. That stack was a `TRAFFIC_PIG`, 2 tyres (0.4 m) high, with an 8-sided shape partly inside the visible tyre. Probably the wheel climbed it [guess].
-- `rbr_scene_lib.tyre_stack` therefore uses at least 3 tyres (0.6 m), a 12-sided shape 6 cm wider than the tyre (radius 0.37 m, 24 vertices, 44 triangles) and the lighter preset `LOG`. This is **not tested in the game**: ask the user to brush a stack with a rear wheel first.
+- `rbr_scene_lib.tyre_stack` therefore uses at least 3 tyres (0.6 m), a 12-sided shape 6 cm wider than the tyre (radius 0.37 m, 24 vertices, 44 triangles) and the lighter preset `LOG`. Stacks of 3 tyres with this shape and preset stood in a stage that the user drove and accepted [game]. Nobody reported a touch with a rear wheel, so still ask the user to brush a stack.
 - Take position, number and height of stacks from video, not from imagination.
 - Chicane stacks stand on the road, placed from the road axis. The road mesh runs straight on below them. Stacks at a corner apex usually stand on the grass by the kerb.
 - In a hairpin the driven line turns round **behind the last stack**. Measure the clearance of every gate from the car body, not only from the line.

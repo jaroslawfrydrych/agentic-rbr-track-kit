@@ -1,8 +1,10 @@
 # Adapting to other places and surfaces
 
-> **Only an urban asphalt stage has been built with this method.** Everything else on this page is guidance, not experience. Tell the user so. Before building a whole stage of another kind, make a **small sample** (one typical stretch with its surface, edge, one of each object type and collision), export it, and let the user drive it. Write what you learn to the Lessons section of `docs/LOG.md`.
+> **Two stages have been built with this method and driven by the user:** a short urban asphalt stage, and a countryside stage of about 9 km on narrow asphalt with a village, wooded gorges and about 0.7 km of gravel. Sections marked *unproven* are guidance, not experience. Tell the user so. The two sites needed different things: do not carry a rule from one to the other without evidence.
+>
+> Before building a whole stage of another kind, make a **small sample** (one typical stretch with its surface, edge, one of each object type and collision), export it, and let the user drive it. Write what you learn to the Lessons section of `docs/LOG.md`.
 
-No numbers are given here on purpose. Measure them in your sources or in the sample.
+Numbers here come from one site each and are labelled. Measure your own in your sources or in the sample.
 
 ## For every place
 1. Look for evidence first: what the wheels touch, what limits the road, what the car can hit, what closes the view.
@@ -49,7 +51,7 @@ From one urban site, unless marked.
 - **Objects:** lamps, signs, bollards, street trees, hedges.
 - **Not proven:** tram tracks and overhead wires, continuous old-town blocks, viaducts, tunnels.
 
-## Village and open countryside — *unproven*
+## Village and open countryside — *proven on one stage*
 - **Evidence:** orthophoto for field borders and driveways, LiDAR for ditches and banks, onboard for verges, gates and mud on the road.
 - **Surfaces:** narrow asphalt with broken edges, gravel entries, soil, grass.
 - **Mesh focus:** crown and camber, ditches, culverts, field entries, the edge drop from asphalt to verge. A ditch missed by smoothing changes how the stage drives.
@@ -57,13 +59,24 @@ From one urban site, unless marked.
 - **Objects:** power lines, barns, road signs, bales, tall grass, lone trees.
 - **Watch:** long views. Check the backdrop and where distant ground ends. Keep crops seasonal.
 
-## Forest — *unproven*
+Lessons from the countryside stage:
+- **Scale changes the work.** A long stage has tens of thousands of plants and objects: 37,000 in the export, 153 MB, 12 files [exported]. Write scripts that handle all of them at once, and budget the shadow bake in hours ([shadows.md](shadows.md)).
+- **Road width** decides how fast the stage feels. Compare the mesh with edges seen in LiDAR intensity and the orthophoto every few metres; report the median error per section, not one figure for the stage. One site was corrected to a median of about 5 cm [measured].
+- **Cut corners.** Cars drag soil and gravel onto the asphalt on the inside of bends. Where a video of a **late** starter shows it, add the picture and the `SPRINKLED` or `COVERED` physics. An early car shows a clean road.
+- **Anti-cut posts** stand on the inside of bends, on the verge. Take each from video ([course-objects.md](course-objects.md)).
+- **Small bridges:** warning plate, then tyre stacks, then railing, in the order the driver meets them ([course-objects.md](course-objects.md)).
+- **Hedges and undergrowth** are rows of separate bushes, not textured boxes ([look.md](look.md)).
+- **Roadside objects a car can hit** were made movable and heavy: garden fences, signs, thin trees [user decision, one site]. Trees over 6 m are fixed ([exporter.md](exporter.md), section 6).
+
+## Forest — *proven in part: wooded gorges along a road*
 - **Evidence:** a LiDAR ground class under trees (check density, gaps are likely), a leaf-off orthophoto, onboard for trunk distance and undergrowth. Canopy hides road edges on orthophotos, so confirm the width another way.
 - **Surfaces:** gravel, soil, needles and leaves, grass in the middle strip.
 - **Mesh focus:** road profile, ruts and banks, stumps close to the edge.
 - **Roadside collision:** trunks next to the road first; no detailed collision deep in the forest.
 - **Objects:** few tree models, many instances; simple tree rows behind (a row in one object gets one collision box per trunk only while the trunks are more than about 1 m apart, measured 0.4 m above the ground; where crowns touch the ground, make every tree its own object); undergrowth, log piles.
 - **Watch:** alpha planes cost performance and shadow-bake time. Test a dense sample for frame rate before planting everything.
+- **Gorges and sunken roads:** the banks need plants down to the edge, roots and bare soil on steep parts, and no grass tufts on slopes over about 24° [eyeballed]. A trunk on a bank gets its collision from its own foot, see [mesh.md](mesh.md).
+- **Not proven:** a forest road without asphalt, a closed forest over a whole stage.
 
 ## Mountain — *unproven*
 - **Evidence:** LiDAR or terrain model over a much larger area, plus coarse terrain for distant ridges; photos of rock, barriers and retaining walls.
@@ -75,21 +88,23 @@ From one urban site, unless marked.
 
 ---
 
-## Asphalt — *proven on one stage*
+## Asphalt — *proven on two stages*
 Look for changes of asphalt, patches, broken edges and dirt at corner cuts. Rules: [mesh.md](mesh.md), [look.md](look.md).
 
-## Gravel — *unproven as the main surface*
+## Gravel — *proven only as a part of an asphalt stage*
 - Set the scene **Surface** to Gravel.
 - **Evidence:** onboard for ruts, stones and depth; photos of the target date, because gravel roads change through a season and through an event.
 - Decide with the user which state is modelled: fresh, normal or worn. The exporter supports these ages for road-surface textures.
 - **Mesh focus:** ruts and crown only with evidence. Edges are soft: rely on blending more than on sharp borders.
 - The gravel example in [mesh.md](mesh.md) gives measured densities.
+- **A smooth gravel mesh feels like asphalt.** LiDAR is too coarse to show potholes. The user rejected the smooth version after driving it and accepted the one with bumps [game]; the pattern is in [mesh.md](mesh.md), "Rough gravel".
+- A two-track gravel road needs grass or bare soil in the middle strip, stones at the edges, and worn wheel tracks in a lighter tone, if the video shows them.
 - No tyre marks: rubber leaves none on gravel. On a mixed stage they stay on the asphalt parts ([course-objects.md](course-objects.md)).
 
 ## Mixed surfaces — *unproven beyond short changes*
 - Split the mesh **exactly at the border** between surfaces, so that sound and grip change where the eye expects.
 - Use `SPRINKLED` or `COVERED` asphalt where gravel is dragged out, with evidence.
-- The scene has one Surface category: choose the dominant one and test how the rest behaves.
+- The scene has one Surface category: choose the dominant one and test how the rest behaves. About 0.7 km of gravel in a stage set to Tarmac drove without problems [game, one site].
 
 ## Snow and ice — *unproven*
 - Set the scene **Surface** to Snow.
@@ -107,4 +122,4 @@ Look for changes of asphalt, patches, broken edges and dirt at corner cuts. Rule
 ## Night — *unproven, may not be possible as expected*
 - The tint sets are Morning, Noon, Evening and Overcast; the exporter documentation we read has **no night set**.
 - Do not promise a night stage. Ask what the user expects, then export a short dark sample and let them judge headlights, lamps and fog.
-- In the reference project the car lights came on in daylight and changed only with sun direction and atmosphere settings together; the threshold is unknown.
+- In the reference project the car lights came on in daylight and changed only with sun direction and atmosphere settings together; the threshold is unknown. The opposite also happened: a daytime stage looked like night because sun and extinction were set too low, see [exporter.md](exporter.md), section 9.

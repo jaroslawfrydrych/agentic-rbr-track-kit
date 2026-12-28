@@ -188,7 +188,7 @@ def solid(name, rings, mat, colors):
 
 def tyre_stack(name, places, mat, count=4, radius=.31, tyre=.2, color=(.12, .12, .125), physics='LOG'):
     """Stack of car tyres as one movable body. Sizes: about 62 x 20 cm a tyre, eyeballed. The shape is 6 cm wider than the tyre, 12-sided and at least 3 tyres high:
-    a wheel that touched a low 8-sided TRAFFIC_PIG stack overturned the car in game. This shape and LOG are not tested in game yet."""
+    a wheel that touched a low 8-sided TRAFFIC_PIG stack overturned the car in game. This shape with LOG stood in a stage that was driven and accepted; a rear wheel touch was not tested."""
     if count < 3: raise ValueError(f'{name}: a stack needs at least 3 tyres; a wheel may climb a lower one')
     rings, cols = [], []
     for i in range(count):

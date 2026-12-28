@@ -1,7 +1,7 @@
-"""Ready objects from assets/objects: parked vehicles, rally boards, advertising stands and hanging banners.
-Usage in tools/scene_extra.py:   import rbr_assets as A;   A.vehicle('pickup', x, y, z, rot);   A.board('finish', [(x, y, z, rot)]);   A.ad_frame('motodesk', [(x, y, z, rot)]);   A.banner('frydrych_racing', x, y, z, rot)
+"""Ready objects: parked vehicles, rally boards, advertising stands, hanging banners, course objects (posts, arrow boards, cones, railing, tent ...) and stacks of worn tyres.
+Usage in tools/scene_extra.py:   import rbr_assets as A;   A.vehicle('pickup', x, y, z, rot);   A.board('finish', [(x, y, z, rot)]);   A.ad_frame('motodesk', [(x, y, z, rot)]);   A.banner('frydrych_racing', x, y, z, rot);   A.course('delineator_left', [(x, y, z, rot)]);   A.tyres('mixed', [(x, y, z)])
 Usage to try them: put `import rbr_assets as A; A.demo(lib, ground)` in tools/scene_extra.py of a rbr_demo.py stage; it places every object once.
-Every object stands on z, rot in radians. Vehicles: front = +X, origin on the ground under the rear axle. Boards, stands and banners: front = -Y, so for a driver with heading h use rot = h - pi/2.
+Every object stands on z, rot in radians. Vehicles: front = +X, origin on the ground under the rear axle. Boards, stands, banners and course objects: front = -Y, so for a driver with heading h use rot = h - pi/2.
 Textures are copied to model/textures of the project (an existing file there is kept, so you can edit it). Vehicles do not tilt: put them on flat ground."""
 import os, shutil
 import bpy, numpy as np
@@ -14,6 +14,9 @@ BOARDS = dict(radio_warning=(0, 1), radio_point=(2, 1), stop=(3, 1), finish_warn
 LOGOS = 'frydrych_racing', 'motodesk'
 UNIT = (0, 0), (1, 0), (1, 1), (0, 1)
 STEEL, RUBBER = (.42, .43, .44), (.02, .02, .021)
+RED, WHITE, YELLOW, BLACK, WOOD = (.7, .08, .07), (.72, .72, .7), (.8, .6, .05), (.05, .05, .05), (.45, .33, .22)
+CELL = dict(delineator=(0, 0, 256, 1024), hazard=(256, 0, 640, 960), arrows=(640, 0, 2048, 352), warning=(640, 352, 1344, 704))   # pixels of course.png from the upper left; the first two fall to the right, the arrows point left
+PROFILE = (.25, 0, .02), (.292, .02, .13), (.31, .046, .24), (.31, .154, .76), (.292, .18, .87), (.25, .2, .98)   # tyre: radius, height, place across the texture strip
 
 
 def material(name, movable):
@@ -92,9 +95,139 @@ def _logo(logo, movable):
     return material('banner_'+logo, movable)
 
 
+def slab(x0, x1, y0, y1, z0, z1, color, bottom=False):
+    """Box as faces for quads(); without the bottom if it stands on the ground."""
+    a, b, d, e, f, g, h, i = [(x, y, z) for z in (z0, z1) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]
+    return [(q, color, None) for q in ((a, b, g, f), (b, d, h, g), (d, e, i, h), (e, a, f, i), (f, g, h, i))+(((e, d, b, a),) if bottom else ())]
+
+
+def _plate(cell, w, h, z, mirrored=False):   # picture in front, grey back
+    a, b, c, d = CELL[cell]; a, b, c, d = (a+3)/2048, 1-(d-3)/1024, (c-3)/2048, 1-(b+3)/1024; uv = ((c, b), (a, b), (a, d), (c, d)) if mirrored else ((a, b), (c, b), (c, d), (a, d))
+    q = [(-w/2, -.02, z), (w/2, -.02, z), (w/2, -.02, z+h), (-w/2, -.02, z+h)]; return [(q, WHITE, uv), ([(x, 0, z) for x, _, z in (q[1], q[0], q[3], q[2])], STEEL, None)]
+
+
+def _post(h, x=0., r=.03): return tube([(x, .05, 0), (x, .05, h)], r, STEEL)
+
+
+def _striped(x0, x1, z0, z1, n):   # red and white board, both sides
+    X = np.linspace(x0, x1, n+1); return [(q, (RED, WHITE)[k % 2], None) for k, (a, b) in enumerate(zip(X, X[1:])) for q in ([(a, -.015, z0), (b, -.015, z0), (b, -.015, z1), (a, -.015, z1)], [(b, .015, z0), (a, .015, z0), (a, .015, z1), (b, .015, z1)])]
+
+
+def _delineator(right):   # anti-cut post: white frame with striped plates on both sides, on a 50 cm rubber foot
+    P = ((.05, .04), (.18, .04), (.24, .15), (1.28, .15), (1.32, .11), (1.325, .02), (1.4, .02)); d, f, G = .03, [], (.09, .09, .095)   # height, half width
+    for (a, u), (b, v) in zip(P, P[1:]):
+        f += [([(-t*u, t*-d, a), (t*u, t*-d, a), (t*v, t*-d, b), (-t*v, t*-d, b)], WHITE, None) for t in (1, -1)]
+        f += [([(k*u, -k*d, a), (k*u, k*d, a), (k*v, k*d, b), (k*v, -k*d, b)], WHITE, None) for k in (1, -1)]
+    q, w, uv = _plate('delineator', .25, 1., .27, right)[0]; f += [([(k*x, -.032*k, z) for x, _, z in q], w, uv) for k in (1, -1)]
+    f.append(([(-.02, -d, 1.4), (.02, -d, 1.4), (.02, d, 1.4), (-.02, d, 1.4)], WHITE, None))
+    for k in (-1, 1):   # rubber blocks with a sloping outer side, a handle at each end
+        p, t = ([(k*x, y, z) for x, y in r][::k] for r, z in (([(.1, -.25), (.29, -.25), (.29, .25), (.1, .25)], 0), ([(.1, -.21), (.2, -.21), (.2, .21), (.1, .21)], .1)))
+        f += [([p[i], p[(i+1) % 4], t[(i+1) % 4], t[i]], G, None) for i in range(4)]+[(t, G, None)]+slab(-.1, .1, k*.21-.015, k*.21+.015, .03, .07, G, True)
+    return f+slab(-.1, .1, -.17, .17, 0, .05, G)
+
+
+def _arrows(right, w=2.4, h=.6, z=.4):   # aluminium frame, two posts
+    f = _plate('arrows', w, h, z, right); A, e = w/2, .02
+    for x0, x1, z0, z1 in ((-A-e, A+e, z-e, z), (-A-e, A+e, z+h, z+h+e), (-A-e, -A, z, z+h), (A, A+e, z, z+h)): f += slab(x0, x1, -.035, .01, z0, z1, (.62, .63, .64), True)
+    return f+_post(z+h+.08, -.36*w)+_post(z+h+.08, .36*w)
+
+
+def _cone():
+    f = slab(-.15, .15, -.15, .15, 0, .03, RED); c, s = np.cos(np.arange(9)*np.pi/4), np.sin(np.arange(9)*np.pi/4)
+    for r0, z0, r1, z1, k in ((.11, .03, .08, .18, RED), (.08, .18, .055, .32, WHITE), (.055, .32, .025, .48, RED)): f += [([(r0*c[i], r0*s[i], z0), (r0*c[i+1], r0*s[i+1], z0), (r1*c[i+1], r1*s[i+1], z1), (r1*c[i], r1*s[i], z1)], k, None) for i in range(8)]
+    return f
+
+
+def _bale():   # straw bale on end in silver foil, straw sticks out on top
+    R = [[(-w, -d, z), (w, -d, z), (w, d, z), (-w, d, z)] for w, d, z in ((.23, .2, 0), (.26, .225, .12), (.235, .21, .42), (.26, .225, .7), (.22, .19, .86))]; g = np.random.default_rng(4); straw = np.array((.72, .6, .3))
+    f = [([a[j], a[(j+1) % 4], b[(j+1) % 4], b[j]], np.array((.72, .74, .76))*k, None) for a, b, k in zip(R, R[1:], (1, .88, 1.04, .92)) for j in range(4)]+[(R[-1], straw, None)]
+    for _ in range(26):
+        x, y, t, l = g.uniform((-.19, -.16, 0, .08), (.19, .16, 6.28, .2)); u = np.array((.03*np.cos(t), .03*np.sin(t), 0)); p, e = np.array((x, y, .85)), np.array((x, y, .85+l))+(*g.uniform(-.09, .09, 2), 0)
+        q = [p-u, p+u, e+u/3, e-u/3]; f += [(q, straw*g.uniform(.75, 1.15), None), (q[::-1], straw, None)]
+    return f
+
+
+def _tent(a=1.5, z=2.1, top=2.9, c=(.68, .68, .66)):
+    p, t = ([(x*k, y*k, h) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for k, h in ((a, z), (.02, top))); f = []
+    for i in range(4): q = (p[i], p[(i+1) % 4], t[(i+1) % 4], t[i]); f += [(q, c, None), (q[::-1], np.array(c)*.6, None)]
+    return f+[q for x, y, _ in p for q in tube([(x, y, 0), (x, y, z)], .025, STEEL, 4)]
+
+
+def _rail(l=8.):   # yellow pipes on the concrete edge of a culvert, along Y
+    f = slab(-.22, .22, -l/2, l/2, -.5, .14, (.62, .6, .55))
+    return f+[q for a, b in [((0, -l/2, z), (0, l/2, z)) for z in (.55, 1.05)]+[((0, y, .1), (0, y, 1.05)) for y in np.linspace(-l/2, l/2, 5)] for q in tube([a, b], .035, YELLOW)]
+
+
+def _logs(l=4., r=.16):
+    g = np.random.default_rng(7); return [q for j in range(5) for i in range(8-j) for q in tube([(-l/2, (i+j/2-3.5)*2*r, r+j*1.75*r), (l/2, (i+j/2-3.5)*2*r, r+j*1.75*r)], r*g.uniform(.85, 1.05), np.array(WOOD)*g.uniform(.75, 1.2), 7)]
+
+
+SIGN, FIXED = 'TRAFFIC_PIG', None   # signs and posts are heavy and can be knocked over (user decision on one site); FIXED: static boxes
+COURSE = dict(   # faces, (length, width, height) of the collision, physics
+    delineator_left=(lambda: _delineator(False), (.3, .1, 1.35), SIGN), delineator_right=(lambda: _delineator(True), (.3, .1, 1.35), SIGN),
+    arrows_left=(lambda: _arrows(False), (2.4, .12, 1.05), SIGN), arrows_right=(lambda: _arrows(True), (2.4, .12, 1.05), SIGN),
+    hazard_left=(lambda: _plate('hazard', .44, 1.1, .4)+_post(1.5), (.5, .1, 1.5), SIGN), hazard_right=(lambda: _plate('hazard', .44, 1.1, .4, True)+_post(1.5), (.5, .1, 1.5), SIGN),
+    warning=(lambda: _plate('warning', .7, .35, 1.5)+_post(1.85), (.1, .1, 1.85), SIGN), bale=(_bale, (.5, .45, .9), SIGN), cone=(_cone, (.3, .3, .48), 'TRAFFIC_CONE'),
+    barrier=(lambda: _striped(-1, 1, .55, .9, 8)+[q for x in (-.8, .8) for q in slab(x-.04, x+.04, -.25, .25, 0, .05, STEEL)+slab(x-.03, x+.03, -.012, .012, .05, .56, STEEL)], (2, .3, .9), 'BANNER_FENCE'),
+    photocell=(lambda: [q for x, y in ((-.22, -.15), (.22, -.15), (0, .25)) for q in tube([(0, 0, .75), (x, y, 0)], .012, BLACK, 4)]+slab(-.06, .06, -.05, .05, .74, .9, STEEL), (.4, .4, .9), 'TRAFFIC_CONE'),
+    extinguisher=(lambda: tube([(0, 0, 0), (0, 0, .5)], .08, RED, 8)+slab(-.03, .03, -.03, .03, .5, .6, BLACK), (.2, .2, .6), 'TRAFFIC_CONE'),
+    table=(lambda: slab(-.8, .8, -.35, .35, .7, .74, WHITE, True)+[q for x in (-.72, .72) for y in (-.3, .3) for q in tube([(x, y, 0), (x, y, .7)], .015, STEEL, 4)], (1.6, .7, .74), 'BANNER_FENCE'),
+    tent=(_tent, (3., 3., 2.1), FIXED), rail=(_rail, (.12, 8., 1.05), FIXED), logs=(_logs, (4., 2.5, 1.4), FIXED),
+    pallets=(lambda: [q for k in range(8) for q in slab(-.6, .6, -.4, .4, k*.145+.09, k*.145+.13, WOOD, True)+slab(-.6, .6, -.38, -.28, k*.145, k*.145+.09, WOOD)+slab(-.6, .6, .28, .38, k*.145, k*.145+.09, WOOD)], (1.2, .8, 1.16), FIXED))
+
+
+def course(kind, places):
+    """Object of COURSE at every (x, y, z, rot). Call once per kind with all places. _left and _right of delineator and hazard: the side of the road it stands on; of arrows: where they point. Sizes eyeballed from photos.
+    A movable object must not start inside the ground: give the highest ground under its foot as z. `rail` runs along the road with the same rot as a board."""
+    if kind not in COURSE: raise SystemExit(f'course object {kind}: use one of {tuple(COURSE)}')
+    faces, (l, w, h), physics = COURSE[kind]; k = 'course_'+kind
+    if physics: return lib.interactive(k, quads(k, faces(), [material('course', True), material(None, True)]), lib.prism('col_'+k, lib.rect(l, w, 0), lib.rect(l, w, h)), places, physics)
+    me = quads(k, faces(), [material(None, False)]*2); out = []
+    for x, y, z, rot in places:
+        out.append(lib.add_object(k, me, (x, y, z), rot, coll='assets')); c, s = np.cos(rot), np.sin(rot)
+        n = int(np.ceil(w/5)); parts = [(0, (j+.5)*w/n-w/2) for j in range(n)]; size = (l, w/n)   # boxes at most 5 m long
+        if kind == 'tent': parts = [(i*l/2, j*w/2) for i in (-1, 1) for j in (-1, 1)]; size = (.08, .08)   # its four legs only
+        for a, b in parts:
+            lib.static_box(k, x+a*c-b*s, y+a*s+b*c, z, *size, h, rot, dict(tent='METAL_POLE', logs='TREE_STUMP').get(kind, 'METAL_BARRIER'))
+    return out
+
+
+PAINT = dict(black=(0, 1), white=(2,), red=(3,))   # strips of the texture `tyre` of rbr_textures.py, from the top
+PATTERN = dict(black=('black',), white=('white',), red=('red',), mixed=('red', 'white'), dark=('black', 'white'))   # colours from the bottom, repeated
+
+
+def tyres(pattern, places, count=3, seed=1, n=14):
+    """Stacks of worn, unevenly piled tyres, one movable body each. pattern: a key of PATTERN or a tuple of colours from the bottom. places: (x, y, z) or (x, y, z, rot). Up to four different stacks take turns.
+    Collision: 12 sides, 6 cm wider than the tyre, LOG, at least 3 tyres; see tyre_stack() in rbr_scene_lib.py for the reason."""
+    if count < 3: raise SystemExit('tyres: a stack needs at least 3 tyres; a wheel may climb a lower one')
+    colors = PATTERN.get(pattern, pattern)
+    if isinstance(colors, str) or not set(colors) <= set(PAINT): raise SystemExit(f'tyres {pattern}: use one of {tuple(PATTERN)} or a tuple of {tuple(PAINT)}')
+    f = load().path('model/textures/tyre.png')
+    if not os.path.isfile(f): raise SystemExit(f'tyres: {f} is missing; run rbr_textures.py first')
+    mat = lib.material('asset_tyre_movable', lib.image(f), type='INTERACTIVE_OBJECT_VISUAL'); g = np.random.default_rng(seed); name = 'tyres_'+'_'.join(colors)+f'_{count}'; out = []
+    for w in range(min(4, len(places))): out += lib.interactive(f'{name}_{w}', _stack(f'{name}_{w}', colors, count, g, mat, n), lib.prism(f'col_{name}_{w}', lib.ring(.37, 0, 12), lib.ring(.37, .2*count, 12)), places[w::4], 'LOG')
+    return out
+
+
+def _stack(name, colors, count, g, mat, n):
+    V, C, U, z0 = [], [], [], 0.; H = 1+g.uniform(-.09, .09, count); H *= count/H.sum(); a = 2*np.pi*np.arange(n+1)/n
+    for i in range(count):
+        q = g.choice(PAINT[colors[i % len(colors)]]); tint = g.uniform(.72, .95)*(1+g.uniform(-.03, .03, 3)); k = g.uniform(.945, 1); d = g.uniform(-.028, .028, 2) if i else (0, 0); t0, u0 = g.uniform(0, .45), g.uniform(0, 1); top = i == count-1
+        P = [(*p, s) for p, s in zip(PROFILE, (.5, .85, 1, .95, .95 if top else .7, 0))]; B = list(zip(P, P[1:]))
+        if top: B += [((.25, .2, .98, .88), (.185, .188, .86, 0)), ((.185, .188, .86, .4), (.2, .03, .98, 0))]   # upper side wall and the dark hole
+        for (r0, h0, v0, shade), (r1, h1, v1, _) in B:
+            A, D = (np.c_[d[0]+r*k*np.cos(t0+a), d[1]+r*k*np.sin(t0+a), np.full(n+1, z0+h*H[i])] for r, h in ((r0, h0*1.), (r1, h1*1.))); y0, y1 = (1-(q+1-v)/4 for v in (v0, v1)); u = u0+np.arange(n+1)/n
+            V += [(A[j], A[j+1], D[j+1], D[j]) for j in range(n)]; U += [((u[j], y0), (u[j+1], y0), (u[j+1], y1), (u[j], y1)) for j in range(n)]; C += [tint*shade]*n
+        z0 += .2*H[i]
+    V = np.array(V).reshape(-1, 3); F = np.arange(len(V)).reshape(-1, 4)[:, [0, 1, 2, 0, 2, 3]].reshape(-1, 3); c = np.repeat(C, 2, 0)*lib.RAMP(lib.normals(V, F))[:, None]
+    return lib.mesh(name, V, F, [mat], uv=np.array(U)[:, [0, 1, 2, 0, 2, 3]].reshape(-1, 3, 2), color=np.repeat(np.minimum(c, lib.MAX_WHITE)[:, None], 3, 1))
+
+
 def demo(lib_, ground):
     """Every object once, on the grass beside the first 100 m of the demo stage."""
     at = lambda x, y: (x, y, ground.z(x, y))
     for i, n in enumerate(VEHICLES): vehicle(n, *at(5+i*9, -14), np.pi/2)
     for i, n in enumerate(BOARDS): board(n, [(*at(5+i*2, -9), 0.)])
     for i, n in enumerate(LOGOS): ad_frame(n, [(*at(24+i*5, -9), 0.)]); banner(n, *at(34+i*5, -9), 0.)
+    for i, n in enumerate(COURSE): course(n, [(*at(5+i*5, -20), 0.)])
+    for i, n in enumerate(PATTERN): tyres(n, [at(5+i*8+j*1.5, -23.5) for j in range(4)], 3+i % 2)

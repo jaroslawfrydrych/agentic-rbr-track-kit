@@ -4,7 +4,7 @@
 
 A kit that lets your AI agent help you build your own **Richard Burns Rally** stage, from maps, LiDAR and onboard video to a stage you can drive. It works with any agent that reads files and runs commands.
 
-**[Sample project](#sample-project-służewiec-warsaw) · [Install](#install) · [How it works](#how-it-works) · [Polska wersja](README.pl.md)**
+**Sample projects: [Służewiec](#sample-project-służewiec-warsaw), [Boby](#sample-project-boby) · [Install](#install) · [How it works](#how-it-works) · [Polska wersja](README.pl.md)**
 
 **Based on the official [RBR Track Exporter documentation](https://richardburnsrally.github.io/blender-track-exporter/introduction.html).** The add-on and its documentation are the work of their authors. This kit is an independent project. It does not copy the documentation or the sample stages; it tells the agent where to get them.
 
@@ -24,6 +24,25 @@ The kit grew out of this stage: a 5.4 km tarmac loop around the Służewiec hors
 | The curve behind the first gate | The new grandstand as a spectator sees it |
 
 The stage itself is not part of this repository. Map data: GUGiK (geoportal.gov.pl), © OpenStreetMap contributors. The tree textures in these renders come from the original game and are not included in the kit.
+
+## Sample project: Boby
+
+The second stage has a very different character: 9.2 km of narrow country road through fields, villages and a wooded gorge, modelled on the Boby stage of the 2026 Nadwiślański Rally. Most of it is worn asphalt, with a gravel section and a road of concrete slabs. It has been driven in the game and corrected after the drive.
+
+| | |
+|---|---|
+| ![Warning plate, tyre stacks, then the bridge railing](docs/images/boby-bridge.jpg) | ![Yellow railing on a small bridge](docs/images/boby-railing.jpg) |
+| Warning plate, tyre stacks, then the bridge railing | Yellow railing on a small bridge |
+| ![Post against cutting, arrow board, tyre marks](docs/images/boby-corner.jpg) | ![Dirt carried onto the asphalt at a corner](docs/images/boby-stones.jpg) |
+| Post against cutting, arrow board, tyre marks | Dirt carried onto the asphalt at a corner |
+| ![The gravel section](docs/images/boby-gravel.jpg) | ![Between a bank and trees](docs/images/boby-trees.jpg) |
+| The gravel section | Between a bank and trees |
+| ![The start](docs/images/boby-start.jpg) | ![Finish boards on both sides, off the asphalt](docs/images/boby-finish.jpg) |
+| The start | Finish boards on both sides, off the asphalt |
+
+What it added to the kit: light and weather that work in the game, plants close to a narrow road, dirt on the asphalt, gravel bumps, posts against cutting, the order of objects at a bridge, and heavy movable signs and fences.
+
+This stage is not part of the repository either. Same map data credits as above. Some plant and ground textures and the road sign pictures in these renders belong to others and are not included in the kit.
 
 ## Install
 
@@ -58,10 +77,12 @@ No Node? Copy `skills/agentic-rbr-track-kit` into your project. [INSTALL.md](INS
 | Environments | City, countryside, tarmac, gravel, snow |
 | Data sources | National map services, orthophoto, LiDAR, buildings, licences |
 | Scripts | Data download, terrain, mesh, textures, scene, shadows, checks, export |
-| Example objects | E46 Compact rally car, six other low-poly vehicles, rally boards, Frydrych Racing and MotoDesk banners: standing and hanging |
+| Example objects | E46 Compact rally car, six other low-poly vehicles, rally boards, Frydrych Racing and MotoDesk banners: standing and hanging, tyre stacks in several colours, posts against cutting, arrow boards, cones, bridge railing, tent and more |
 | Project documents | Markdown templates for the brief, route, sources, gaps, decisions, review and log |
 
 ![Example objects: rally car, fire engine and ambulance, boards, banners](docs/images/example-objects.jpg)
+
+![Course objects: tyre stacks, post against cutting, arrow board, warning plates, cone, bale, railing, logs, pallets](docs/images/example-course.jpg)
 
 ## How it works
 
@@ -79,8 +100,8 @@ Everything is recorded in `docs/`, so a new session or another agent can continu
 
 ## Limits
 
-- The rules were proven on one urban tarmac stage. Advice for gravel and snow follows the exporter documentation and is marked where it has not been tried.
-- The scripts give a solid base. A few vehicles, rally boards and banners are included. Buildings, road signs and special objects of your place still need their own scripts or modelling.
+- The rules come from two stages: an urban tarmac loop and a country road with a short gravel section. Advice for snow and for full gravel stages follows the exporter documentation and is marked where it has not been tried.
+- The scripts give a solid base. A few vehicles, rally boards, banners and course objects are included. Buildings, road signs and special objects of your place still need their own scripts or modelling.
 - An export without errors is not proof. Only a drive in the game is.
 
 ## Licence and credits

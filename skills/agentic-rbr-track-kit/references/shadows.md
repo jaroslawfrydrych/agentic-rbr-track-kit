@@ -113,6 +113,9 @@ Hide from render during the bake, then restore:
 | The operators take every Near Geom Block, buildings too | set `geom_block_type` of the other materials to `ANY` during the bake, then back to `NEAR` |
 | Grass tufts glow on shaded ground [game] | after the bake, colour each tuft with the ground colour under it, including the shadow [exported on the reference project]. Keep a lower limit of about 0.3 on that brightness, or tufts turn black [eyeballed]. `rbr_shadows` does **not** do this: write it as a site script if tufts stand in shade |
 | Atlas empty, exit code 0 | check pixel values, see below |
+| Bake never starts with many objects | hiding objects one by one took over 10 minutes at 74,000 objects; set `hide_render` with `foreach_set` or hide whole collections: 18 s [measured] |
+| Bake stops overnight | the computer went to sleep. On macOS start it with `caffeinate -i` |
+| Shadows gone after a small fix | `rbr_scene` builds from zero, so the bake is lost. Collect fixes, then bake once: about 92 min at 74,000 objects [measured, one computer] |
 | Atlas lost after saving | pack the image before saving |
 | Hard edge where the strength ends | make the falloff longer; in Blend also bake with `COLOR` |
 | Atlas too large | shorten the falloff before you lower the pixels per metre |
