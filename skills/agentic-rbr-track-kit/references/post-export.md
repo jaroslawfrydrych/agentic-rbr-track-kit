@@ -87,6 +87,7 @@ These are made in Blender **before** the export.
 - The first camera must cover the driveline from 0 m, not from the start line. Replays failed with the first camera at 150 m and the start at 44 m, and worked after the change [game]. `clip_start` changed in the same version, so the cause is not certain.
 - Field of view: the exporter takes `camera.angle` as vertical and writes 4/3 of it into the `.dls` [measured]. A normal sensor gave 112°, which the user found too wide. Set `sensor_fit='VERTICAL'` and `sensor_height=20.25`; then a 24 mm lens gives 61°. The official samples mostly use 60°, range 10-90° [measured].
 - Set `clip_start` to 0.1 [not confirmed in the game].
+- A camera 0.45 m above the ground looked under the ground with a `clip_start` of 1.0, and not with 0.1 [renders]. Make preview renders with the same `clip_start` as the export, or you will not see this.
 - Cameras stand on the verge, at least about 1 m off the carriageway [user wish, one site]. Test it by the ground class under the camera.
 - Bound markers also override the camera of your preview renders: remove them in render scripts.
 - Test each camera every 2 m of its shot: rays to the centre and sides of the car at .9 m and to the wheels at .35 m. Count alpha textures correctly, or every bush blocks the view.

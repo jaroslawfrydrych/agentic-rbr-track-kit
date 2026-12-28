@@ -51,6 +51,9 @@ Rules:
 
 Background vehicles drawn by a script came to 702-796 triangles, each with its own 1024×512 atlas [measured]. Six of them are bundled, see `course-objects.md`. Do not use photos of real cars as skins for them; blur number plates.
 
+- **Lamps of parked cars:** a lamp that is off is grey glass, without large bright spots of colour. Judge its size against the number plate (520 mm wide in most of Europe).
+- **Low poly from a detailed model:** simplify without the symmetry option, then cut the result in half and mirror it [one site].
+
 ## Texture sizes and files
 
 - Sides are powers of two. 2048 is enough for every texture in the reference project: 57 textures, 39 DXT1 and 18 DXT5, 47 MB [measured].

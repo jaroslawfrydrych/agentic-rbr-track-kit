@@ -7,7 +7,7 @@ RBR does not cast live shadows from your buildings and trees onto the ground. Th
 ## When
 
 - Baking is the **last** modelling step. Any change to the ground mesh, or a new unwrap, makes the bake invalid.
-- Moving a building or a tree does not break the UVs, but the shadow is then in the wrong place. Bake again.
+- Moving or changing a building, wall, fence, gate or tree does not break the UVs, but the shadow is then in the wrong place. Bake again.
 - A script that builds the scene from zero deletes the bake. Run the bake at the end of that build.
 - A changed PNG texture needs only a new export.
 - Bake a small trial first, look at it, then bake in full.
@@ -21,6 +21,7 @@ RBR does not cast live shadows from your buildings and trees onto the ground. Th
 
 - Ground vertices are merged. Islands form only where faces share vertices.
 - Collision, driveline, objects and plants are final.
+- Walls, fences and gates have no gaps at bends, corners and the foot: see "Walls, fences and gates" below.
 - The right tint set is active. Only the active one is baked. Repeat for each further tint set.
 - The `.blend` has a backup copy, or can be rebuilt by a script.
 
@@ -90,12 +91,23 @@ A kerb looks flat without a dark line at its foot, and the plain bake does not g
 - Raising the pixels per metre instead costs atlas space and still shows little.
 - Compare close views with and without the band. It should read as dirt and shade, not as a painted line.
 
-### The same band at low walls
-A low wall has the same problem. `rbr_shadows` does **not** draw this band; write it as a site script. Values from one site [eyeballed, not checked in the game]:
+## Walls, fences and gates
+
+One rule for everything that stands on the ground and casts a shadow:
+1. **Close the joints before the bake.** A gap at a bend or corner lets light through and leaves a bright streak in the shadow. How to build them: "Joints of walls, fences and gates" in [mesh.md](mesh.md).
+2. **Hide the bottom edge** in the ground or in the wall below. Keep a real opening, such as the space under a gate.
+3. **Darken the foot of solid parts**: low wall, base of a fence, building wall, post, solid gate leaf. Do not do this for mesh and open bars; their shadow comes from the alpha of the texture [proposal].
+4. **Bake again** after any change to them.
+
+### Dark band at low walls
+A low wall has the same problem as a kerb. The reference project uses this band at low walls, fence bases, terraces, steps, gates and building walls. `rbr_shadows` does **not** draw this band; write it as a site script. Values from one site [eyeballed, not checked in the game]:
 - Width `0.4 + 0.5 * H`, kept between 0.6 and 1.2 m, where `H` is the height of the wall. Full strength from H = 0.4 m.
 - Strength 0.45 on the sunny side, 0.7 on the other. Draw it only on the outer sides, not under the wall.
-- Split the face of the wall into 3 strips by height and darken the lowest by vertex colour.
+- Treat a narrow post as a low wall. Darken both sides of a solid gate leaf. Give a plinth the strength of the full wall above it, not of the plinth alone.
+- Skip mesh and bars. If you skip them by material name, compare your list with every material that uses alpha: one mesh gate got through a name list.
+- Split the face of a low wall into 3 strips by height and darken the lowest by vertex colour.
 - Texels under the wall are zero after the bake. Fill them from their neighbours before you apply `--bounce`, or black wedges show beside the wall.
+- Keep walls and kerbs in separate channels of the band map, so that you can change one alone.
 
 ## Cycles set-up
 
@@ -119,6 +131,7 @@ Hide from render during the bake, then restore:
 |---|---|
 | The operators take every Near Geom Block, buildings too | set `geom_block_type` of the other materials to `ANY` during the bake, then back to `NEAR` |
 | Grass tufts glow on shaded ground [game] | after the bake, colour each tuft with the ground colour under it, including the shadow [exported on the reference project]. Keep a lower limit of about 0.3 on that brightness, or tufts turn black [eyeballed]. `rbr_shadows` does **not** do this: write it as a site script if tufts stand in shade |
+| Bright streak in the shadow of a wall, fence or gate | a gap at a joint or under the foot: close it in the mesh, then bake again |
 | Atlas empty, exit code 0 | check pixel values, see below |
 | Bake never starts with many objects | hiding objects one by one took over 10 minutes at 74,000 objects; set `hide_render` with `foreach_set` or hide whole collections: 18 s [measured] |
 | Bake stops overnight | the computer went to sleep. On macOS start it with `caffeinate -i` |
@@ -133,7 +146,7 @@ Hide from render during the bake, then restore:
 
 1. Every operator returned FINISHED.
 2. The atlas is not empty and its maximum is at most 1. Print the 1st, 50th and 99th percentile. Reference: 0.42 / 0.81 / 0.97, overcast, Blend with the kerb band on a dense urban site [measured]. In Multiply open ground is 1.
-3. The same camera view before and after: soft shade under trees and beside walls, no seam where strength reaches 0, dirt still visible, buildings unchanged.
+3. The same camera view before and after: soft shade under trees and beside walls, no bright streaks at the joints of walls, fences and gates, no seam where strength reaches 0, dirt still visible, buildings unchanged.
 4. Trial export with 0 errors. Reference: 113,096 triangles in one shadow map, 66,985 with vertex colour only [measured].
 5. In game: ground shadows were visible on the reference project [game]. Ask the user to look for glowing plants and seams.
 

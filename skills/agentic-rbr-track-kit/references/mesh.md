@@ -82,6 +82,8 @@ Steps left by tracing a raster can be smoothed: use a line smoothed over 3 m whe
 
 **A height you set by hand.** Raising only the top edge makes a hump: on one site the top was at 15 cm and the pavement 0.6 m behind it at 7 cm [measured]. Raise the ground behind the kerb too: fully for 1.5 m, fading out at 4 m (one site). A limit on the distance from the driven road, such as the 25 m above, silently cuts such a kerb. Check the step along its whole length.
 
+Before you set a height by hand, measure the pavement every 5 m along the kerb. Where it slopes or has steps, one height for the whole kerb is wrong: let the top follow the pavement. Then check the ground 0.4, 0.8 and 1.5 m behind the kerb, not only at its edge.
+
 Side textures: "Stretched sides" in [look.md](look.md).
 
 ## Small bridges and culverts
@@ -98,6 +100,10 @@ All from one site; the look was checked in renders.
 - Check from the driver's view and from the side: no gap under the wall, no slope in front of it. Then check that the collision ground runs on without a hole.
 
 **Retaining wall with the road on the higher side.** Put one row 0.14 m from the axis on each side, a point at least every 0.6 m, both rows as constrained edges. On a wall 0.35 m thick, rows at 0.24 m lie outside it: the ground at the wall was up to 0.98 m off, and 0.08 m after the change [measured, one site]. Check both faces of the wall.
+
+After any change to a kerb near the wall, check the ground at the wall again. A minimum distance of 5 cm between mesh points removed some points of these rows and left a 12 cm pit; 2 cm was fine [measured, one site].
+
+**Joints of walls, fences and gates.** Leave no gap at a joint: light comes through it and spoils the baked shadow. This holds for low walls, building walls, fences and gates. Real openings stay open, such as the space under a gate. Low walls made of separate straight boxes open at every bend: gaps up to 4.2 cm, and 5.4 cm in the cap [measured, one site]. Build one strip instead. Neighbouring pieces share their corner points on the bisector of the angle, and so do the pieces of the cap. Put end faces only at the real ends, and let the texture run on along the whole wall. The gaps became 0 [measured, low walls only]. Hide the bottom edge in the ground or in the wall below. Shadows at the foot: "Walls, fences and gates" in [shadows.md](shadows.md).
 
 ## Manholes that stick out in the driving lane
 Make them part of the ground mesh, not a separate object: a flat top and a gentle cone down to road level, sharing vertices with the road. A vertical side or a second collision body in the road may stop the car or let it fall through.
