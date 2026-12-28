@@ -110,7 +110,7 @@ Page: [objects-fences](https://richardburnsrally.github.io/blender-track-exporte
 - One closed poly curve per stage, 3 to 8191 points.
 - All of it must lie above ground that has collision. Otherwise the car can fall off the world.
 - Keep it a few metres inside the edge of the collision mesh.
-- There is only one, and it surrounds the whole driven area. Block short cuts inside it with objects.
+- There is only one, and it surrounds the whole driven area. Block short cuts inside it with objects; find them with the "Leak check" in [pitfalls.md](pitfalls.md).
 - To close an area to the car, or to follow a line the user drew, change the outline only there. Then compare the old and new outline: the rest of it and the driveline must be the same.
 - The wall cannot go beyond the collision mesh. If the wanted line runs further out, extend collision first: give the ground triangles under a small polygon around that line the Near material with collision. The mesh itself does not change; in the reference project this took 166 triangles [measured].
 - After any change to the wall or to the surface blocks, test the whole wall, also **between** its points: take a point every 0.25 m and find the ground triangle under it. `rbr_scene` tests only the points of the curve.
