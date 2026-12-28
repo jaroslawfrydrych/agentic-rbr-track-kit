@@ -1,4 +1,4 @@
-"""Ready objects: parked vehicles, rally boards, advertising stands, hanging banners, course objects (posts, arrow boards, cones, railing, tent ...) and stacks of worn tyres.
+"""Ready objects: parked vehicles, rally boards, advertising stands, hanging banners, course objects (posts, arrow boards, cones, benches, railing, tent ...) and stacks of worn tyres.
 Usage in tools/scene_extra.py:   import rbr_assets as A;   A.vehicle('pickup', x, y, z, rot);   A.board('finish', [(x, y, z, rot)]);   A.ad_frame('motodesk', [(x, y, z, rot)]);   A.banner('frydrych_racing', x, y, z, rot);   A.course('delineator_left', [(x, y, z, rot)]);   A.tyres('mixed', [(x, y, z)])
 Usage to try them: put `import rbr_assets as A; A.demo(lib, ground)` in tools/scene_extra.py of a rbr_demo.py stage; it places every object once.
 Every object stands on z, rot in radians. Vehicles: front = +X, origin on the ground under the rear axle. Boards, stands, banners and course objects: front = -Y, so for a driver with heading h use rot = h - pi/2.
@@ -162,12 +162,40 @@ def _logs(l=4., r=.16):
     g = np.random.default_rng(7); return [q for j in range(5) for i in range(8-j) for q in tube([(-l/2, (i+j/2-3.5)*2*r, r+j*1.75*r), (l/2, (i+j/2-3.5)*2*r, r+j*1.75*r)], r*g.uniform(.85, 1.05), np.array(WOOD)*g.uniform(.75, 1.2), 7)]
 
 
+def _bar(prof, x0, x1, color, top=None, ends=(1, 1)):
+    """Strip of (left, right) points in the YZ plane, left and right as seen along the strip, extruded from x0 to x1. top: colour of the left side."""
+    f, P = [], lambda x, q: (x, *q)
+    for (l0, r0), (l1, r1) in zip(prof, prof[1:]):
+        f += [((P(x1, r0), P(x1, r1), P(x1, l1), P(x1, l0)), color, None), ((P(x0, l0), P(x0, l1), P(x0, r1), P(x0, r0)), color, None),
+              ((P(x0, l0), P(x1, l0), P(x1, l1), P(x0, l1)), top or color, None), ((P(x1, r0), P(x0, r0), P(x0, r1), P(x1, r1)), color, None)]
+    (l0, r0), (l1, r1) = prof[0], prof[-1]
+    return f+[((P(x0, r0), P(x1, r0), P(x1, l0), P(x0, l0)), color, None)]*ends[0]+[((P(x0, l1), P(x1, l1), P(x1, r1), P(x0, r1)), color, None)]*ends[1]
+
+
+def _bend(points, widths):   # centre line (y, z) and widths -> (left, right) points on the bisectors; an end on the ground is cut level
+    P = np.array(points, float); d = np.diff(P, axis=0); d /= np.linalg.norm(d, axis=1)[:, None]; out = []
+    for i, (c, w) in enumerate(zip(P, widths)):
+        t = d[max(i-1, 0)]+d[min(i, len(d)-1)]; t /= np.linalg.norm(t); n = np.array((-t[1], t[0])) if c[1] else np.array((-np.sign(t[1]), 0.)); out.append((c+n*w/2, c-n*w/2))
+    return out
+
+
+def _bench(l=1.65, side=.66):   # park bench: two cast-iron sides, three seat and two back planks; the back is at +Y
+    wood, worn, iron = (.17, .045, .03), (.3, .15, .12), (.02, .02, .022); seat, back = np.arctan2(-.03, .4), np.arctan2(.35, .055); f = []
+    for y, z, w, t, a, top in [(y, .387+(y-.053)*np.tan(seat), .118, .032, seat, worn) for y in (-.225, -.086, .053)]+[(.196+(z-.545)/np.tan(back), z, .105, .034, back, None) for z in (.545, .697)]:
+        u, n, c = np.array((np.cos(a), np.sin(a)))*w/2, np.array((-np.sin(a), np.cos(a)))*t/2, np.array((y, z)); f += _bar([(c-u+n, c-u-n), (c+u+n, c+u-n)], -l/2, l/2, wood, top)
+    for x in (-side, side):   # rear leg with the back post, front leg, arch above the ground, seat support
+        for h, ends, points, widths in ((.019, (1, 1), [(.272, 0), (.222, .09), (.19, .25), (.186, .39), (.246, .735)], (.085, .048, .038, .046, .036)), (.019, (1, 0), [(-.268, 0), (-.205, .1), (-.18, .23), (-.215, .39)], (.085, .048, .034, .05)),
+                                        (.015, (0, 0), [(-.225, .045), (-.125, .115), (0, .138), (.125, .115), (.235, .045)], (.028,)*5), (.015, (0, 0), [(-.215, .378), (.19, .35)], (.034,)*2)): f += _bar(_bend(points, widths), x-h, x+h, iron, ends=ends)
+    return f
+
+
+BENCH = [[(x, y, z) for y, z in ((-.28, 0), (.28, 0), (.28, .75), (.16, .75), (-.28, .42))] for x in (-.8, .8)]   # collision: full height at the back; a low 0.4 m body overturned a car in game
 SIGN, FIXED = 'TRAFFIC_PIG', None   # signs and posts are heavy and can be knocked over (user decision on one site); FIXED: static boxes
-COURSE = dict(   # faces, (length, width, height) of the collision, physics
+COURSE = dict(   # faces, (length, width, height) of the collision or its two end rings, physics
     delineator_left=(lambda: _delineator(False), (.3, .1, 1.35), SIGN), delineator_right=(lambda: _delineator(True), (.3, .1, 1.35), SIGN),
     arrows_left=(lambda: _arrows(False), (2.4, .12, 1.05), SIGN), arrows_right=(lambda: _arrows(True), (2.4, .12, 1.05), SIGN),
     hazard_left=(lambda: _plate('hazard', .44, 1.1, .4)+_post(1.5), (.5, .1, 1.5), SIGN), hazard_right=(lambda: _plate('hazard', .44, 1.1, .4, True)+_post(1.5), (.5, .1, 1.5), SIGN),
-    warning=(lambda: _plate('warning', .7, .35, 1.5)+_post(1.85), (.1, .1, 1.85), SIGN), bale=(_bale, (.5, .45, .9), SIGN), cone=(_cone, (.3, .3, .48), 'TRAFFIC_CONE'),
+    warning=(lambda: _plate('warning', .7, .35, 1.5)+_post(1.85), (.1, .1, 1.85), SIGN), bale=(_bale, (.5, .45, .9), SIGN), bench=(_bench, BENCH, SIGN), cone=(_cone, (.3, .3, .48), 'TRAFFIC_CONE'),
     barrier=(lambda: _striped(-1, 1, .55, .9, 8)+[q for x in (-.8, .8) for q in slab(x-.04, x+.04, -.25, .25, 0, .05, STEEL)+slab(x-.03, x+.03, -.012, .012, .05, .56, STEEL)], (2, .3, .9), 'BANNER_FENCE'),
     photocell=(lambda: [q for x, y in ((-.22, -.15), (.22, -.15), (0, .25)) for q in tube([(0, 0, .75), (x, y, 0)], .012, BLACK, 4)]+slab(-.06, .06, -.05, .05, .74, .9, STEEL), (.4, .4, .9), 'TRAFFIC_CONE'),
     extinguisher=(lambda: tube([(0, 0, 0), (0, 0, .5)], .08, RED, 8)+slab(-.03, .03, -.03, .03, .5, .6, BLACK), (.2, .2, .6), 'TRAFFIC_CONE'),
@@ -180,8 +208,9 @@ def course(kind, places):
     """Object of COURSE at every (x, y, z, rot). Call once per kind with all places. _left and _right of delineator and hazard: the side of the road it stands on; of arrows: where they point. Sizes eyeballed from photos.
     A movable object must not start inside the ground: give the highest ground under its foot as z. `rail` runs along the road with the same rot as a board."""
     if kind not in COURSE: raise SystemExit(f'course object {kind}: use one of {tuple(COURSE)}')
-    faces, (l, w, h), physics = COURSE[kind]; k = 'course_'+kind
-    if physics: return lib.interactive(k, quads(k, faces(), [material('course', True), material(None, True)]), lib.prism('col_'+k, lib.rect(l, w, 0), lib.rect(l, w, h)), places, physics)
+    faces, size, physics = COURSE[kind]; k = 'course_'+kind
+    if physics: return lib.interactive(k, quads(k, faces(), [material('course', True), material(None, True)]), lib.prism('col_'+k, *(size if len(size) == 2 else (lib.rect(*size[:2], z) for z in (0, size[2])))), places, physics)
+    l, w, h = size
     me = quads(k, faces(), [material(None, False)]*2); out = []
     for x, y, z, rot in places:
         out.append(lib.add_object(k, me, (x, y, z), rot, coll='assets')); c, s = np.cos(rot), np.sin(rot)

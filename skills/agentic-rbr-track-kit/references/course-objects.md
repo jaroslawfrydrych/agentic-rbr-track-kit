@@ -59,7 +59,7 @@ A.tyres('mixed', [(x, y, z(x, y), rot)], count=4)                     # stack of
 | `board` | `radio_warning`, `radio_point`, `stop`, `finish_warning`, `finish`, `start`, `end` | movable, `TRAFFIC_CONE` |
 | `ad_frame` | `frydrych_racing`, `motodesk` | 3.2 × 1 m stand, printed on both sides, movable, `BANNER_FENCE` |
 | `banner` | same logos | 3.2 × 1 m, printed on the front, no collision of its own: the fence or wall behind has it |
-| `course` | `delineator_left`, `delineator_right`, `arrows_left`, `arrows_right`, `hazard_left`, `hazard_right`, `warning`, `bale` | movable, `TRAFFIC_PIG` |
+| `course` | `delineator_left`, `delineator_right`, `arrows_left`, `arrows_right`, `hazard_left`, `hazard_right`, `warning`, `bale`, `bench` | movable, `TRAFFIC_PIG` |
 | `course` | `cone`, `photocell`, `extinguisher` | movable, `TRAFFIC_CONE` |
 | `course` | `barrier`, `table` | movable, `BANNER_FENCE` |
 | `course` | `tent`, `rail`, `logs`, `pallets` | fixed |
@@ -68,6 +68,7 @@ A.tyres('mixed', [(x, y, z(x, y), rot)], count=4)                     # stack of
 - Coordinates are local (minus the origin in `stage.json`), `rot` in radians. The front of a vehicle is +X and its origin lies under the rear axle. The front of boards, stands and banners is −Y: for a driver with heading `h` use `rot = h - pi/2`.
 - `delineator` is the flat red and white post on a black foot that a car can drive over. For `delineator` and `hazard`, left and right is the side of the road the object stands on. For `arrows` it is the direction the arrows point.
 - `warning` is a blank yellow plate: print your own text on it. `rail` is a yellow bridge railing on a concrete edge.
+- `bench` is a park bench with cast-iron sides, 1.65 × 0.6 × 0.75 m and 264 triangles. People sit facing −Y, the back is at +Y. The length is measured on an orthophoto (±0.1 m), the rest is eyeballed from photos. For a picnic table put two of them 0.8 m from its centre, backs outwards [eyeballed].
 - For a movable object give the **highest** ground under its foot as `z`, not the ground at its centre. On a slope the centre value sinks one side into the ground.
 - Vehicles do not tilt. Put them on flat ground.
 - Keep a hanging banner at least 2 cm in front of the fence. `rbr_check_overlap` reports it as floating, which is correct: run the check with `--ignore banner_`.
