@@ -23,6 +23,7 @@ OPT = {'zones': [[6, 1.6], [20, 3.4], [40, 6.8], [120, 13.6], [None, 20]],   # u
        'outlier': .25}             # a ground point this far (m) from its smoothed surroundings is dropped
 TOP, BACK = .03, .18               # top edge and back of the kerb, distance from the road edge (m)
 BANK = (.6, 1.3)                   # rows of points beside the road where the terrain leaves the road level (m from the edge)
+BUMP_IN, BUMP_FADE = .25, .3        # bump points start this far (m) inside the road edge; a bump grows to full height over this width (m) (eyeballed on one site)
 CELLS = 4                          # height rasters: cells per metre
 
 
@@ -161,9 +162,10 @@ def cdt(P, E):
         with np.load(b) as d: return {k: d[k] for k in d.files}
 
 class Bumps:
-    """bumps.csv: E,N centre, height (negative = dip), length along the road, width across it. Only proven bumps belong there."""
-    def __init__(s, cfg, line):
-        path = cfg.path('sources/route/bumps.csv'); s.b = []
+    """bumps.csv: E,N centre, height (negative = dip), length along the road, width across it. Only proven bumps belong there.
+    They act on the driven surface only: I = raster of metres inside its edge, 0 beside it. A bump may be wider than the road; the bank stays as it is without bumps."""
+    def __init__(s, cfg, line, r, I):
+        s.r, s.I = r, I; path = cfg.path('sources/route/bumps.csv'); s.b = []
         if not os.path.isfile(path): return
         v = read_csv(path, 'E', 'N', 'height_m', 'length_m', 'width_m')
         with open(path, encoding='utf-8-sig', newline='') as f: src = [(r.get('source') or '').strip() for r in csv.DictReader(f)]
@@ -173,17 +175,18 @@ class Bumps:
             if not q: print(f'WARNING bump at E{e:.1f} N{n:.1f} has no source: is it proven?')
             c = np.array([e, n])-cfg.origin; a, b = line[:-1], line[1:]; t = np.clip(((c-a)*(b-a)).sum(1)/((b-a)**2).sum(1), 0, 1); i = np.hypot(*(a+(b-a)*t[:, None]-c).T).argmin(); u = (b-a)[i]/np.hypot(*(b-a)[i])
             s.b.append((c, u, h, l, w, float(np.clip(l/6, .3, .5))))
+            if not (s.inside(s.grid(s.b[-1])) > BUMP_IN).any(): s.b.pop(); print(f'WARNING bump at E{e:.1f} N{n:.1f} is beside the driven surface: ignored')
+    def inside(s, P): return map_coordinates(s.I, [(s.r.y1-P[:, 1])*s.r.R-.5, (P[:, 0]-s.r.x0)*s.r.R-.5], order=1, mode='nearest')
     def uv(s, b, P): d = P-b[0]; return d@b[1], d@np.array([-b[1][1], b[1][0]])
     def height(s, P):
         z = np.zeros(len(P))
         for b in s.b: (u, v), (_, _, h, l, w, _) = s.uv(b, P), b; side = min(.5, w/4); z += h*np.cos(np.pi*np.clip(u/l, -.5, .5))**2*np.sin(np.pi/2*np.clip((w/2-abs(v))/side, 0, 1))**2
+        if s.b: t = np.clip((s.inside(P)-1/s.r.R)/BUMP_FADE, 0, 1); z *= t*t*(3-2*t)   # 0 at the road edge and one raster cell inside it
         return z
-    def area(s, P): return np.any([(abs(u) < b[3]/2+.5) & (abs(v) < b[4]/2+.5) for b in s.b for u, v in [s.uv(b, P)]], axis=0) if s.b else np.zeros(len(P), bool)
-    def points(s):
-        out = [np.zeros((0, 2))]
-        for c, u, h, l, w, t in s.b:
-            i, j = np.meshgrid(np.arange(-np.ceil((l/2+.5)/t), np.ceil((l/2+.5)/t)+1), np.arange(-np.ceil((w/2+.5)/t), np.ceil((w/2+.5)/t)+1), indexing='ij'); i, j = i.ravel(), j.ravel(); out.append(c+(i*t)[:, None]*u+((j+.5*(i % 2))*t)[:, None]*np.array([-u[1], u[0]]))
-        return np.concatenate(out)
+    def area(s, P): return (s.inside(P) > 0) & np.any([(abs(u) < b[3]/2+.5) & (abs(v) < b[4]/2+.5) for b in s.b for u, v in [s.uv(b, P)]], axis=0) if s.b else np.zeros(len(P), bool)
+    def grid(s, b):
+        c, u, h, l, w, t = b; i, j = np.meshgrid(np.arange(-np.ceil((l/2+.5)/t), np.ceil((l/2+.5)/t)+1), np.arange(-np.ceil((w/2+.5)/t), np.ceil((w/2+.5)/t)+1), indexing='ij'); i, j = i.ravel(), j.ravel(); return c+(i*t)[:, None]*u+((j+.5*(i % 2))*t)[:, None]*np.array([-u[1], u[0]])
+    def points(s): q = np.concatenate([np.zeros((0, 2))]+[s.grid(b) for b in s.b]); return q[s.inside(q) > BUMP_IN] if len(q) else q
 
 def kerb_heights(edges, r, K, D, G, side_low, dg, paved, hi, opt, csvpath):
     """Kerb height for every point of every edge. A height comes from the kerb CSV or from a step fitted to the ground points, always within one class behind the edge. Returns (heights, unmeasured points, report)."""
@@ -231,12 +234,14 @@ def main():
     if set(np.unique(K))-set(codes.values()): sys.exit('model/classes.npz has codes that are not in stage.json: run rbr_classes.py again')
     low, paved = np.zeros(256, bool), np.zeros(256, bool)
     for s in cfg.surfaces.values(): low[s['code']] = s.get('driven', False); paved[s['code']] = s['physical'].startswith(('TARMAC', 'COBBLE', 'SETT'))
-    line = read_line(cfg) if os.path.isfile(cfg.path('sources/route/line.csv')) else None; bumps = Bumps(cfg, line); m = np.ones(K.shape, 'uint8')
+    line = read_line(cfg) if os.path.isfile(cfg.path('sources/route/line.csv')) else None; m = np.ones(K.shape, 'uint8')
     if line is not None: cv2.polylines(m, [np.round((line-(r.x0, r.y1))*(R, -R)).astype('int32')], False, 0)
-    near = r.dist(m) if line is not None else np.zeros(K.shape, 'f4'); K = clean(K, near, R, low); L_ = low[K]; used = L_ & (near < opt['used_m'])
+    near = r.dist(m) if line is not None else np.zeros(K.shape, 'f4'); K = clean(K, near, R, low); L_ = low[K]; I = r.dist(L_); bumps = Bumps(cfg, line, r, I); used = L_ & (near < opt['used_m'])
     if not used.any(): sys.exit(f'no driven surface within {opt["used_m"]} m of line.csv: check surfaces.geojson and the line')
     D = r.dist(~used); T = np.select([D <= a for a, _ in zones], [t for _, t in zones]).astype('f4'); size = lambda q: r.at(T, q)
+    Tz = T.copy()
     for c, u, h, l, w, t in bumps.b: n = np.array([-u[1], u[0]]); cv2.fillConvexPoly(T, np.round((np.array([c+u*a*(l/2+.5)+n*b*(w/2+.5) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))])-(r.x0, r.y1))*(R, -R)).astype('int32'), t)
+    T = np.where(I > BUMP_IN, T, Tz)   # edge and bank keep their own spacing
 
     # --- borders between low and high surfaces (A), then between classes on the same level (B)
     def borders(M): a, b = np.zeros((r.H+1, r.W+1), bool), np.zeros((r.H+1, r.W+1), bool); a[:r.H, 1:r.W] = M[:, 1:] != M[:, :-1]; b[1:r.H, :r.W] = M[1:] != M[:-1]; return a, b
@@ -262,7 +267,7 @@ def main():
     if G.ndim != 2 or G.shape[1] != 3 or not np.isfinite(G).all(): sys.exit('model/ground.npy: expected finite numbers, N x 3')
     G = G[(G[:, 0] > r.x0) & (G[:, 0] < r.x1) & (G[:, 1] > r.y0) & (G[:, 1] < r.y1)]
     if len(G) < 100: sys.exit('model/ground.npy has almost no points inside the bounds: check the coordinate system')
-    dg = np.where(L_, r.dist(L_), r.dist(~L_)); gl = r.at(L_, G); Z = Heights(r, G, gl, r.at(dg, G) < .2, opt['outlier']); print(f'{len(G)} ground points, {Z.density:.1f} per m2')
+    dg = np.where(L_, I, r.dist(~L_)); gl = r.at(L_, G); Z = Heights(r, G, gl, r.at(dg, G) < .2, opt['outlier']); print(f'{len(G)} ground points, {Z.density:.1f} per m2')
     path = cfg.path(opt['kerb_csv']) if opt['kerb_csv'] else ''
     if 'kerb_csv' in extra and path and not os.path.isfile(path): sys.exit(f'stage.json "mesh": {opt["kerb_csv"]} not found')
     HK, miss, rep = kerb_heights(edges, r, K, D, G, gl, dg, paved, dict(origin=cfg.origin, low=low), opt, path if os.path.isfile(path) else '') if opt['kerbs'] and edges else ([np.zeros(len(e['S'])) for e in edges], np.zeros((0, 2)), [])

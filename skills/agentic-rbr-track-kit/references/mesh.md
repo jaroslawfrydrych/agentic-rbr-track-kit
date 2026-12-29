@@ -119,6 +119,8 @@ Add a bump or hole only if at least one of these is true:
 
 With noise around 5 cm per point, a deviation under 3 cm proves nothing. Check first that the bump is not already in the LiDAR mesh, or you add it twice. Never add bumps to make a stage "more interesting". Record each in `sources/route/bumps.csv` with its source.
 
+`rbr_mesh` applies bumps to the driven surface only. A bump may be wider than the road: it fades to 0 over the last 0.4 m before the road edge [eyeballed], and the bank keeps its points and heights. Before this rule, bumps wider than a 2.6-2.8 m road left the road edge 9-14 cm rough, against 1-2 cm after it [measured on one site].
+
 ### A step across the road
 Where the asphalt is worn down to bare earth, the car drops over a step. Look for it in the LiDAR mesh first; on one site it was already there [measured].
 1. Measure the dip in the mesh **along the driven line**, once per lap; two laps cross it at different places.
