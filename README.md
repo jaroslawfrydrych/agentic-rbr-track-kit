@@ -12,16 +12,14 @@ A kit that lets your AI agent help you build your own **Richard Burns Rally** st
 
 The kit grew out of this stage: a 5.4 km tarmac loop around the Służewiec horse racing track, modelled on the 2021 Barbórka Rally. These are Blender renders of the scene, with an overcast sky added behind it.
 
-| | |
-|---|---|
-| ![Tyre chicane on the avenue](docs/images/sluzewiec-chicane.jpg) | ![The old grandstand](docs/images/sluzewiec-old-stand.jpg) |
-| Tyre chicane on the avenue | The old grandstand |
-| ![Temporary fence with black sheets by the new grandstand](docs/images/sluzewiec-new-stand.jpg) | ![Green gate and a sponsor banner on the fence](docs/images/sluzewiec-gate.jpg) |
-| Temporary fence with black sheets by the new grandstand | Green gate and a sponsor banner on the fence |
-| ![Slabs, asphalt and grass meet](docs/images/sluzewiec-tyres.jpg) | ![The start, with boards and clock](docs/images/sluzewiec-start.jpg) |
-| Slabs, asphalt and grass meet | The start, with boards and clock |
-| ![TV truck with camera operators on the roof](docs/images/sluzewiec-tv-truck.jpg) | ![Hexagonal concrete paving by the new grandstand](docs/images/sluzewiec-hex-paving.jpg) |
-| TV truck with camera operators on the roof | Hexagonal concrete paving by the new grandstand |
+| | | |
+|---|---|---|
+| ![Tyre chicane on the avenue, with tyre marks](docs/images/sluzewiec-chicane.jpg) | ![Mud on the road behind the old grandstand](docs/images/sluzewiec-old-stand.jpg) | ![The new grandstand, with tyre marks on the slabs](docs/images/sluzewiec-new-stand.jpg) |
+| Tyre chicane on the avenue, with tyre marks | Mud on the road behind the old grandstand | The new grandstand, with tyre marks on the slabs |
+| ![Benches by the hexagonal paving](docs/images/sluzewiec-benches.jpg) | ![Green gate and a sponsor banner on the fence](docs/images/sluzewiec-gate.jpg) | ![Slabs, asphalt and grass meet](docs/images/sluzewiec-tyres.jpg) |
+| Benches by the hexagonal paving | Green gate and a sponsor banner on the fence | Slabs, asphalt and grass meet |
+| ![The start, with boards and clock](docs/images/sluzewiec-start.jpg) | ![TV truck with camera operators on the roof](docs/images/sluzewiec-tv-truck.jpg) | ![Hexagonal concrete paving by the new grandstand](docs/images/sluzewiec-hex-paving.jpg) |
+| The start, with boards and clock | TV truck with camera operators on the roof | Hexagonal concrete paving by the new grandstand |
 
 The stage itself is not part of this repository. Map data: GUGiK (geoportal.gov.pl), © OpenStreetMap contributors. The tree textures in these renders come from the original game and are not included in the kit.
 

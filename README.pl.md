@@ -10,16 +10,14 @@ Zestaw, dzięki któremu Twój agent AI pomoże Ci zbudować własny odcinek do 
 
 Zestaw wyrósł z pracy nad tym odcinkiem: 5,4 km asfaltu wokół toru wyścigów konnych, na wzór Rajdu Barbórka 2021. To rendery sceny z Blendera, z dodanym w tle zachmurzonym niebem.
 
-| | |
-|---|---|
-| ![Szykana z opon w alei](docs/images/sluzewiec-chicane.jpg) | ![Stara trybuna](docs/images/sluzewiec-old-stand.jpg) |
-| Szykana z opon w alei | Stara trybuna |
-| ![Płot tymczasowy z czarną folią przy nowej trybunie](docs/images/sluzewiec-new-stand.jpg) | ![Zielona brama i baner na ogrodzeniu](docs/images/sluzewiec-gate.jpg) |
-| Płot tymczasowy z czarną folią przy nowej trybunie | Zielona brama i baner na ogrodzeniu |
-| ![Styk płyt, asfaltu i trawy](docs/images/sluzewiec-tyres.jpg) | ![Start z tablicami i zegarem](docs/images/sluzewiec-start.jpg) |
-| Styk płyt, asfaltu i trawy | Start z tablicami i zegarem |
-| ![Wóz telewizyjny z operatorami na dachu](docs/images/sluzewiec-tv-truck.jpg) | ![Trylinka przy nowej trybunie](docs/images/sluzewiec-hex-paving.jpg) |
-| Wóz telewizyjny z operatorami na dachu | Trylinka przy nowej trybunie |
+| | | |
+|---|---|---|
+| ![Szykana z opon w alei i ślady na asfalcie](docs/images/sluzewiec-chicane.jpg) | ![Błoto na drodze za starą trybuną](docs/images/sluzewiec-old-stand.jpg) | ![Nowa trybuna i ślady opon na płytach](docs/images/sluzewiec-new-stand.jpg) |
+| Szykana z opon w alei i ślady na asfalcie | Błoto na drodze za starą trybuną | Nowa trybuna i ślady opon na płytach |
+| ![Ławki przy trylince](docs/images/sluzewiec-benches.jpg) | ![Zielona brama i baner na ogrodzeniu](docs/images/sluzewiec-gate.jpg) | ![Styk płyt, asfaltu i trawy](docs/images/sluzewiec-tyres.jpg) |
+| Ławki przy trylince | Zielona brama i baner na ogrodzeniu | Styk płyt, asfaltu i trawy |
+| ![Start z tablicami i zegarem](docs/images/sluzewiec-start.jpg) | ![Wóz telewizyjny z operatorami na dachu](docs/images/sluzewiec-tv-truck.jpg) | ![Trylinka przy nowej trybunie](docs/images/sluzewiec-hex-paving.jpg) |
+| Start z tablicami i zegarem | Wóz telewizyjny z operatorami na dachu | Trylinka przy nowej trybunie |
 
 Samej trasy nie ma w tym repozytorium. Dane mapowe: GUGiK (geoportal.gov.pl), © autorzy OpenStreetMap. Tekstury drzew na renderach pochodzą z oryginalnej gry i nie są częścią zestawu.
 
