@@ -187,8 +187,11 @@ def _photocell(z=.5):   # timing photocell: black hooded box, two lenses one abo
     return f
 
 
-def _rail(l=8.):   # yellow pipes on the concrete edge of a culvert, along Y
-    f = slab(-.22, .22, -l/2, l/2, -.5, .14, (.62, .6, .55))
+EDGE = .44, 8., .14   # concrete edge of a culvert: width, length, height above the ground
+
+
+def _rail(l=7.):   # yellow pipes, along Y; the concrete edge is longer and leaves a margin of .5 m at both ends
+    a, b, h = EDGE; f = slab(-a/2, a/2, -b/2, b/2, -.5, h, (.62, .6, .55))
     return f+[q for a, b in [((0, -l/2, z), (0, l/2, z)) for z in (.55, 1.05)]+[((0, y, .1), (0, y, 1.05)) for y in np.linspace(-l/2, l/2, 5)] for q in tube([a, b], .035, YELLOW)]
 
 
@@ -233,7 +236,7 @@ COURSE = dict(   # faces, (length, width, height) of the collision or its two en
     barrier=(lambda: _striped(-1, 1, .55, .9, 8)+[q for x in (-.8, .8) for q in slab(x-.04, x+.04, -.25, .25, 0, .05, STEEL)+slab(x-.03, x+.03, -.012, .012, .05, .56, STEEL)], (2, .3, .9), 'BANNER_FENCE'),
     photocell=(_photocell, (.3, .3, .62), 'TRAFFIC_CONE'), extinguisher=(_extinguisher, (.18, .18, .58), 'TRAFFIC_CONE'),
     table=(lambda: slab(-.8, .8, -.35, .35, .7, .74, WHITE, True)+[q for x in (-.72, .72) for y in (-.3, .3) for q in tube([(x, y, 0), (x, y, .7)], .015, STEEL, 4)], (1.6, .7, .74), 'BANNER_FENCE'),
-    tent=(_tent, (2.88, 2.88, 2.12), FIXED), rail=(_rail, (.12, 8., 1.05), FIXED), logs=(_logs, (4., 2.5, 1.4), FIXED),
+    tent=(_tent, (2.88, 2.88, 2.12), FIXED), rail=(_rail, (.12, 7.07, 1.05), FIXED), logs=(_logs, (4., 2.5, 1.4), FIXED),
     pallets=(lambda: [q for k in range(8) for q in slab(-.6, .6, -.4, .4, k*.145+.09, k*.145+.13, WOOD, True)+slab(-.6, .6, -.38, -.28, k*.145, k*.145+.09, WOOD)+slab(-.6, .6, .28, .38, k*.145, k*.145+.09, WOOD)], (1.2, .8, 1.16), FIXED))
 
 
@@ -249,6 +252,8 @@ def course(kind, places):
         out.append(lib.add_object(k, me, (x, y, z), rot, coll='assets')); c, s = np.cos(rot), np.sin(rot)
         n = int(np.ceil(w/5)); parts = [(0, (j+.5)*w/n-w/2) for j in range(n)]; size = (l, w/n)   # boxes at most 5 m long
         if kind == 'tent': parts = [(i*l/2, j*w/2) for i in (-1, 1) for j in (-1, 1)]; size = (.08, .08)   # its four legs only
+        if kind == 'rail':
+            for b in (-EDGE[1]/4, EDGE[1]/4): lib.static_box(k, x-b*s, y+b*c, z, EDGE[0], EDGE[1]/2, EDGE[2], rot)   # the concrete, also where it sticks out past the pipes
         for a, b in parts:
             lib.static_box(k, x+a*c-b*s, y+a*s+b*c, z, *size, h, rot, dict(tent='METAL_POLE', logs='TREE_STUMP').get(kind, 'METAL_BARRIER'))
     return out
