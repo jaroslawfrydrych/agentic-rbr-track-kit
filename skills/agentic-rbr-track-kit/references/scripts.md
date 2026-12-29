@@ -48,7 +48,7 @@ What each script does, which files connect them, and how to write a script for o
 |---|---|---|---|---|
 | `rbr_scene` | build the scene from zero | all files in `model/` | `model/stage.blend` | Blender |
 | `rbr_scene_lib` | helpers for materials, collision, fences, line, weather | - | - | Blender, import only |
-| `rbr_assets` | ready vehicles, rally boards, advertising stands, banners, tyre stacks, posts, arrow boards and other course objects, see [course-objects.md](course-objects.md) | `assets/objects/` | copies in `model/textures/` | Blender, import only |
+| `rbr_assets` | ready vehicles, rally boards, advertising stands, banners, tyre stacks, posts, arrow boards, time control boards, photocells, marshal tent and other course objects, see [course-objects.md](course-objects.md) | `assets/objects/` | copies in `model/textures/` | Blender, import only |
 | `rbr_shadows` | bake shadows, last; dark band at kerbs (`--kerb`, `--kerb-width`) | `stage.blend` | `stage.blend` | Blender |
 | `rbr_export` | export and print errors; `--trial` for a quick test | `stage.blend` | `model/export/` | Blender |
 | `rbr_view` | driver views along the line, or given cameras | `stage.blend` | `model/views/` | Blender |

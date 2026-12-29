@@ -8,11 +8,12 @@ Labels: **[game]** seen in the game, **[measured]**, **[code]** read from a file
 
 | Place | What stands there |
 |---|---|
-| Before the start | start warning board, tent or shelter, waiting cars, tape |
-| Start line | two start boards on one line, marshal table, start clock |
+| Time control before the start | yellow clock boards at the entry of the zone, red clock boards at the control, tent, extinguisher, marshals |
+| Before the start | start warning board, tent or shelter, extinguisher, waiting cars, tape |
+| Start line | two start boards on one line, two photocells behind them, marshal table, start clock |
 | Along the stage | chicanes, tape, spectators, marshal posts, split |
 | Before the finish | finish warning board |
-| Flying finish | two finish boards on one line, photocells |
+| Flying finish | two finish boards on one line, two photocells just before them |
 | STOP | two STOP boards, **then** the marshal table |
 | After STOP | end-of-control boards |
 
@@ -57,7 +58,7 @@ A.site_fence([(x, y, z(x, y)), ...], (0, 1, None))                   # joints of
 | Function | Names | Behaviour |
 |---|---|---|
 | `vehicle` | `e46_compact` (rally car), `estate_white`, `estate_grey`, `estate_navy`, `pickup`, `ambulance`, `fire_engine` | fixed; the e46 has 2,778 triangles, the others 702-796 |
-| `board` | `radio_warning`, `radio_point`, `stop`, `finish_warning`, `finish`, `start`, `end` | movable, `TRAFFIC_CONE` |
+| `board` | `radio_warning`, `radio_point`, `stop`, `finish_warning`, `finish`, `start`, `end`, `time_control_warning` (yellow clock), `time_control` (red clock) | movable, `TRAFFIC_CONE` |
 | `ad_frame` | `frydrych_racing`, `motodesk` | 3.2 × 1 m stand, printed on both sides, movable, `BANNER_FENCE` |
 | `banner` | same logos | 3.2 × 1 m, printed on the front, no collision of its own: the fence or wall behind has it |
 | `course` | `delineator_left`, `delineator_right`, `arrows_left`, `arrows_right`, `hazard_left`, `hazard_right`, `warning`, `bale`, `bench` | movable, `TRAFFIC_PIG` |
@@ -69,6 +70,8 @@ A.site_fence([(x, y, z(x, y)), ...], (0, 1, None))                   # joints of
 
 - Coordinates are local (minus the origin in `stage.json`), `rot` in radians. The front of a vehicle is +X and its origin lies under the rear axle. The front of boards, stands and banners is −Y: for a driver with heading `h` use `rot = h - pi/2`.
 - `delineator` is the flat red and white post on a black foot that a car can drive over. For `delineator` and `hazard`, left and right is the side of the road the object stands on. For `arrows` it is the direction the arrows point.
+- `photocell` and `extinguisher` are light: the car knocks them over [checked in the settings, not in the game]. The lenses of the photocell look at −Y. Point them across the road: for a driver with heading `h` use `rot = h` on the left side of the road and `rot = h + pi` on the right side. The box is 0.24 × 0.12 × 0.075 m on a tripod, 0.62 m high in total, sizes eyeballed from photos. Its label is blank; the real ones carry the logo of a timing company.
+- `tent` is a navy 3 × 3 m pop-up tent, 3.1 m high. The roof has no collision, the four legs stop a car. Another colour: change `c` in `_tent`. On the stage this kit comes from, a tent and an extinguisher stood at every marshal point: time control, start and stop [one rally].
 - `warning` is a blank yellow plate: print your own text on it. `rail` is a yellow bridge railing on a concrete edge.
 - `bench` is a park bench with cast-iron sides, 1.65 × 0.6 × 0.75 m and 264 triangles. People sit facing −Y, the back is at +Y. The length is measured on an orthophoto (±0.1 m), the rest is eyeballed from photos. For a picnic table put two of them 0.8 m from its centre, backs outwards [eyeballed].
 - `site_fence` takes the joints of one row, ends included, one point more than panels. It adds the feet and the clamps. Joints must be 3.5 m apart (±.02 m) and differ by at most .1 m in height, otherwise it stops with a message. The front of the sheets faces right when you walk along the row. A short list of sheets repeats; vary the numbers, because equal neighbours look copied. The panel size comes from a user, the folds and eyelets are eyeballed from photos [one site].
