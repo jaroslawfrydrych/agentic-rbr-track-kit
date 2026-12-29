@@ -14,12 +14,12 @@ Zestaw wyrósł z pracy nad tym odcinkiem: 5,4 km asfaltu wokół toru wyścigó
 |---|---|
 | ![Szykana z opon w alei](docs/images/sluzewiec-chicane.jpg) | ![Stara trybuna](docs/images/sluzewiec-old-stand.jpg) |
 | Szykana z opon w alei | Stara trybuna |
-| ![Płot tymczasowy z czarną folią przy nowej trybunie](docs/images/sluzewiec-new-stand.jpg) | ![Brama oznaczona oponami i taśmą](docs/images/sluzewiec-gate.jpg) |
-| Płot tymczasowy z czarną folią przy nowej trybunie | Brama oznaczona oponami i taśmą |
-| ![Styk płyt, asfaltu i trawy](docs/images/sluzewiec-tyres.jpg) | ![Stare oznakowanie przy wysepce](docs/images/sluzewiec-island.jpg) |
-| Styk płyt, asfaltu i trawy | Stare oznakowanie przy wysepce |
-| ![Łuk za pierwszą bramą](docs/images/sluzewiec-benches.jpg) | ![Nowa trybuna oczami kibica](docs/images/sluzewiec-spectator.jpg) |
-| Łuk za pierwszą bramą | Nowa trybuna oczami kibica |
+| ![Płot tymczasowy z czarną folią przy nowej trybunie](docs/images/sluzewiec-new-stand.jpg) | ![Zielona brama i baner na ogrodzeniu](docs/images/sluzewiec-gate.jpg) |
+| Płot tymczasowy z czarną folią przy nowej trybunie | Zielona brama i baner na ogrodzeniu |
+| ![Styk płyt, asfaltu i trawy](docs/images/sluzewiec-tyres.jpg) | ![Start z tablicami i zegarem](docs/images/sluzewiec-start.jpg) |
+| Styk płyt, asfaltu i trawy | Start z tablicami i zegarem |
+| ![Wóz telewizyjny z operatorami na dachu](docs/images/sluzewiec-tv-truck.jpg) | ![Trylinka przy nowej trybunie](docs/images/sluzewiec-hex-paving.jpg) |
+| Wóz telewizyjny z operatorami na dachu | Trylinka przy nowej trybunie |
 
 Samej trasy nie ma w tym repozytorium. Dane mapowe: GUGiK (geoportal.gov.pl), © autorzy OpenStreetMap. Tekstury drzew na renderach pochodzą z oryginalnej gry i nie są częścią zestawu.
 

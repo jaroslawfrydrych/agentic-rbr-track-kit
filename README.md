@@ -16,12 +16,12 @@ The kit grew out of this stage: a 5.4 km tarmac loop around the Służewiec hors
 |---|---|
 | ![Tyre chicane on the avenue](docs/images/sluzewiec-chicane.jpg) | ![The old grandstand](docs/images/sluzewiec-old-stand.jpg) |
 | Tyre chicane on the avenue | The old grandstand |
-| ![Temporary fence with black sheets by the new grandstand](docs/images/sluzewiec-new-stand.jpg) | ![Gate marked with tyres and tape](docs/images/sluzewiec-gate.jpg) |
-| Temporary fence with black sheets by the new grandstand | Gate marked with tyres and tape |
-| ![Slabs, asphalt and grass meet](docs/images/sluzewiec-tyres.jpg) | ![Old road markings at an island](docs/images/sluzewiec-island.jpg) |
-| Slabs, asphalt and grass meet | Old road markings at an island |
-| ![The curve behind the first gate](docs/images/sluzewiec-benches.jpg) | ![The new grandstand as a spectator sees it](docs/images/sluzewiec-spectator.jpg) |
-| The curve behind the first gate | The new grandstand as a spectator sees it |
+| ![Temporary fence with black sheets by the new grandstand](docs/images/sluzewiec-new-stand.jpg) | ![Green gate and a sponsor banner on the fence](docs/images/sluzewiec-gate.jpg) |
+| Temporary fence with black sheets by the new grandstand | Green gate and a sponsor banner on the fence |
+| ![Slabs, asphalt and grass meet](docs/images/sluzewiec-tyres.jpg) | ![The start, with boards and clock](docs/images/sluzewiec-start.jpg) |
+| Slabs, asphalt and grass meet | The start, with boards and clock |
+| ![TV truck with camera operators on the roof](docs/images/sluzewiec-tv-truck.jpg) | ![Hexagonal concrete paving by the new grandstand](docs/images/sluzewiec-hex-paving.jpg) |
+| TV truck with camera operators on the roof | Hexagonal concrete paving by the new grandstand |
 
 The stage itself is not part of this repository. Map data: GUGiK (geoportal.gov.pl), © OpenStreetMap contributors. The tree textures in these renders come from the original game and are not included in the kit.
 
