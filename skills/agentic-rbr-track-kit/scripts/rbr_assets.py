@@ -1,4 +1,4 @@
-"""Ready objects: parked vehicles, rally boards, advertising stands, hanging banners, course objects (posts, arrow boards, cones, benches, railing, tent ...), stacks of worn tyres and temporary site fence.
+"""Ready objects: parked vehicles, rally boards, advertising stands, hanging banners, course objects (posts, arrow boards, cones, photocells, extinguishers, benches, railing, tent ...), stacks of worn tyres and temporary site fence.
 Usage in tools/scene_extra.py:   import rbr_assets as A;   A.vehicle('pickup', x, y, z, rot);   A.board('finish', [(x, y, z, rot)]);   A.ad_frame('motodesk', [(x, y, z, rot)]);   A.banner('frydrych_racing', x, y, z, rot);   A.course('delineator_left', [(x, y, z, rot)]);   A.tyres('mixed', [(x, y, z)]);   A.site_fence([(x, y, z), ...], sheets=(0, None))
 Usage to try them: put `import rbr_assets as A; A.demo(lib, ground)` in tools/scene_extra.py of a rbr_demo.py stage; it places every object once.
 Every object stands on z, rot in radians. Vehicles: front = +X, origin on the ground under the rear axle. Boards, stands, banners and course objects: front = -Y, so for a driver with heading h use rot = h - pi/2.
@@ -11,9 +11,10 @@ from rbr_config import load
 SRC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'assets', 'objects')
 VEHICLES = 'e46_compact', 'estate_white', 'estate_grey', 'estate_navy', 'pickup', 'ambulance', 'fire_engine'
 BOARDS = dict(radio_warning=(0, 1), radio_point=(2, 1), stop=(3, 1), finish_warning=(0, 0), finish=(1, 0), start=(2, 0), end=(3, 0))   # cell of boards.png, row 0 at the bottom
+TIME = dict(time_control_warning=(0, 0), time_control=(1, 0))   # cell of boards_time.png: yellow and red clock
 LOGOS = 'frydrych_racing', 'motodesk'
 UNIT = (0, 0), (1, 0), (1, 1), (0, 1)
-STEEL, RUBBER = (.42, .43, .44), (.02, .02, .021)
+STEEL, RUBBER, DARK = (.42, .43, .44), (.02, .02, .021), (.17, .17, .18)
 RED, WHITE, YELLOW, BLACK, WOOD = (.7, .08, .07), (.72, .72, .7), (.8, .6, .05), (.05, .05, .05), (.45, .33, .22)
 CELL = dict(delineator=(0, 0, 256, 1024), hazard=(256, 0, 640, 960), arrows=(640, 0, 2048, 352), warning=(640, 352, 1344, 704))   # pixels of course.png from the upper left; the first two fall to the right, the arrows point left
 PROFILE = (.25, 0, .02), (.292, .02, .13), (.31, .046, .24), (.31, .154, .76), (.292, .18, .87), (.25, .2, .98)   # tyre: radius, height, place across the texture strip
@@ -59,10 +60,10 @@ def vehicle(name, x, y, z, rot=0.):
 
 def board(kind, places):
     """Rally board .7 x .7 m in a tube frame, light and movable. places: (x, y, z, rot). Call once per kind with all places. Frame and feet from photos, sizes partly eyeballed."""
-    if kind not in BOARDS: raise SystemExit(f'board {kind}: use one of {tuple(BOARDS)}')
-    c, w = BOARDS[kind]; bent = kind.startswith('radio'); low = .095 if bent else .02
+    if kind not in {**BOARDS, **TIME}: raise SystemExit(f'board {kind}: use one of {(*BOARDS, *TIME)}')
+    (c, w), (image, nx, ny) = (TIME[kind], ('boards_time', 2, 1)) if kind in TIME else (BOARDS[kind], ('boards', 4, 2)); bent = kind.startswith('radio'); low = .095 if bent else .02
     sheet = lambda y: [(-.35, y, .19), (.35, y, .19), (.35, y, .89), (-.35, y, .89)]
-    f = [(sheet(-.003), (1, 1, 1), [((c+a*.99+.005)/4, (w+b*.99+.005)/2) for a, b in UNIT]), ([sheet(.003)[i] for i in (1, 0, 3, 2)], (.75, .76, .76), None)]
+    f = [(sheet(-.003), (1, 1, 1), [((c+a*.99+.005)/nx, (w+b*.99+.005)/ny) for a, b in UNIT]), ([sheet(.003)[i] for i in (1, 0, 3, 2)], (.75, .76, .76), None)]
     side = [(.3875, 0, low)]+[(.3175+.07*np.cos(t), 0, .8575+.07*np.sin(t)) for t in np.linspace(0, np.pi/2, 4)]
     f += tube(side+[(-x, y, z) for x, y, z in side[::-1]], .0125, STEEL)+tube([(-.38, 0, .1525), (.38, 0, .1525)], .0105, STEEL)
     for x in (-.3875, .3875):
@@ -72,7 +73,7 @@ def board(kind, places):
         for j in (-1, 1):
             a, b = np.array((i*.322, .54+j*.322)), np.array((i*(.374 if j > 0 else .402), .54+j*(.374 if j > 0 else .402))); n = np.array((a[1]-b[1], b[0]-a[0])); n *= (.004 if j > 0 else .0025)/np.hypot(*n)
             for y in (-1, 1): f.append(([(q[0], y*h, q[1]) for q, h in ((a-n, .005), (b-n, .0145), (b+n, .0145), (a+n, .005))[::-y]], (.02, .02, .02) if j > 0 else (.6, .6, .57), None))
-    return lib.interactive('board_'+kind, quads('board_'+kind, f, [material('boards', True), material(None, True)]), lib.prism('col_board', lib.rect(.8, .1, 0), lib.rect(.8, .1, .94)), places, 'TRAFFIC_CONE')
+    return lib.interactive('board_'+kind, quads('board_'+kind, f, [material(image, True), material(None, True)]), lib.prism('col_board', lib.rect(.8, .1, 0), lib.rect(.8, .1, .94)), places, 'TRAFFIC_CONE')
 
 
 def ad_frame(logo, places):
@@ -147,10 +148,43 @@ def _bale():   # straw bale on end in silver foil, straw sticks out on top
     return f
 
 
-def _tent(a=1.5, z=2.1, top=2.9, c=(.68, .68, .66)):
-    p, t = ([(x*k, y*k, h) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for k, h in ((a, z), (.02, top))); f = []
-    for i in range(4): q = (p[i], p[(i+1) % 4], t[(i+1) % 4], t[i]); f += [(q, c, None), (q[::-1], np.array(c)*.6, None)]
-    return f+[q for x, y, _ in p for q in tube([(x, y, 0), (x, y, z)], .025, STEEL, 4)]
+def _tent(a=1.5, leg=1.44, c=(.12, .14, .28)):   # navy pop-up tent: pyramid roof with a valance, four legs
+    p, q = ([(x*a, y*a, z) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for z in (1.9, 2.15)); f = []; top = (0, 0, 3.1)
+    for i in range(4):
+        j = (i+1) % 4
+        for g in ((p[i], p[j], q[j], q[i]), (q[i], q[j], top, top)): f += [(g, c, None), ([(x*.993, y*.993, z-.01) for x, y, z in g[::-1]], np.array(c)*.6, None)]   # inside 1 cm lower: coplanar faces flicker
+    return f+[g for x in (-leg, leg) for y in (-leg, leg) for g in tube([(x, y, 0), (x, y, 2.12)], .025, STEEL, 4)]
+
+
+def _loft(rings, color):   # skin between rings (radius, height) with 10 sides, closed at the bottom
+    o = [[(r*np.cos(t), r*np.sin(t), z) for t in 2*np.pi*np.arange(10)/10] for r, z in rings]
+    return [((p[i], p[(i+1) % 10], q[(i+1) % 10], q[i]), color, None) for p, q in zip(o, o[1:]) for i in range(10)]+[((o[0][0], o[0][i+2], o[0][i+1], o[0][i]), color, None) for i in (1, 3, 5, 7)]
+
+
+def _extinguisher():   # red bottle, label at the front, valve, lever and hose
+    label = [(tuple((.0815*np.sin(t), -.0815*np.cos(t), z) for t, z in ((u, .17), (u+.5, .17), (u+.5, .34), (u, .34))), (.88, .87, .85), None) for u in (-.5, 0)]
+    return _loft(((.075, 0), (.08, .02), (.08, .42), (.055, .48), (.022, .51)), (.73, .13, .13))+label+tube([(0, 0, .5), (0, 0, .56)], .018, (.26, .26, .26))+tube([(0, .02, .56), (0, -.11, .6)], .009, DARK)+tube([(.02, 0, .53), (.09, 0, .5), (.105, 0, .38), (.095, 0, .14)], .011, DARK)
+
+
+def _photocell(z=.5):   # timing photocell: black hooded box, two lenses one above the other in a silver plate, on a small photo tripod; the lenses look at -Y
+    ring = lambda w, h, c, up=0.: [(x, up+v) for x, v in ((-w+c, 0), (w-c, 0), (w, c), (w, h-c), (w-c, h), (-w+c, h), (-w, h-c), (-w, c))]
+    P = lambda q, y=None: (q[0], -.105-.02*q[1]/.12 if y is None else y, z+q[1])   # None: the front edge, the hood reaches further at the top
+    o, n = ring(.0375, .12, .007), ring(.034, .114, .005, .003); f = []
+    for i in range(8):
+        j = (i+1) % 8
+        f += [((P(o[j], .115), P(o[i], .115), P(o[i]), P(o[j])), DARK, None), ((P(n[i], -.075), P(n[j], -.075), P(n[j]), P(n[i])), (.12, .12, .13), None), ((P(o[i]), P(n[i]), P(n[j]), P(o[j])), (.2, .2, .21), None)]
+    for i in (1, 3, 5): f += [((P(n[0], -.075), P(n[i], -.075), P(n[i+1], -.075), P(n[i+2], -.075)), (.67, .67, .67), None), ((P(o[0], .115), P(o[i+2], .115), P(o[i+1], .115), P(o[i], .115)), (.13, .13, .14), None)]
+    for h in (.031, .089):
+        for r, y, c in ((.0245, -.0765, (.13, .13, .14)), (.019, -.078, (.22, .2, .24))):
+            k = [(r*np.cos(t), y, z+h+r*np.sin(t)) for t in 2*np.pi*np.arange(12)/12]; f += [((k[0], k[i], k[i+1], k[i+2]), c, None) for i in range(1, 10, 2)]
+    f.append((((-.0385, .03, z+.03), (-.0385, -.036, z+.03), (-.0385, -.036, z+.09), (-.0385, .03, z+.09)), (.62, .64, .66), None))   # blank label
+    f += tube([(0, .11, z+.025), (0, .16, z+.022)], .008, (.2, .53, .43))+tube([(0, .16, z+.022), (0, .19, z-.03), (0, .2, .2), (0, .24, .012), (0, .4, .006)], .003, (.58, .58, .48), 4)   # plug and cable
+    f += tube([(0, 0, z-.012), (0, 0, z)], .014, (.7, .7, .69), 8)+slab(-.028, .028, -.045, .045, z-.022, z-.012, DARK, True)+slab(-.024, .024, -.038, .038, z-.055, z-.022, DARK, True)   # head
+    f += tube([(0, .03, z-.04), (0, .15, z-.06)], .007, DARK)+tube([(0, .15, z-.06), (0, .2, z-.068)], .011, DARK)+tube([(0, 0, .17), (0, 0, z-.05)], .01, DARK, 8)+tube([(0, 0, .3), (0, 0, .345)], .022, DARK, 8)   # handle, column
+    for t in np.radians((90, 210, 330)):   # legs in two sections, struts
+        g = lambda u: (.21*u*np.cos(t), .21*u*np.sin(t), .33-.323*u)
+        f += tube([(0, 0, .33), g(1)], .007, DARK)+tube([g(.02), g(.5)], .0115, DARK)+tube([g(.46), g(.53)], .015, (.2, .2, .21))+tube([(0, 0, .18), g(.46)], .004, DARK, 4)
+    return f
 
 
 def _rail(l=8.):   # yellow pipes on the concrete edge of a culvert, along Y
@@ -197,10 +231,9 @@ COURSE = dict(   # faces, (length, width, height) of the collision or its two en
     hazard_left=(lambda: _plate('hazard', .44, 1.1, .4)+_post(1.5), (.5, .1, 1.5), SIGN), hazard_right=(lambda: _plate('hazard', .44, 1.1, .4, True)+_post(1.5), (.5, .1, 1.5), SIGN),
     warning=(lambda: _plate('warning', .7, .35, 1.5)+_post(1.85), (.1, .1, 1.85), SIGN), bale=(_bale, (.5, .45, .9), SIGN), bench=(_bench, BENCH, SIGN), cone=(_cone, (.3, .3, .48), 'TRAFFIC_CONE'),
     barrier=(lambda: _striped(-1, 1, .55, .9, 8)+[q for x in (-.8, .8) for q in slab(x-.04, x+.04, -.25, .25, 0, .05, STEEL)+slab(x-.03, x+.03, -.012, .012, .05, .56, STEEL)], (2, .3, .9), 'BANNER_FENCE'),
-    photocell=(lambda: [q for x, y in ((-.22, -.15), (.22, -.15), (0, .25)) for q in tube([(0, 0, .75), (x, y, 0)], .012, BLACK, 4)]+slab(-.06, .06, -.05, .05, .74, .9, STEEL), (.4, .4, .9), 'TRAFFIC_CONE'),
-    extinguisher=(lambda: tube([(0, 0, 0), (0, 0, .5)], .08, RED, 8)+slab(-.03, .03, -.03, .03, .5, .6, BLACK), (.2, .2, .6), 'TRAFFIC_CONE'),
+    photocell=(_photocell, (.3, .3, .62), 'TRAFFIC_CONE'), extinguisher=(_extinguisher, (.18, .18, .58), 'TRAFFIC_CONE'),
     table=(lambda: slab(-.8, .8, -.35, .35, .7, .74, WHITE, True)+[q for x in (-.72, .72) for y in (-.3, .3) for q in tube([(x, y, 0), (x, y, .7)], .015, STEEL, 4)], (1.6, .7, .74), 'BANNER_FENCE'),
-    tent=(_tent, (3., 3., 2.1), FIXED), rail=(_rail, (.12, 8., 1.05), FIXED), logs=(_logs, (4., 2.5, 1.4), FIXED),
+    tent=(_tent, (2.88, 2.88, 2.12), FIXED), rail=(_rail, (.12, 8., 1.05), FIXED), logs=(_logs, (4., 2.5, 1.4), FIXED),
     pallets=(lambda: [q for k in range(8) for q in slab(-.6, .6, -.4, .4, k*.145+.09, k*.145+.13, WOOD, True)+slab(-.6, .6, -.38, -.28, k*.145, k*.145+.09, WOOD)+slab(-.6, .6, .28, .38, k*.145, k*.145+.09, WOOD)], (1.2, .8, 1.16), FIXED))
 
 
@@ -280,7 +313,7 @@ def demo(lib_, ground):
     """Every object once, on the grass beside the first 100 m of the demo stage."""
     at = lambda x, y: (x, y, ground.z(x, y))
     for i, n in enumerate(VEHICLES): vehicle(n, *at(5+i*9, -14), np.pi/2)
-    for i, n in enumerate(BOARDS): board(n, [(*at(5+i*2, -9), 0.)])
+    for i, n in enumerate((*BOARDS, *TIME)): board(n, [(*at(5+i*2, -9), 0.)])
     for i, n in enumerate(LOGOS): ad_frame(n, [(*at(24+i*5, -9), 0.)]); banner(n, *at(34+i*5, -9), 0.)
     for i, n in enumerate(COURSE): course(n, [(*at(5+i*5, -20), 0.)])
     for i, n in enumerate(PATTERN): tyres(n, [at(5+i*8+j*1.5, -23.5) for j in range(4)], 3+i % 2)

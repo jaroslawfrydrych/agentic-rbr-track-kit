@@ -77,7 +77,7 @@ No Node? Copy `skills/agentic-rbr-track-kit` into your project. [INSTALL.md](INS
 | Environments | City, countryside, tarmac, gravel, snow |
 | Data sources | National map services, orthophoto, LiDAR, buildings, licences |
 | Scripts | Data download, terrain, mesh, textures, scene, shadows, checks, export |
-| Example objects | E46 Compact rally car, six other low-poly vehicles, rally boards, Frydrych Racing and MotoDesk banners: standing and hanging, tyre stacks in several colours, posts against cutting, arrow boards, temporary fence with black sheets, cones, park bench, bridge railing, tent and more |
+| Example objects | E46 Compact rally car, six other low-poly vehicles, rally boards with time control clocks, Frydrych Racing and MotoDesk banners: standing and hanging, tyre stacks in several colours, posts against cutting, arrow boards, temporary fence with black sheets, cones, timing photocells, extinguisher, park bench, bridge railing, marshal tent and more |
 | Project documents | Markdown templates for the brief, route, sources, gaps, decisions, review and log |
 
 ![Example objects: rally car, fire engine and ambulance, boards, banners](docs/images/example-objects.jpg)

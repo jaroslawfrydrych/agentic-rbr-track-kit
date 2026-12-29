@@ -62,7 +62,7 @@ Potem powiedz: *„Przygotuj ten projekt z agentic-rbr-track-kit. Chcę zrobić 
 
 Praca idzie od ogółu do szczegółu, małymi krokami: najpierw siatka dróg i terenu, potem budynki, zieleń, materiały i horyzont, a na końcu sama trasa, cienie i eksport. Po każdym kroku dostajesz zrzuty ekranu i od razu zgłaszasz poprawki, zanim dojdą kolejne detale.
 
-W kicie są też gotowe obiekty: rajdowe E46 Compact, sześć innych pojazdów low poly, tablice rajdowe oraz banery Frydrych Racing i MotoDesk (stojące i wiszące), słupki z opon w kilku kolorach, słupki przeciw cięciu, tablice ze strzałkami, płot tymczasowy z czarną folią, pachołki, ławka parkowa, barierka mostku, namiot i inne.
+W kicie są też gotowe obiekty: rajdowe E46 Compact, sześć innych pojazdów low poly, tablice rajdowe (także PKC z zegarem) oraz banery Frydrych Racing i MotoDesk (stojące i wiszące), słupki z opon w kilku kolorach, słupki przeciw cięciu, tablice ze strzałkami, płot tymczasowy z czarną folią, pachołki, fotocele, gaśnice, ławka parkowa, barierka mostku, namiot sędziowski i inne.
 
 ![Przykładowe obiekty](docs/images/example-objects.jpg)
 
