@@ -14,8 +14,8 @@ Zestaw wyrósł z pracy nad tym odcinkiem: 5,4 km asfaltu wokół toru wyścigó
 |---|---|
 | ![Szykana z opon w alei](docs/images/sluzewiec-chicane.jpg) | ![Stara trybuna](docs/images/sluzewiec-old-stand.jpg) |
 | Szykana z opon w alei | Stara trybuna |
-| ![Zużyta kostka przy nowej trybunie](docs/images/sluzewiec-new-stand.jpg) | ![Brama oznaczona oponami i taśmą](docs/images/sluzewiec-gate.jpg) |
-| Zużyta kostka przy nowej trybunie | Brama oznaczona oponami i taśmą |
+| ![Płot tymczasowy z czarną folią przy nowej trybunie](docs/images/sluzewiec-new-stand.jpg) | ![Brama oznaczona oponami i taśmą](docs/images/sluzewiec-gate.jpg) |
+| Płot tymczasowy z czarną folią przy nowej trybunie | Brama oznaczona oponami i taśmą |
 | ![Styk płyt, asfaltu i trawy](docs/images/sluzewiec-tyres.jpg) | ![Stare oznakowanie przy wysepce](docs/images/sluzewiec-island.jpg) |
 | Styk płyt, asfaltu i trawy | Stare oznakowanie przy wysepce |
 | ![Łuk za pierwszą bramą](docs/images/sluzewiec-benches.jpg) | ![Nowa trybuna oczami kibica](docs/images/sluzewiec-spectator.jpg) |
@@ -62,11 +62,11 @@ Potem powiedz: *„Przygotuj ten projekt z agentic-rbr-track-kit. Chcę zrobić 
 
 Praca idzie od ogółu do szczegółu, małymi krokami: najpierw siatka dróg i terenu, potem budynki, zieleń, materiały i horyzont, a na końcu sama trasa, cienie i eksport. Po każdym kroku dostajesz zrzuty ekranu i od razu zgłaszasz poprawki, zanim dojdą kolejne detale.
 
-W kicie są też gotowe obiekty: rajdowe E46 Compact, sześć innych pojazdów low poly, tablice rajdowe oraz banery Frydrych Racing i MotoDesk (stojące i wiszące), słupki z opon w kilku kolorach, słupki przeciw cięciu, tablice ze strzałkami, pachołki, ławka parkowa, barierka mostku, namiot i inne.
+W kicie są też gotowe obiekty: rajdowe E46 Compact, sześć innych pojazdów low poly, tablice rajdowe oraz banery Frydrych Racing i MotoDesk (stojące i wiszące), słupki z opon w kilku kolorach, słupki przeciw cięciu, tablice ze strzałkami, płot tymczasowy z czarną folią, pachołki, ławka parkowa, barierka mostku, namiot i inne.
 
 ![Przykładowe obiekty](docs/images/example-objects.jpg)
 
-![Obiekty przy trasie: opony, słupki, tablice, pachołek, barierka](docs/images/example-course.jpg)
+![Obiekty przy trasie: opony, słupki, tablice, pachołek, barierka, płot tymczasowy z czarną folią](docs/images/example-course.jpg)
 
 Potrzebujesz Blendera 5.3.x, dodatku RBR Track Exporter 1.0.0-rc.8 i Pythona 3.10+. Sama gra (Windows) jest konieczna tylko do testu.
 

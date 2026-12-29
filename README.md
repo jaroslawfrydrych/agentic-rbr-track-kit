@@ -16,8 +16,8 @@ The kit grew out of this stage: a 5.4 km tarmac loop around the Służewiec hors
 |---|---|
 | ![Tyre chicane on the avenue](docs/images/sluzewiec-chicane.jpg) | ![The old grandstand](docs/images/sluzewiec-old-stand.jpg) |
 | Tyre chicane on the avenue | The old grandstand |
-| ![Worn paving by the new grandstand](docs/images/sluzewiec-new-stand.jpg) | ![Gate marked with tyres and tape](docs/images/sluzewiec-gate.jpg) |
-| Worn paving by the new grandstand | Gate marked with tyres and tape |
+| ![Temporary fence with black sheets by the new grandstand](docs/images/sluzewiec-new-stand.jpg) | ![Gate marked with tyres and tape](docs/images/sluzewiec-gate.jpg) |
+| Temporary fence with black sheets by the new grandstand | Gate marked with tyres and tape |
 | ![Slabs, asphalt and grass meet](docs/images/sluzewiec-tyres.jpg) | ![Old road markings at an island](docs/images/sluzewiec-island.jpg) |
 | Slabs, asphalt and grass meet | Old road markings at an island |
 | ![The curve behind the first gate](docs/images/sluzewiec-benches.jpg) | ![The new grandstand as a spectator sees it](docs/images/sluzewiec-spectator.jpg) |
@@ -77,12 +77,12 @@ No Node? Copy `skills/agentic-rbr-track-kit` into your project. [INSTALL.md](INS
 | Environments | City, countryside, tarmac, gravel, snow |
 | Data sources | National map services, orthophoto, LiDAR, buildings, licences |
 | Scripts | Data download, terrain, mesh, textures, scene, shadows, checks, export |
-| Example objects | E46 Compact rally car, six other low-poly vehicles, rally boards, Frydrych Racing and MotoDesk banners: standing and hanging, tyre stacks in several colours, posts against cutting, arrow boards, cones, park bench, bridge railing, tent and more |
+| Example objects | E46 Compact rally car, six other low-poly vehicles, rally boards, Frydrych Racing and MotoDesk banners: standing and hanging, tyre stacks in several colours, posts against cutting, arrow boards, temporary fence with black sheets, cones, park bench, bridge railing, tent and more |
 | Project documents | Markdown templates for the brief, route, sources, gaps, decisions, review and log |
 
 ![Example objects: rally car, fire engine and ambulance, boards, banners](docs/images/example-objects.jpg)
 
-![Course objects: tyre stacks, post against cutting, arrow board, warning plates, cone, bale, railing, logs, pallets](docs/images/example-course.jpg)
+![Course objects: tyre stacks, post against cutting, arrow board, warning plates, cone, bale, railing, logs, pallets, temporary fence with black sheets](docs/images/example-course.jpg)
 
 ## How it works
 

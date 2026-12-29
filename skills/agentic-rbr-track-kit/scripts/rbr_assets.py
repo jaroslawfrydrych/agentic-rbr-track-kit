@@ -1,5 +1,5 @@
-"""Ready objects: parked vehicles, rally boards, advertising stands, hanging banners, course objects (posts, arrow boards, cones, benches, railing, tent ...) and stacks of worn tyres.
-Usage in tools/scene_extra.py:   import rbr_assets as A;   A.vehicle('pickup', x, y, z, rot);   A.board('finish', [(x, y, z, rot)]);   A.ad_frame('motodesk', [(x, y, z, rot)]);   A.banner('frydrych_racing', x, y, z, rot);   A.course('delineator_left', [(x, y, z, rot)]);   A.tyres('mixed', [(x, y, z)])
+"""Ready objects: parked vehicles, rally boards, advertising stands, hanging banners, course objects (posts, arrow boards, cones, benches, railing, tent ...), stacks of worn tyres and temporary site fence.
+Usage in tools/scene_extra.py:   import rbr_assets as A;   A.vehicle('pickup', x, y, z, rot);   A.board('finish', [(x, y, z, rot)]);   A.ad_frame('motodesk', [(x, y, z, rot)]);   A.banner('frydrych_racing', x, y, z, rot);   A.course('delineator_left', [(x, y, z, rot)]);   A.tyres('mixed', [(x, y, z)]);   A.site_fence([(x, y, z), ...], sheets=(0, None))
 Usage to try them: put `import rbr_assets as A; A.demo(lib, ground)` in tools/scene_extra.py of a rbr_demo.py stage; it places every object once.
 Every object stands on z, rot in radians. Vehicles: front = +X, origin on the ground under the rear axle. Boards, stands, banners and course objects: front = -Y, so for a driver with heading h use rot = h - pi/2.
 Textures are copied to model/textures of the project (an existing file there is kept, so you can edit it). Vehicles do not tilt: put them on flat ground."""
@@ -19,14 +19,14 @@ CELL = dict(delineator=(0, 0, 256, 1024), hazard=(256, 0, 640, 960), arrows=(640
 PROFILE = (.25, 0, .02), (.292, .02, .13), (.31, .046, .24), (.31, .154, .76), (.292, .18, .87), (.25, .2, .98)   # tyre: radius, height, place across the texture strip
 
 
-def material(name, movable):
+def material(name, movable, alpha=False):
     """Material of one PNG; name None: plain white, coloured by vertex colours."""
     k = f'asset_{name or "plain"}_{"movable" if movable else "fixed"}'; m = bpy.data.materials.get(k)
     if m: return m
     if name:
         to = load().path(f'model/textures/{name}.png'); os.makedirs(os.path.dirname(to), exist_ok=True)
         if not os.path.isfile(to): shutil.copyfile(os.path.join(SRC, name+'.png'), to)
-    return lib.material(k, lib.image(to) if name else lib.plain_image('asset_plain', (1, 1, 1)), type='INTERACTIVE_OBJECT_VISUAL' if movable else 'GEOM_BLOCK')
+    return lib.material(k, lib.image(to) if name else lib.plain_image('asset_plain', (1, 1, 1)), type='INTERACTIVE_OBJECT_VISUAL' if movable else 'GEOM_BLOCK', alpha=alpha)
 
 
 def quads(name, faces, mats):
@@ -252,6 +252,30 @@ def _stack(name, colors, count, g, mat, n):
     return lib.mesh(name, V, F, [mat], uv=np.array(U)[:, [0, 1, 2, 0, 2, 3]].reshape(-1, 3, 2), color=np.repeat(np.minimum(c, lib.MAX_WHITE)[:, None], 3, 1))
 
 
+def site_fence(joints, sheets=(None,)):
+    """Open row of temporary fence panels, 3.5 x 2 m, between joints [(x, y, z), ...] exactly 3.5 m apart, z = ground. One concrete foot under every joint and end, a clamp between panels. Everything is movable and heavy (TRAFFIC_PIG).
+    sheets: per panel 0-5 = black plastic sheet tied to the wires, each with other folds (4 has a loose corner), None = bare wires; a shorter list repeats. Sizes given by a user, sheets eyeballed from photos.
+    The front of a sheet looks to the right of the row direction. Panels stay upright: each stands on its higher joint, so neighbouring joints may differ by at most .1 m."""
+    J = np.array(joints, float); d = np.diff(J, axis=0); n = len(d)
+    if n < 1 or not len(sheets) or not set(sheets) <= {None, *range(6)}: raise SystemExit('site_fence: give at least 2 joints, and sheets as a list of 0-5 or None')
+    for i, (x, y, z) in enumerate(d):
+        if abs(np.hypot(x, y)-3.5) > .02: raise SystemExit(f'site_fence: joints {i} and {i+1} are {np.hypot(x, y):.2f} m apart; a panel is 3.5 m')
+        if abs(z) > .1: raise SystemExit(f'site_fence: joints {i} and {i+1} differ by {abs(z):.2f} m in height; at most .1 m, or the panel leaves its foot')
+        if i and d[i-1, :2]@(x, y) < -.1: raise SystemExit(f'site_fence: the row turns by more than 90 degrees at joint {i}; the panels would touch')
+    rot = np.arctan2(d[:, 1], d[:, 0]); u = np.c_[np.cos(rot), np.sin(rot)]; b = np.r_[u[:1], u[:-1]+u[1:], u[-1:]]; panels = {}   # b: direction of each foot, on the bisector
+    for i in range(n): panels.setdefault((sheets[i % len(sheets)], i < n-1), []).append((*(J[i, :2]+J[i+1, :2])/2, J[i:i+2, 2].max(), rot[i]))
+    pipe, concrete, out = (.3, .32, .33), (.36, .35, .33), []; mats = [material('site_fence', True, True), material(None, True)]
+    for (w, clamp), places in panels.items():
+        k = f'site_fence_{"bare" if w is None else w}{"" if clamp else "_end"}'; c, q = (6 if w is None else w) % 2/2, 1-(6 if w is None else w)//2/4
+        f = [([(-1.75, 0, .08), (1.75, 0, .08), (1.75, 0, 2.08), (-1.75, 0, 2.08)], WHITE, ((c, q-.25), (c+.5, q-.25), (c+.5, q), (c, q)))]   # one plane, seen from both sides
+        for x0, x1, z0, z1 in ((-1.75, -1.725, 0, 2.08), (1.725, 1.75, 0, 2.08), (-1.725, 1.725, .155, .18), (-1.725, 1.725, 2.025, 2.05)): f += slab(x0, x1, -.0125, .0125, z0, z1, pipe, True)
+        if clamp: f += slab(1.71, 1.79, -.03, .03, 1.5, 1.56, STEEL, True)
+        out += lib.interactive(k, quads(k, f, mats), lib.prism('col_'+k, lib.rect(3.38, .08, .17), lib.rect(3.38, .08, 2.05)), places)   # starts above the foot (.15): shapes that touch push each other
+    R = [lib.rect(.24, .7, 0), lib.rect(.24, .7, .08), lib.rect(.18, .6, .15)]; f = [((p[i], p[j], q[j], q[i]), concrete, None) for p, q in zip(R, R[1:]) for i in range(4) for j in [(i+1) % 4]]+[(R[2], concrete, None)]
+    f += [([(x, y+t, .154) for x, y, _ in lib.rect(.07, .06, 0)], BLACK, None) for t in (-.23, -.13, .13, .23)]   # spare holes
+    return out+lib.interactive('site_fence_foot', quads('site_fence_foot', f, mats[1:]*2), lib.prism('col_site_fence_foot', lib.rect(.24, .7, 0), lib.rect(.2, .64, .15)), [(*p, np.arctan2(y, x)) for p, (x, y) in zip(J, b)])
+
+
 def demo(lib_, ground):
     """Every object once, on the grass beside the first 100 m of the demo stage."""
     at = lambda x, y: (x, y, ground.z(x, y))
@@ -260,3 +284,4 @@ def demo(lib_, ground):
     for i, n in enumerate(LOGOS): ad_frame(n, [(*at(24+i*5, -9), 0.)]); banner(n, *at(34+i*5, -9), 0.)
     for i, n in enumerate(COURSE): course(n, [(*at(5+i*5, -20), 0.)])
     for i, n in enumerate(PATTERN): tyres(n, [at(5+i*8+j*1.5, -23.5) for j in range(4)], 3+i % 2)
+    site_fence([at(5+i*3.5, -27) for i in range(8)], (0, 1, 2, 3, 4, 5, None))
