@@ -23,6 +23,7 @@ What each script does, which files connect them, and how to write a script for o
 | `rbr_ortho_reproject` | join orthophoto sheets in the project CRS | GeoTIFF files | one PNG with a world file | Python |
 | `rbr_coverage` | does the orthophoto cover the driven line? | GeoTIFF files, `line.csv` | text, exit code | Python |
 | `rbr_lidar_raster` | picture of heights above the ground | LAZ files | one PNG with a world file | Python |
+| `rbr_lidar_trees` | find trees the map does not show, with heights; positions are crown tops, check them on the orthophoto | LAZ files; optional `plants.csv` | a new CSV with rows for `plants.csv` | Python |
 | `rbr_ground_points` | collect ground points in one CRS | LAZ files | `model/ground.npy` | Python |
 | `rbr_profile` | height profile along the line, hints for bumps | `ground.npy`, `line.csv` | CSV | Python |
 | `rbr_kerb_steps` | kerb heights along surface edges | `surfaces.geojson`, `ground.npy` | CSV | Python |
@@ -37,6 +38,7 @@ What each script does, which files connect them, and how to write a script for o
 | `rbr_mesh` | ground mesh | `classes.npz`, `ground.npy`; optional `line.csv`, `bumps.csv`, kerb CSV | `mesh.npz`, `mesh_gaps.csv` | Python, starts Blender itself |
 | `rbr_textures` | draw plain textures, no photos needed | season | `model/textures/`, `model/grip_masks/` | Python |
 | `rbr_grip` | which part of a ground texture has which grip (16 x 16 maps), live page with `--watch` | `grip_masks/`, `stage.json`; optional `sources/route/grip_paint.json` | `grip.json`, `grip.html`, `grip.js` | Python |
+| `rbr_conditions` | optional: damp, wet and worn pictures for a stage with rain; `--off` goes back to dry only | `model/textures/`, `grip.json` | `model/textures/<state>_<age>/`, `model/conditions.json` | Python |
 | `rbr_surface` | UVs, blending and colour of the ground | `mesh.npz`, `classes.npz`; optional orthophoto (brightness only) | `surface.npz`, entries in `materials.json` | Python |
 | `rbr_scatter` | place listed trees and bushes, grass tufts along the verge | `mesh.npz`, `sources/route/plants.csv` | `objects_plants.npz` | Python |
 | `rbr_backdrop` | distant surroundings, joined to the mesh border | `mesh.npz`; optional terrain model | `objects_backdrop.npz` | Python |

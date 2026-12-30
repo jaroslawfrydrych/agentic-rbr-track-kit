@@ -111,5 +111,6 @@ if stage:
         p = np.array([np.interp(float(ln['start']), ln['d'], ln['P'][:, i]) for i in range(3)]); r = car.rotation_euler.z; x, y = p[:2]+3.6*np.array([np.cos(r), np.sin(r)]); z = ground.z(x, y); lib.start_clock(a.clock, x, y, p[2] if z is None else z, r)
 x = cfg.path('tools/scene_extra.py')
 if os.path.isfile(x): exec(compile(open(x, encoding='utf-8').read(), x, 'exec'), dict(lib=lib, cfg=cfg, sc=sc, ob=ob, ground=ground, line=line, stage=stage, np=np, bpy=bpy, __file__=x, __name__='scene_extra')); print('tools/scene_extra.py: done')
+if os.path.isfile(f := cfg.path('model/conditions.json')): import rbr_conditions; rbr_conditions.apply(cfg.path('model/textures'), f)
 if plain: print('plain colours, no texture in model/textures:', ', '.join(sorted(plain)))
 bpy.context.preferences.filepaths.save_version = 0; bpy.ops.wm.save_as_mainfile(filepath=cfg.path('model/stage.blend'), compress=True); print('saved', cfg.path('model/stage.blend'))
