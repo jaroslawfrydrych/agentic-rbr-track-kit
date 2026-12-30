@@ -60,7 +60,7 @@ Core order, once the data is ready:
 ```
 rbr_ground_points -> rbr_classes -> rbr_kerb_steps -> rbr_mesh
   -> your tools/ scripts (write model/objects_*.npz)
-  -> rbr_textures -> rbr_grip -> rbr_surface -> rbr_scatter -> rbr_backdrop
+  -> rbr_textures -> rbr_grip -> rbr_surface -> rbr_backdrop -> rbr_scatter
   -> rbr_line -> rbr_collision_objects -> rbr_check_walls -> rbr_scene
   -> checks -> rbr_export --trial -> rbr_shadows (last) -> rbr_export
 ```
@@ -152,7 +152,7 @@ To compare the model with an onboard film, `rbr_film_frames.py` cuts out frames 
 **Goal:** a complete horizon.
 **Inputs:** coarse terrain, building or forest masses.
 
-1. Run `rbr_backdrop`. Anything the car can never reach belongs to the Super Bowl; see "Super Bowl" in [mesh.md](mesh.md).
+1. Run `rbr_backdrop`. Anything the car can never reach belongs to the Super Bowl; see "Super Bowl" in [mesh.md](mesh.md). Then run `rbr_scatter --far` for trees past about 100 m.
 2. A closed venue needs its whole boundary, including what is seen past the finish.
 
 **Exit check:** views in all directions from several points on the route show no void and no hard end of the world.

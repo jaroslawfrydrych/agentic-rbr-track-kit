@@ -105,7 +105,7 @@ def main():
     C = np.repeat(np.where(O == 2, .85, .9*(.5+.5*np.clip(N[:, 2], 0, 1)))[:, None, None], 9, 1).reshape(-1, 3, 3)      # same slope light as rbr_surface.py
     sky = rim[:, 2].max(); hill = V[NB:NB+len(P)-SECTORS, 2].max()
     np.savez_compressed(cfg.path('model/objects_backdrop.npz'), V=V.astype('float32'), F=F.astype('int32'), uv=UV.astype('float32'), color=C.astype('float32'), mat=M.astype('int32'), materials=['backdrop', 'backdrop_trees'], obj=O.astype('int32'), names=names)
-    j = cfg.path('model/materials.json'); J = json.load(open(j, encoding='utf-8')) if os.path.isfile(j) else {}; J['backdrop'] = {'texture': a.texture+'.png', 'alpha': False, 'type': 'SUPER_BOWL'}; J['backdrop_trees'] = {'texture': 'treeline.png', 'alpha': True, 'type': 'SUPER_BOWL'}; json.dump(J, open(j, 'w', encoding='utf-8'), indent=1)
+    j = cfg.path('model/materials.json'); J = json.load(open(j, encoding='utf-8')) if os.path.isfile(j) else {}; J['backdrop'] = {'texture': a.texture+'.png', 'alpha': False, 'type': 'SUPER_BOWL'}; J['backdrop_trees'] = {'texture': 'treeline.png', 'alpha': True, 'type': 'SUPER_BOWL', 'clamp': True}; json.dump(J, open(j, 'w', encoding='utf-8'), indent=1)
     print(f'model/objects_backdrop.npz: {len(F)} triangles (land {len(S)}), {NB} edge vertices shared with the mesh; land up to {hill-sky:+.1f} m against the highest edge point')
     if len(F) > a.max: print(f'WARNING: over the budget of {a.max}: {NB} edge vertices alone need {NB} triangles. Lower --radius, or thin the edge in rbr_mesh.py')
     for t in {a.texture+'.png'} | ({'treeline.png'} if a.treeline else set()):

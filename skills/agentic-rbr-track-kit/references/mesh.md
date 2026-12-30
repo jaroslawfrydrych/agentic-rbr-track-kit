@@ -165,6 +165,7 @@ Leave about 4 m without bumps at each joint to asphalt. Use a fixed random seed 
 ## Super Bowl
 - Put background the car can never reach in the Super Bowl. It is always drawn; the same objects in Near alone disappear with distance.
 - Keep it light: the two examples use about 1,000–1,400 triangles (measured). The reference project used about 12,000; performance not measured.
+- Trees between the near ones and the horizon: `rbr_scatter --far`, 4 triangles each, on top of the budget above. 400 of them were 1,600 triangles on the demo [measured; not seen in the game].
 - A useful border: the edge of the ground mesh. Leave no visible gap between them.
 
 ## Collision of objects

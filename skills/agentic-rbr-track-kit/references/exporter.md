@@ -285,7 +285,7 @@ Page: [troubleshooting](https://richardburnsrally.github.io/blender-track-export
 | Wrong grip | Fallback not set, or UVs cross a region border |
 | Distant buildings disappear | they are Near only |
 | Horizontal streaks above far trees | the texture wraps: use V Clamp, see [lod.md](lod.md) |
-| Grass tufts too bright | they get no shadow map |
+| Grass tufts too bright | they get no shadow map: `rbr_shadows` darkens those named `tufts_`, others need a site script ([shadows.md](shadows.md)) |
 | Dark, headlights on at noon | sun intensity or extinction too low, see section 9 |
 | Glaring light in some weathers only | that weather or tint set is missing in `TrackSettings` |
 | Colours glow, look too saturated | vertex colour above 1/1.2, or plant textures brightened for the render |

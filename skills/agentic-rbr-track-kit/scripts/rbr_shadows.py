@@ -1,24 +1,27 @@
 """Bakes soft sky shadows onto the ground of model/stage.blend and saves them in it. Always the LAST step before the export: rbr_scene.py builds the scene from zero and drops them.
-Usage: Blender -b model/stage.blend --python-exit-code 1 --python scripts/rbr_shadows.py -- [--px 4] [--samples 64] [--full 15] [--zero 35] [--bounce .3] [--kerb .5] [--kerb-width .6] [--wall 0] [--skip PREFIX ...]
+Usage: Blender -b model/stage.blend --python-exit-code 1 --python scripts/rbr_shadows.py -- [--px 4] [--samples 64] [--full 15] [--zero 35] [--bounce .3] [--kerb .5] [--kerb-width .6] [--wall 0] [--tuft-min .3] [--skip PREFIX ...]
 --px: pixels per metre; try 1 with --samples 8 first. --full, --zero: metres from the driven area where the shadow is at full strength and gone;
 only NEAR ground has a map, so both shrink when the NEAR zone ends earlier.
 --bounce: light added back for walls and ground, which the bake ignores (0 = black under roofs; .3 eyeballed on one site). --kerb: darkness of the band on the road at the foot of a kerb (0 = none), --kerb-width: its width in metres; a kerb below 4 cm gives a weaker band (all eyeballed on one site).
 --wall: darkness of the band on the ground at the foot of walls, fence bases, steps and other upright solid faces (0 = none, the default; .55 fits the reference stage, eyeballed, not seen in the game). Width .6 to 1.2 m by height, full from 40 cm; mesh and bars (texture with alpha) and movable objects get none.
---skip: objects that cast no shadow, by name prefix (flat decals, grass tufts)."""
+--skip: objects that cast no shadow, by name prefix (flat decals). Grass tufts never cast one: it is only noise.
+Tufts have no shadow map, so each one takes the shade of the ground at its foot into its vertex colour, never below --tuft-min (.3, eyeballed; 1 = leave them bright)."""
 import argparse, os, shutil, sys, tempfile, time
 import bpy, numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from rbr_scene_lib import COLOR
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from mathutils.kdtree import KDTree
 
 ap = argparse.ArgumentParser(prog='rbr_shadows.py')
-for n, t, d in (('px', float, 4.), ('samples', int, 64), ('full', float, 15.), ('zero', float, 35.), ('bounce', float, .3), ('kerb', float, .5), ('kerb-width', float, .6), ('wall', float, 0.)): ap.add_argument('--'+n, type=t, default=d)
+for n, t, d in (('px', float, 4.), ('samples', int, 64), ('full', float, 15.), ('zero', float, 35.), ('bounce', float, .3), ('kerb', float, .5), ('kerb-width', float, .6), ('wall', float, 0.), ('tuft-min', float, .3)): ap.add_argument('--'+n, type=t, default=d)
 ap.add_argument('--skip', nargs='*', default=[]); a = ap.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
 sc = bpy.context.scene; ob = bpy.data.objects.get('ground'); t0 = time.time()
 if not hasattr(sc, 'rbr_shadow_bake'): sys.exit('RBR Track Exporter is not enabled in this Blender (install 1.0.0-rc.8; do not run with --factory-startup)')
 if not ob or 'dist_m' not in ob.data.attributes: sys.exit('no object "ground" from rbr_scene.py: open model/stage.blend')
 if any(i.name.startswith('RBR Shadow') for i in bpy.data.images): sys.exit('this scene already has baked shadows: run rbr_scene.py again first')
-if not 0 <= a.full < a.zero or min(a.px, a.samples) <= 0 or not 0 <= a.bounce < 1 or not 0 <= a.kerb <= 1 or not 0 <= a.wall <= 1 or a.kerb_width <= 0: sys.exit('need 0 <= full < zero, px, samples and kerb-width above 0, bounce from 0 to below 1, kerb and wall from 0 to 1')
+if not 0 <= a.full < a.zero or min(a.px, a.samples) <= 0 or not 0 <= a.bounce < 1 or not 0 <= a.kerb <= 1 or not 0 <= a.wall <= 1 or a.kerb_width <= 0 or not 0 <= a.tuft_min <= 1: sys.exit('need 0 <= full < zero, px, samples and kerb-width above 0, bounce from 0 to below 1, kerb, wall and tuft-min from 0 to 1')
 me, u = ob.data, sc.rbr_shadow_bake; node = lambda m: next((n for n in m.node_tree.nodes if n.bl_idname == 'ShaderNodeRBR'), None) if m and m.node_tree else None
 
 KERB_FULL, MAP_PX, TILE = .04, .1, 300.   # m: height of a kerb that gives the full band; pixel and tile of the band map
@@ -123,7 +126,7 @@ d = np.bincount(vi, np.repeat(s, 3), len(me.vertices))/np.maximum(np.bincount(vi
 w = np.clip((a.zero-d)/(a.zero-a.full), 0, 1).astype('float32'); w[vi[np.repeat(far, 3)]] = 0; me.attributes.new(u.strength_attribute, 'FLOAT', 'POINT').data.foreach_set('value', w)
 V = np.zeros(len(me.vertices)*3); me.vertices.foreach_get('co', V); side = np.zeros(len(s), 'int32')
 if 'kerb' in me.attributes: me.attributes['kerb'].data.foreach_get('value', side)
-quiet = lambda o: o.type == 'MESH' and (o.data.rbr_mesh_settings.mesh_type in ('STATIC_SHAPE_COLLISION', 'FENCE') or o.name.startswith(('col_', *a.skip)) or any(n and n.mesh_type == 'SUPER_BOWL' for n in map(node, o.data.materials)))
+quiet = lambda o: o.type == 'MESH' and (o.data.rbr_mesh_settings.mesh_type in ('STATIC_SHAPE_COLLISION', 'FENCE') or o.name.startswith(('col_', 'tufts_', *a.skip)) or any(n and n.mesh_type == 'SUPER_BOWL' for n in map(node, o.data.materials)))
 low = side == 0; side = (side == 1) & (s < a.zero); bands = []
 if a.kerb > 0 and side.any(): f = kerb_foot(V.reshape(-1, 3), vi.reshape(-1, 3), side); bands.append(('kerb', a.kerb, *f, np.full(len(f[0]), a.kerb_width)))
 if a.wall > 0:
@@ -190,5 +193,25 @@ for name, p in full.items():
     v[~m] = 1; p[:, :3] = v[:, None]; v = v[m]
     im.pixels.foreach_set(p.ravel()); im.pack(); found += 1; print(name, tuple(im.size), 'brightness p1/p50/p99', np.percentile(v, [1, 50, 99]).round(3), f'| darkened by objects: {(v < .95).mean():.1%} of the map')
 if not found: sys.exit('no baked shadow image')
+
+
+def shade_tufts(tufts):
+    """Multiplies the vertex colour of every tuft (4 vertices, foot first) by the shadow of the ground under the middle of its foot."""
+    G = V.reshape(-1, 3); T = vi.reshape(-1, 3); tree = BVHTree.FromPolygons(G.tolist(), T.tolist()); uv = np.zeros(len(me.loops)*2, 'float32'); me.uv_layers[u.uv_map].data.foreach_get('uv', uv); uv = uv.reshape(-1, 3, 2)
+    w = np.zeros(len(me.vertices), 'float32'); me.attributes[u.strength_attribute].data.foreach_get('value', w); maps = [full[n][:, 0].reshape(bpy.data.images[n].size[::-1]) for n in full]; out, lost = [], 0
+    for o in tufts:
+        q = np.zeros(len(o.data.vertices)*3); o.data.vertices.foreach_get('co', q); q = q.reshape(-1, 3)
+        if len(q) % 4: sys.exit(f'{o.name}: a tuft must have 4 vertices, foot first, as rbr_scatter.py writes them')
+        q = q.reshape(-1, 4, 3)[:, :2].mean(1)+np.array(o.matrix_world.translation); hit = [tree.ray_cast(Vector((x, y, z+.5)), Vector((0, 0, -1)), 2)[2] for x, y, z in q]
+        ok = np.array([h is not None for h in hit]); lost += (~ok).sum(); f = np.array([h or 0 for h in hit]); A, B, C = np.moveaxis(G[T[f]][..., :2], 1, 0); d = q[:, :2]-A; b, c = B-A, C-A
+        det = b[:, 0]*c[:, 1]-c[:, 0]*b[:, 1]; det[det == 0] = 1; s = (d[:, 0]*c[:, 1]-c[:, 0]*d[:, 1])/det; t = (b[:, 0]*d[:, 1]-d[:, 0]*b[:, 1])/det; k = np.stack([1-s-t, s, t], 1)
+        p = (uv[f]*k[..., None]).sum(1); dark = np.mean([1-m[tuple(np.clip((p[:, ::-1]*m.shape).astype(int), 0, np.array(m.shape)-1).T)] for m in maps], 0)
+        g = np.where(ok, np.clip(1-dark*(w[T[f]]*k).sum(1), a.tuft_min, 1), 1); out.append(g)   # strength 0 = ground without a map
+        i = np.zeros(len(o.data.loops), 'int32'); o.data.loops.foreach_get('vertex_index', i); x = o.data.color_attributes[COLOR].data; y = np.zeros(len(x)*4, 'float32'); x.foreach_get('color', y); y = y.reshape(-1, 4); y[:, :3] *= g[i//4][:, None]; x.foreach_set('color', y.ravel())
+    out = np.concatenate(out); print(f'tufts: {len(out)}, brightness p1/p50/p99', np.percentile(out, [1, 50, 99]).round(3), f'| {(out < .95).mean():.1%} darkened by the ground under them')
+    if lost: print(f'WARNING: {lost} tufts have no ground under them and stay as they are')
+
+
+if tufts := [o for o in sc.objects if o.type == 'MESH' and o.name.startswith('tufts_')]: shade_tufts(tufts)
 if bands: me.attributes.remove(me.attributes['kerb_low'])
 bpy.context.preferences.filepaths.save_version = 0; bpy.ops.wm.save_mainfile(compress=True); print(f'shadows saved in {bpy.data.filepath}, {time.time()-t0:.0f} s')

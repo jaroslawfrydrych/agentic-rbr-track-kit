@@ -68,7 +68,7 @@ Lessons from the countryside stage:
 - **Cut corners.** Cars drag soil and gravel onto the asphalt on the inside of bends. Where a video of a **late** starter shows it, add the picture and the `SPRINKLED` or `COVERED` physics. An early car shows a clean road.
 - **Anti-cut posts** stand on the inside of bends, on the verge. Take each from video ([course-objects.md](course-objects.md)).
 - **Small bridges:** warning plate, then tyre stacks, then railing, in the order the driver meets them ([course-objects.md](course-objects.md)).
-- **Hedges and undergrowth** are rows of separate bushes, not textured boxes ([look.md](look.md)).
+- **Hedges and undergrowth** are rows of separate bushes, not textured boxes: lines and polygons in `plants.geojson` ([look.md](look.md)).
 - **Roadside objects a car can hit** were made movable and heavy: garden fences, signs, thin trees [user decision, one site]. Trees over 6 m are fixed ([exporter.md](exporter.md), section 6).
 
 ## Forest — *proven in part: wooded gorges along a road*
