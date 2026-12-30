@@ -89,6 +89,7 @@ These are made in Blender **before** the export.
 - One frame of the timeline is one metre of the driveline. Markers bound to cameras switch between them.
 - An animated camera position is not exported. Use a fixed position with `look_at_car`; for a drone shot use `helicam` or `follow_path`.
 - The first camera must cover the driveline from 0 m, not from the start line. Replays failed with the first camera at 150 m and the start at 44 m, and worked after the change [game]. `clip_start` changed in the same version, so the cause is not certain.
+- Checked stages: the first camera starts at 0 m in three, at 0.6 m in one, and at 131 m in one official sample [measured]. So a late start does not always break replays, or nobody checked that one. It is still a more likely cause than `clip_start`: a working sample has 10 cameras with a clip of about 0.01 [inferred].
 - Field of view: the exporter takes `camera.angle` as vertical and writes 4/3 of it into the `.dls` [measured]. A normal sensor gave 112°, which the user found too wide. Set `sensor_fit='VERTICAL'` and `sensor_height=20.25`; then a 24 mm lens gives 61°. The official samples mostly use 60°, range 10-90° [measured].
 - Set `clip_start` to 0.1 [not confirmed in the game].
 - A camera 0.45 m above the ground looked under the ground with a `clip_start` of 1.0, and not with 0.1 [renders]. Make preview renders with the same `clip_start` as the export, or you will not see this.

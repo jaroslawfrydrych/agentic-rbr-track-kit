@@ -46,6 +46,7 @@ Send them during the work, without being asked, not only at the end of a phase. 
 - After every visible step, show 2–4 pictures in the chat. If your tool cannot show images, give the full file paths.
 - From the first mesh on: `rbr_scene --no-stage`, then `rbr_view`. Textures and objects are not needed; `--every` and `--at` need the draft line (`rbr_line`), `--cam` does not.
 - Keep the same few cameras for the whole project, so that changes are easy to see. Add a close view of what you just changed.
+- Send separate files of 1600 × 900, not a collage [user decision, one site].
 - After a correction show before and after. `rbr_view` overwrites pictures of the same name, so copy the old ones first. Where a photo or video frame exists, put it beside the model with `rbr_contact_sheet`.
 - With each set write one or two lines: what is new, what is still a placeholder, what you want the user to judge.
 - Go on with work that does not depend on the answer. Wait at the exit checks that need the user, and when a wrong guess would mean redoing the layer.

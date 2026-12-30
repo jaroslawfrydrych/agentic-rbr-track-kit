@@ -68,6 +68,7 @@ Method: make the **whole list of differences** first, in `docs/REVIEW.md`; then 
 - A work copy without one of the texture folders can build without an error and give other plants. Compare the list of textures with the original.
 - Several agents in one folder: agree who owns which file, hand over small patches with exact anchors, and never copy an older version of a file over a newer one. One session applies the patches and builds.
 - Adding a random texture or object in the middle of a list changes all later ones. Use a separate seed and add at the end.
+- To remove one random person, still draw the random numbers and only skip placing them. A shorter input row changes all later groups [code].
 - A checker that reuses the detection code of the generator repeats its mistakes and reports nothing. Measure the visible mesh again in the checker.
 - Test the ground along a wall, not only at its middle. A roof edge or terrace can be out of reach at one end and at bumper height at the other [measured].
 - Weld vertices that are a few centimetres apart before building a mesh, or Blender's `mesh.validate()` removes faces.
@@ -80,6 +81,8 @@ Method: make the **whole list of differences** first, in `docs/REVIEW.md`; then 
 - A picture from yesterday is not evidence. Compare the time of a render with the time of the `.blend`.
 - `BadZipFile` while reading an `.npz` usually means that another process is writing it. Look for a second session before you look for a bug.
 - Two faces in the same place, back to back, flicker. Use one face with backface culling off.
+- Blender draws both sides, so back-to-back faces flicker in a render even where the game should draw one [unverified]. For a video turn backface culling on in a copy, and move faces that look the same way 1 cm apart. To find them compare planes, not vertices.
+- A render script that runs another script with `exec` can lose its camera and give pictures of the sky only. Read `scene.camera` after it.
 - To try another texture in a preview render, change the image **inside** the `ShaderNodeRBRTexture` node (type `CUSTOM GROUP`, image in its `node_tree`). EEVEE reads it there. Do not save the `.blend`.
 - A marker bound to a camera overrides the camera you set for a render. Remove the markers or set the frame.
 - `--factory-startup` disables the add-on. Start without it.
@@ -117,6 +120,7 @@ Method: make the **whole list of differences** first, in `docs/REVIEW.md`; then 
 - Zip with the folder layout of the game. After a copy over the network compare checksums.
 - A running game locks `.trk`, `.col`, `.mat` and `_textures.rbz`. Copying over them gave a mix of two versions [measured]. Close the game, copy the new files beside the old ones, then swap the names.
 - An update replaces only the files of the stage. Leave `lbsloading.log`, `Tracks.ini`, `TrackSettings.ini` and `Plugins/` as the user has them.
+- Before you replace files on the game computer, compare the installed files with the zip of the installed version by checksum: the user may have changed them. Keep the old zip until the new version works. `scripts/rbr_install.py` does this [worked once].
 
 ## Camera from one video frame
 Use this when a view has to match a frame closely.

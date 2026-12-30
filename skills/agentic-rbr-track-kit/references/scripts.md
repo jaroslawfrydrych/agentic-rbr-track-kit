@@ -186,7 +186,7 @@ Default surface classes: `grass`, `asphalt`, `concrete`, `paving`, `pavement`, `
 `model/materials.json` maps a name to settings. An entry can use the full material name, the name without `_near`, or only the class. The most exact entry wins:
 
 ```json
-{"asphalt": {"texture": "asphalt.png", "physical": "TARMAC_COARSE_CLEAN_DRY"},
+{"asphalt": {"texture": "asphalt.png", "physical": "TARMAC_FINE_CLEAN_DRY"},
  "hedge": {"texture": "hedge.png", "alpha": true, "type": "OBJECT_BLOCK", "block": "NEAR"}}
 ```
 

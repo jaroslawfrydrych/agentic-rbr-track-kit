@@ -100,6 +100,12 @@ Textures that shimmer, bleed, repeat or show streaks at a distance: [lod.md](lod
 - Overcast light needs no strong directional shadows; sunny light must match date and hour.
 - Start with **one** tint set and one weather while building; before you hand the stage over, fill all day weathers ([exporter.md](exporter.md), section 9). Each further tint set needs its own shadows. Each ticked surface state (Dry, Damp, Wet) needs an image for every texture.
 
+## Blender renders and the game
+- The preview render is darker than the game. For a picture close to the game: no lamps, exposure +0.75 EV, and sky and fog colours divided by the exposure [one site, overcast].
+- Median colour (sRGB) there, render / game / onboard video [measured]: asphalt 130,128,121 / 130,128,129 / 141,137,138; grass 110,117,73 / 114,118,85 / 103,120,68; trees 92,87,76 / 97,93,89 / 96,90,89.
+- Fog as a volume in the World turns the car black. Use a box with a volume [renders].
+- Arrow heads painted on the road: build them as quads from their corners.
+
 ## New ground texture invisible or too dark?
 Check in this order: grass clumps covering it; brightness of the vertex colour; blend alpha. Compare colours on a render and a photo of the same place, **after** baking shadows.
 

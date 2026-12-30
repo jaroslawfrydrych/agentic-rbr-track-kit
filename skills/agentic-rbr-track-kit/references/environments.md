@@ -38,6 +38,7 @@ From one urban site, unless marked.
 - Old asphalt laid on concrete slabs may be smoother than the rest. Give it its own class if a source shows it.
 - Sand collects along kerbs, up to about 1 m wide [eyeballed]. Use the edge blend.
 - Paving with many joints, such as hexagonal slabs, is an even roughness. Do not model it as single bumps.
+- Step between old hexagonal concrete slabs when it cannot be measured: 2 cm [user decision, one site].
 - Take the outline of patches from the orthophoto. Do not take colours of small objects from compressed video.
 - Before you add a bump, check that the LiDAR mesh does not have it already.
 - Where a shortcut is possible, first look for what blocks it in reality: tyres, tape, blocks. Ask the user before you add something.
@@ -50,6 +51,7 @@ From one urban site, unless marked.
 - **Mesh focus:** kerbs, junctions, squares, gates, manholes.
 - **Roadside collision:** buildings, walls, posts, fences, parked objects.
 - **Objects:** lamps, signs, bollards, street trees, hedges.
+- **Lamps:** the arm of a single lamp is at right angles to its row and points to the main carriageway; a lamp outside a row is at right angles to the road edge; lamps on a median are double, with the arms across [user, one site]. Count all asphalt, not only the driven part, or lamps turn round where the route leaves the road. The rule agreed with 6 lamps in LiDAR within 1 to 23° [measured].
 - **Not proven:** tram tracks and overhead wires, continuous old-town blocks, viaducts, tunnels.
 
 ## Village and open countryside — *proven on one stage*
@@ -119,6 +121,8 @@ Look for changes of asphalt, patches, broken edges and dirt at corner cuts. Rule
 - The exporter can derive damp and wet physical maps from the dry ones.
 - The state of the road is separate from the weather: it does not come from the World [exporter code, not tested in the game].
 - How much darker one official sample is [measured in its textures]: asphalt × 0.76 when damp and × 0.45 when wet; most other textures about 20 and 40 lower per channel, banners about 15 and 25. Wear changes little in the grip of two finished asphalt stages: about 6 of 32 maps, where the edge of the road goes CLEAN, SPRINKLED, COVERED and the driven lane stays clean [measured].
+- Average brightness (0-255) on a finished gravel stage, dry / damp / wet: ground 94 / 80 / 52, road 148 / 130 / 58. Worn is only a few units darker than new [measured].
+- `scripts/rbr_conditions.py` makes the damp, wet, normal and worn pictures from the dry ones. Run it after every script that writes textures. The scene build stops if a variant is older than its dry picture.
 - All states with three ages make the package large, see "Size" in [exporter.md](exporter.md), section 10.
 - Puddles: use evidence or low points of the mesh. Water Splash quads can be limited to wet weather ([mesh types](https://richardburnsrally.github.io/blender-track-exporter/objects-mesh.html)); a ford is active in all weathers.
 - Rain, snow and fog are weather settings of the World ([world settings](https://richardburnsrally.github.io/blender-track-exporter/world-settings.html)).

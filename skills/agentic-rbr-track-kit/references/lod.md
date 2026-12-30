@@ -35,6 +35,7 @@ Ground zones in detail: [mesh.md](mesh.md). The metres above are [guess]; the gr
 Rules:
 - Choose the level by **what the driver can reach and see**, not by distance alone. A tree 60 m away behind a building can be simple. A tower at 300 m on open ground must never disappear.
 - On a large open area move trees and lamps farther than about 100 m from the driveline to the Super Bowl. In the reference project they popped in and out while the car approached [game]. The result of the move is not confirmed in the game.
+- Sort trees by the outline of the crown, not by the trunk. One crown reached 0.94 m over the border and stopped the build [one site].
 - Never put the same object in Near **and** Any at the same place: the two surfaces flicker.
 - A Near and a Far version may overlap between about 550 and 600 m. Give them the same silhouette and average colour, so that the change is not noticed.
 - Ground levels must share vertices at the border. A dense edge against a coarse edge leaves T-junctions and visible cracks: stitch them with triangles.
@@ -52,7 +53,15 @@ Rules:
 Background vehicles drawn by a script came to 702-796 triangles, each with its own 1024×512 atlas [measured]. Six of them are bundled, see `course-objects.md`. Do not use photos of real cars as skins for them; blur number plates.
 
 - **Lamps of parked cars:** a lamp that is off is grey glass, without large bright spots of colour. Judge its size against the number plate (520 mm wide in most of Europe).
+  - What the user accepted: one dark lens with a soft highlight inside grey glass, no strong orange or blue [renders, one site].
+  - A corner lamp lies on two projections: give its outline the same height on both sides of the seam, not above the corner of the seam.
+  - Mirrored AMBULANCE text belongs on the bonnet only.
+  - Judge renders from all four corners, not the atlas.
 - **Low poly from a detailed model:** simplify without the symmetry option, then cut the result in half and mirror it [one site].
+  - Order that worked [one site, not seen in the game]: rays onto a closed shell, close gaps, simplify without symmetry, cut and mirror. Symmetry inside the simplifier, or snapping to the axis, made fins.
+  - Give the size of the closing window in metres, not in grid cells. Close on radius × cosine of the angle: a plain maximum and minimum left a ridge of about 1 cm on a flat roof; after the change the error was within 2 mm [measured].
+  - Texture: each triangle takes one flat projection by its normal. Weaken the top projection on steep fronts and tailgates, or grille and badge stretch.
+  - Compare the source and the low poly side by side from the same cameras, with front and rear on the axis.
 
 ## Texture sizes and files
 
