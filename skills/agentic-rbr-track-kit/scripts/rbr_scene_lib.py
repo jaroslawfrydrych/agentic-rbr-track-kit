@@ -99,10 +99,11 @@ def paint_grip(i, im, maps):
                 for cell, n in zip(row.cols, names): cell.material_id = physical_id(n)
 
 
-def material(name, tex, tex2=None, type='GEOM_BLOCK', block='ANY', collision=False, physical='TARMAC_FINE_CLEAN_DRY', alpha=False, invisible=False, sway=False, grip={}):
+def material(name, tex, tex2=None, type='GEOM_BLOCK', block='ANY', collision=False, physical='TARMAC_FINE_CLEAN_DRY', alpha=False, invisible=False, sway=False, grip={}, clamp=False):
     """RBR Shader material. tex, tex2: Blender images. type: GEOM_BLOCK (block NEAR|ANY|FAR), OBJECT_BLOCK (NEAR|FAR|BOTH), INTERACTIVE_OBJECT_VISUAL, SUPER_BOWL...
     collision: drivable surface (NEAR Geom Block only). physical: fallback for the whole texture. grip: content of model/grip.json, 16 x 16 maps by texture name.
-    sway: OBJECT_BLOCK only; reads the attributes SWAY, which mesh() writes on every mesh with such a material (a missing one is an export error)."""
+    sway: OBJECT_BLOCK only; reads the attributes SWAY, which mesh() writes on every mesh with such a material (a missing one is an export error).
+    clamp: "V Clamp" of the texture, for plant pictures: without it small mips mix the top row with the bottom row and draw streaks in the air. Not on a texture that repeats upwards."""
     if collision and (type, block) != ('GEOM_BLOCK', 'NEAR'): sys.exit(f'material {name}: a drivable collision needs GEOM_BLOCK and NEAR')
     m = bpy.data.materials.new(name); m.use_nodes = True; m.use_backface_culling = False; nt = m.node_tree; nt.nodes.clear(); N, L = nt.nodes.new, nt.links.new
     s = N('ShaderNodeRBR'); s.mesh_type = type; c = N('ShaderNodeAttribute'); c.attribute_name = COLOR; out = N('ShaderNodeOutputMaterial')
@@ -115,7 +116,7 @@ def material(name, tex, tex2=None, type='GEOM_BLOCK', block='ANY', collision=Fal
         q, uv = N('ShaderNodeRBRTexture'), N('ShaderNodeUVMap'); uv.uv_map = uv_name; road = collision and grip_name(im) in grip; q.node_tree = texture_tree(im, physical, alpha, road); i = q.get_internal()
         i.auto_wetness.set_all(True); paint_grip(i, im, grip if road else {})
         for age in AGES: getattr(i.fallback_materials, 'dry_'+age).material_id = physical_id(physical)
-        i.auto_wetness.sync(); L(uv.outputs[0], q.inputs['UV']); L(q.outputs[0], to)
+        i.auto_wetness.sync(); q.inputs['V Clamp'].default_value = clamp; L(uv.outputs[0], q.inputs['UV']); L(q.outputs[0], to)
     if 'Color' in s.inputs: L(c.outputs['Color'], s.inputs['Color'])
     if tex2: L(c.outputs['Alpha'], s.inputs['Blend'])
     if sway:

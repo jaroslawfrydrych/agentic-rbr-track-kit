@@ -12,7 +12,7 @@ from mathutils.bvhtree import BVHTree
 FORMAT = 2   # raise it together with FORMAT in server.mjs when the data change: the server then makes them again
 OUT, TEKST, MTIME, TRASA = sys.argv[sys.argv.index('--')+1:]; TRASA = json.loads(TRASA)
 os.makedirs(OUT, exist_ok=True); os.makedirs(TEKST, exist_ok=True); t0 = time.time()
-KOLEKCJE = {'buildings': 'budynki', 'people': 'kibice', 'interactive': 'trasa', 'start_clock': 'trasa', 'plants': 'zielen', 'backdrop': 'tlo', 'painted_lines': 'linie'}   # other collections = 'otoczenie' (Surroundings)
+KOLEKCJE = {'buildings': 'budynki', 'people': 'kibice', 'interactive': 'trasa', 'start_clock': 'trasa', 'plants': 'zielen', 'plants_far': 'zielen', 'backdrop': 'tlo', 'painted_lines': 'linie'}   # other collections = 'otoczenie' (Surroundings)
 KOLEKCJA = {}   # o.users_collection searches the whole scene every time (75,000 objects = many minutes)
 for k_ in bpy.data.collections:
     for o in k_.objects: KOLEKCJA.setdefault(o.name, k_.name)

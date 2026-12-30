@@ -71,7 +71,7 @@ What the script does, so that you can check it:
 1. It bakes the ground alone, then the fade, then the ground with all objects.
 2. The map is the third divided by the first, faded out between `--full` (15 m) and `--zero` (35 m) from the driven area.
 3. `--bounce` (0.3) adds back light reflected from walls and ground, which the bake ignores.
-4. `--skip PREFIX` leaves out objects that must not cast a shadow, such as flat decals and grass tufts.
+4. `--skip PREFIX` leaves out objects that must not cast a shadow, such as flat decals. The tufts of `rbr_scatter` never cast one.
 5. It stops if the scene already has baked shadows. Run `rbr_scene` again first.
 6. It adds a dark band at the foot of every kerb (`--kerb`), see below.
 
@@ -130,7 +130,7 @@ Hide from render during the bake, then restore:
 | Trap | What to do |
 |---|---|
 | The operators take every Near Geom Block, buildings too | set `geom_block_type` of the other materials to `ANY` during the bake, then back to `NEAR` |
-| Grass tufts glow on shaded ground [game] | after the bake, colour each tuft with the ground colour under it, including the shadow [exported on the reference project]. Keep a lower limit of about 0.3 on that brightness, or tufts turn black [eyeballed]. `rbr_shadows` does **not** do this: write it as a site script if tufts stand in shade |
+| Grass tufts glow on shaded ground [game] | after the bake, darken each tuft by the shadow of the ground under it. `rbr_shadows` does this for objects named `tufts_`, never below `--tuft-min` (0.3, or tufts turn black [eyeballed]), and prints how many it darkened [exported on the demo, not seen in the game]. It takes the mean of all tint sets, because a vertex has one colour |
 | Bright streak in the shadow of a wall, fence or gate | a gap at a joint or under the foot: close it in the mesh, then bake again |
 | Atlas empty, exit code 0 | check pixel values, see below |
 | Bake never starts with many objects | hiding objects one by one took over 10 minutes at 74,000 objects; set `hide_render` with `foreach_set` or hide whole collections: 18 s [measured] |
