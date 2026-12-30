@@ -1,4 +1,5 @@
 // node --test. Runs the real scripts/rbr_build.py of the kit with small steps; needs python3 (PYTHON=path for another one).
+import { spawnSync } from 'node:child_process'
 import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -29,7 +30,7 @@ function projekt(zadania) {
 test('one at a time, stops the whole group, respects a build outside', async () => {
   const { kat, w, skrypt } = projekt({ full: { label: 'All', group: 'scene', changes_scene: true, steps: ['python tools/slow.py'] }, bad: { steps: ['python tools/check_a.py', 'python tools/bad.py', 'python tools/zip.py x'] }, checks: { steps: ['python tools/check_a.py', 'python tools/zip.py x'] }, zip: { steps: ['python tools/zip.py {version}'] } })
   skrypt('check_a', 'raise SystemExit("two walls")'); skrypt('bad', 'raise SystemExit("no luck")'); skrypt('zip', 'import sys; print("version", sys.argv[1])')
-  skrypt('slow', `import subprocess,sys\nprint("started",flush=True)\nsubprocess.run([sys.executable,"-c","import time;time.sleep(2);open(${JSON.stringify(w('survived')).replaceAll('"', "'")},'w')"])`)
+  skrypt('slow', `import subprocess,sys\nprint("started",flush=True)\nsubprocess.run([sys.executable,"-c","import time;time.sleep(2);open(${JSON.stringify(w('survived').replaceAll('\\', '/')).replaceAll('"', "'")},'w')"])`)
   let kto = 'rbr_mesh.py'; const b = budowa(kat, KIT, {}, async () => kto), koniec = (id) => czekaj(async () => { const s = await b.stan(); return !s.teraz && s.ostatnie?.id === id && s.ostatnie })
   const s0 = await b.stan(); assert.deepEqual(s0.zadania.map((z) => [z.id, z.nazwa, z.grupa, z.zmienia, z.wersja]), [['full', 'All', 'scene', true, false], ['bad', 'bad', 'game', false, false], ['checks', 'checks', 'game', false, false], ['zip', 'zip', 'game', false, true]])
   assert.equal(s0.obca, 'rbr_mesh.py'); assert.equal(s0.paczka, '0.18.0')
@@ -57,4 +58,10 @@ test('sees a build in this project, not in another one', { skip: process.platfor
   const a = projekt({ full: { steps: ['python tools/slow.py'] } }), c = projekt(); a.skrypt('slow', 'import time; time.sleep(30)')
   const b = budowa(a.kat, KIT, {}, async () => null); await b.uruchom('full')
   try { await czekaj(async () => (await obca(a.kat)) === 'rbr_build.py'); assert.equal(await obca(c.kat), null) } finally { b.zatrzymaj() }
+})
+
+test('Windows: sees the process number left by rbr_build.py, ignores a dead one', { skip: process.platform !== 'win32' }, async () => {
+  const kat = mkdtempSync(path.join(tmpdir(), 'pid-')), plik = path.join(kat, 'model/build_logs/running.pid'); mkdirSync(path.dirname(plik), { recursive: true })
+  assert.equal(await obca(kat), null); writeFileSync(plik, String(process.pid)); assert.equal(await obca(kat), 'rbr_build.py')
+  const p = spawnSync(process.execPath, ['-e', '']); writeFileSync(plik, String(p.pid)); assert.equal(await obca(kat), null)
 })

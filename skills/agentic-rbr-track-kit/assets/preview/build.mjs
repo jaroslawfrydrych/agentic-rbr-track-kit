@@ -14,7 +14,12 @@ const wykonaj = promisify(execFile)
 export const polecenie = (c) => (/^\S*\/?(z|ba|da)?sh /.test(c) || /--(watch|self-test|list|init)\b/.test(c) ? null
   : c.match(/^(?:\S*|\/.*\/)(?:python[\d.]*|blender)(?:\.exe)? (?:.*[\s\/\\])?(rbr_(?:build|classes|mesh|textures|grip|surface|scatter|backdrop|line|collision_objects|scene|shadows|export|pacenotes|weather|zip|tyre_marks|cameras|conditions|characters)\.py)(?: |$)/i)?.[1] ?? null)
 const katalogProcesu = (pid) => { try { return realpathSync(`/proc/${pid}/cwd`) } catch { return wykonaj('lsof', ['-w', '-a', '-d', 'cwd', '-p', pid, '-Fn']).then((r) => r.stdout, () => '').then((t) => t.match(/^n(.*)$/m)?.[1]) } }
-export async function obca(projekt) {   // without ps (Windows) there is no lock
+function obcaWin(projekt) {   // Windows has no ps: rbr_build.py leaves its process number; single scripts started by hand are not seen
+  const pid = +czytaj(path.join(projekt, 'model/build_logs/running.pid')); if (!pid) return null
+  try { process.kill(pid, 0); return 'rbr_build.py' } catch (e) { return e.code === 'EPERM' ? 'rbr_build.py' : null }   // signal 0 only asks whether the process exists
+}
+export async function obca(projekt) {
+  if (WIN) return obcaWin(projekt)
   const ps = await wykonaj('ps', ['-axww', '-o', 'pid=,command='], { maxBuffer: 1 << 25 }).then((r) => r.stdout, () => ''), kat = realpathSync(projekt)
   for (const l of ps.split('\n')) {
     const [, pid, c] = l.match(/^\s*(\d+) (.*)$/) ?? [], co = c && polecenie(c); if (!co) continue
