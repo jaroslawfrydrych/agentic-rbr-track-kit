@@ -130,7 +130,7 @@ Page: [objects-driveline](https://richardburnsrally.github.io/blender-track-expo
 Official Bisanne sample [measured]: a point every 5-6 m, Start about 38 m from the start of the curve, Car Location about 4 m before Start, splits near 1/3 and 2/3, End of Stage about 100 m after Finish, curve ends about 50 m later. Use these as defaults.
 
 - Start clock: append the `START_CLOCK` object from the official file and keep its name. Link: [stage-assets](https://richardburnsrally.github.io/blender-track-exporter/stage-assets.html), download rules: [samples.md](samples.md).
-- Marshals: the exporter has none. Animated marshals at the start and at the STOP board can be added after the export and show in the game [game]: [post-export.md](post-export.md).
+- Marshals: the exporter has none. Animated marshals at the start and at the STOP board can be added after the export with `rbr_characters.py` and show in the game [game]: [post-export.md](post-export.md).
 - Stop boards: the Bisanne sample has two, 4.8 m **before** End of Stage, which is 99.9 m after Finish [measured]. Order and side of all boards: [course-objects.md](course-objects.md).
 - Measure the gap from the driveline to walls and buildings, not only to the road edge.
 
@@ -248,7 +248,7 @@ After each export, open the generated `TrackSettings.ini` and check the numbers.
 - Compare your INI with noon weathers of working stages. In 465 of them the sun was 95-125, extinction .4-.45 and car ambient about 1.7; at night the median sun was 15 [measured]. Raw INI values and the panel use different names, so read the exported file. The overcast `WEATHER` of `rbr_scene_lib.py` (sun 85, extinction .15, ambient 1.2, sun about 40° high) also gave daylight [game, one site]: a value outside the noon range is not wrong by itself.
 - `scripts/rbr_weather.py` checks an exported `TrackSettings` file against the range of both, and can write a tested **sunny** daylight set (`--daylight`); do not use that one on an overcast stage. The set was confirmed in one weather on one stage [game]; the copies under other weather names were not driven [guess].
 - **Every tint set has its own weather list.** An empty list gives an empty `TrackSettings` and a glaring default light. A weather name that is missing falls back to a default too, so the player who picks another weather sees another stage. Fill all day names: `rbr_weather.py --fill`.
-- **Times of day without extra files.** Finished stages hold 32 sections (four times of day, eight weathers) and only `_O` files [read from two stages]. So write the sections from one base with multipliers for time and weather. Separate files are needed only for other textures or shadows [not tested in the game].
+- **Times of day without extra files.** Finished stages hold 32 sections (four times of day, eight weathers) and only `_O` files [read from two stages]. So write the sections from one base with multipliers for time and weather: `rbr_weather.py FILE --all-weathers BASE` does it; the factors are a [guess]. Separate files are needed only for other textures or shadows [not tested in the game].
 - Section names: the exporter wrote `N_...` where the working stages we compared use `n_...` [measured]. `rbr_weather.py` renames them.
 - Raising the sun departs from the real time of day: this is the user's decision.
 

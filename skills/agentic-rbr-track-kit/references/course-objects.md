@@ -204,6 +204,7 @@ Marks show where cars brake and turn. They are flat strips above the road, witho
 
 **How:**
 
+- `scripts/rbr_tyre_marks.py` does all of this and draws the plan from above. Its path and speed match the marks the user approved on one site [measured]; it does not know which corners the user wants bare: list those in `sources/route/tyre_marks.csv`.
 - Two strips, .75 m left and right of the car's path, each about .2 m wide, .015 m above the road [guess].
 - Crossing marks need different heights, or they flicker: `.015 + .001*(j % 5)` for mark number `j` [guess].
 - Texture: U covers the **whole** mark once (it builds up slowly and fades at the end), V goes across. Use dark grain, not an even half-transparent grey band. Several rows of different strength in one image give the variety.

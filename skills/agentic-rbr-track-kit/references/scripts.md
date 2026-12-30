@@ -44,6 +44,7 @@ What each script does, which files connect them, and how to write a script for o
 | `rbr_backdrop` | distant surroundings, joined to the mesh border | `mesh.npz`; optional terrain model | `objects_backdrop.npz` | Python |
 | `rbr_line` | driven line with heights and events | `line.csv`, `mesh.npz`, `stage.json` | `line.npz` | Python |
 | `rbr_collision_objects` | simple collision boxes near the driven line; one per wall piece, trunk, post or rock; the group name and words in object names decide the shape or skip it. Bushes placed as instances get a thin trunk and a soft box | `objects_*.npz`, `mesh.npz`, `line.npz`, `sources/route/collision_manual.csv` if present | `collision_objects.npz`, plan PNG | Python |
+| `rbr_tyre_marks` | optional: tyre marks at start, braking points and slow corners, from a computed racing path; run before `rbr_scene`, then bake with `rbr_shadows -- --skip tyre_marks` | `line.npz`, `mesh.npz`, `collision_objects.npz`, `sources/route/tyre_marks.csv` if present | `objects_tyre_marks.npz`, `model/textures/tyre_marks.png`, plan `model/tyre_marks.png` | Python |
 
 ## Scene, checks, export
 
@@ -53,6 +54,7 @@ What each script does, which files connect them, and how to write a script for o
 | `rbr_scene_lib` | helpers for materials, collision, fences, line, weather | - | - | Blender, import only |
 | `rbr_assets` | ready vehicles, rally boards, advertising stands, banners, tyre stacks, posts, arrow boards, time control boards, photocells, marshal tent and other course objects, see [course-objects.md](course-objects.md) | `assets/objects/` | copies in `model/textures/` | Blender, import only |
 | `rbr_shadows` | bake shadows, last; dark band at kerbs (`--kerb`, `--kerb-width`) | `stage.blend` | `stage.blend` | Blender |
+| `rbr_cameras` | optional: replay cameras for the whole line, chosen by free view of the car, or your own from a file; run after `rbr_shadows`; `--off` removes them | `stage.blend`, `sources/route/cameras.csv` if present | cameras and markers in `stage.blend`, `model/cameras.csv` | Blender |
 | `rbr_export` | export, print errors, check the brake wall in the result; `--trial` for a quick test | `stage.blend` | `model/export/` | Blender |
 | `rbr_brake_wall` | check the brake wall of an exported stage; `rbr_scene` and `rbr_export` use it too | `*_O.col` | text, exit code | Python or Blender |
 | `rbr_view` | driver views along the line, or given cameras | `stage.blend` | `model/views/` | Blender |
@@ -63,9 +65,14 @@ What each script does, which files connect them, and how to write a script for o
 | `rbr_check_walls` | list visible walls, trunks, posts and rocks the car can reach that have no collision; also prints the objects skipped by name, bushes included | `objects_*.npz`, `mesh.npz`, `line.npz`, `collision_objects.npz`, `sources/route/walls.csv` if present | text, `check_walls.png`, exit code | Python |
 | `rbr_check_overlap` | objects that cut into the road, float or are sunk | `stage.blend` | text, exit code | Blender |
 | `rbr_check_foliage` | leaves, branches and other visible parts in the space of the car, along the line | `stage.blend` | text, exit code | Blender |
-| `rbr_weather` | checks that every weather has light values, a sky and daylight; `--fill` and `--daylight` repair a file | exported `TrackSettings*.ini` | the same file, only with an option | Python |
-| `rbr_pacenotes` | put saved pacenotes into a finished export; `--to FOLDER` | newest `pacenotes/*.ini` or a given file | the exported `track-*_O.dls` | Python |
-| `rbr_zip` | pack the full export for the game PC | `model/export/stage` | `model/export/*_v<version>.zip` | Python |
+| `rbr_check_lines` | painted lines: asphalt below, height above the ground, distance from kerbs | `mesh.npz`, `objects_painted_lines.npz` or `--group` | text, exit code | Python |
+| `rbr_leak_check` | places where the car can leave the route; first in Blender on a copy of the scene, then in Python on the file from that step | copy of `stage.blend`, `line.npz` | `model/leak_check/`: `openings.csv`, `plan.png`, `plan.svg`, close-ups | Blender, then Python |
+| `rbr_weather` | checks that every weather has light values, a sky and daylight; `--fill` and `--daylight` repair a file; `--all-weathers BASE --sun-morning AZ H --sun-evening AZ H` computes 32 weathers (4 times of day x 8) from one base [guess] | exported `TrackSettings*.ini` | the same file, only with an option | Python |
+| `rbr_pacenotes` | put saved pacenotes into a finished export; `--to FOLDER`. `FILE.ini --move-from OLD_LINE.npz --out NEW.ini` moves notes to a changed driving line | newest `pacenotes/*.ini` or a given file; for a move also the old and the present `line.npz` | the exported `track-*_O.dls`; for a move only `NEW.ini` | Python |
+| `rbr_pacenote_draft` | first draft of the pacenotes from the angles of the driving line; `--pack` = numbers of your codriver pack, `--place CALL E N` = gate, bridge | `model/line.npz`, `model/classes.npz` | `model/pacenotes_draft.ini` or `--out` | Python |
+| `rbr_characters` | add the game's animated people to a copy of a finished export; `--places` checks the places and shows where the crew tables fit | finished export, `line.npz`, `mesh.npz`, `sources/route/characters.csv` if present, `collision_objects.npz`, `objects_*.npz` | new stage folder | Python |
+| `rbr_zip` | pack the full export for the game PC; `--from FOLDER` packs another copy, such as the one with people | `model/export/stage` | `model/export/*_v<version>.zip` | Python |
+| `rbr_install` | replace an installed stage, all or nothing, with rollback; ask the user first | NEW.zip, OLD.zip, stage folder in the game | swapped files; the old version is kept beside them | Python (standard library) |
 | `rbr_build` | run a list of steps; `--list`, `--init` | `tools/build.json` | what the steps write, `model/build_logs/` | Python, starts Blender itself |
 | `rbr_preview` | 3D preview in the web browser: notes, grip painting, pacenotes, build buttons; see below | `stage.json`, a copy of `stage.blend`, the last export, `model/grip.json` | `notes/*.md`, `sources/route/grip_paint.json`, `pacenotes/*.ini`, `tools/preview/` | Python, Node.js 20+, Blender |
 
@@ -247,12 +254,12 @@ Heavy work with OpenCV or SciPy belongs in a normal Python script that writes a 
 | You changed | Run again |
 |---|---|
 | `surfaces.geojson`, ground points, bumps | everything from `rbr_classes`, including surface, scatter and backdrop |
-| `line.csv` | everything from `rbr_mesh`: the line decides which roads count as used, and so the mesh density |
+| `line.csv` | first copy the old `model/line.npz` if you have pacenotes (`rbr_pacenotes --move-from`); then everything from `rbr_mesh`: the line decides which roads count as used, and so the mesh density |
 | one object group | its script, collision, scene, overlap and drive checks, shadows |
 | `materials.json` | scene, shadows |
 | the picture of a ground texture | `rbr_grip`, scene, shadows, export |
 | `grip_paint.json` | `rbr_grip`, scene, shadows, export (tasks `scene`, then `export`) |
-| pacenotes only | `rbr_pacenotes` |
+| pacenotes only | `rbr_pacenotes`; then `rbr_characters` again if you use it |
 | the picture of another texture | export; the scene too if transparency was added or removed |
 | `physical` or `grip` names in `stage.json` | `rbr_grip`, `rbr_surface`, scene, shadows, export |
 | weather in `scene_extra.py` | scene, shadows, export |

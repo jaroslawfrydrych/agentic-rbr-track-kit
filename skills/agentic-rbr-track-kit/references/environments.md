@@ -129,6 +129,6 @@ Look for changes of asphalt, patches, broken edges and dirt at corner cuts. Rule
 
 ## Night — *unproven, may not be possible as expected*
 - The tint sets are Morning, Noon, Evening and Overcast; the exporter documentation we read has **no night set**.
-- Two finished stages have night sections in one `TrackSettings` file, named `[<ID>o_e_<weather>_night]`, for all eight weathers [read from their files]. That the community launcher finds the night by this name is a [guess], not tested in the game. `rbr_weather.py` knows only the 24 day sections.
+- Two finished stages have night sections in one `TrackSettings` file, named `[<ID>o_e_<weather>_night]`, for all eight weathers [read from their files]. That the community launcher finds the night by this name is a [guess], not tested in the game. `rbr_weather.py --all-weathers` writes such sections with assumed factors [guess]; its check and `--fill` look only at the 24 day sections.
 - Do not promise a night stage. Ask what the user expects, then export a short dark sample and let them judge headlights, lamps and fog.
 - In the reference project the car lights came on in daylight and changed only with sun direction and atmosphere settings together; the threshold is unknown. The opposite also happened: a daytime stage looked like night because sun and extinction were set too low, see [exporter.md](exporter.md), section 9.

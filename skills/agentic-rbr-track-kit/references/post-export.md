@@ -4,6 +4,8 @@ The exporter writes neither character animations nor full pacenotes for every ne
 
 The formats below were read from finished stages [code]. Animated marshals at the start and STOP were seen in the game [game]. Everything else here is unverified in the game.
 
+Order after every export: `rbr_weather`, `rbr_pacenotes`, `rbr_characters IN OUT`, `rbr_zip X.Y.Z --from <parent folder of OUT>`. `rbr_pacenotes` without `--to` takes the newest `.dls` under `model/export`, which may be the copy with people, so run it before `rbr_characters` or name the folder.
+
 ## Rules
 
 - Work on a copy of the export and write the result beside it. Never edit the only copy.
@@ -12,6 +14,8 @@ The formats below were read from finished stages [code]. Animated marshals at th
 - Use only scripts and models that come with the game. Refer to them by path; do not copy other people's files into your stage.
 
 ## Animated characters
+
+`scripts/rbr_characters.py` writes them; the rest of this section is the format behind it. Start with `--places`, before the export.
 
 Two files change:
 
@@ -43,7 +47,7 @@ They are in `MAPS/GENERIC OBJECTS/SCRIPTS/`:
 ### `.dls`
 - The `u32` at byte 16 is the start of the trigger section. There: 12 `u32` counters `c`, then 8 `u32` pointers `p`.
 - `c[4]` ids, `c[5]` on/off entries, `c[6]` triggers, `c[9]` pacenotes.
-- Id: `<2I`, kind (0 character, 13 camera) and id. On/off: `<IfI`, the last number 0 = on, 1 = off. Trigger: `<Iff`.
+- Id: `<2I`, id and kind (0 character, 13 camera), in this order. On/off: `<IfI`, the last number 0 = on, 1 = off. Trigger: `<Iff`.
 - The simplest safe way: write the new tables at the end of the file and change the pointers and counters.
 
 ### Placement
@@ -56,6 +60,7 @@ They are in `MAPS/GENERIC OBJECTS/SCRIPTS/`:
 ## Pacenotes
 
 - Events in the `.dls`: 21 start, 22 finish, 23 split, 24 end of stage. Entry: `<IIf`, type, flags, distance; table pointer `p[5]`.
+- `scripts/rbr_pacenote_draft.py` writes a first draft; have it driven and corrected.
 - A first draft can come from the change of heading along the **driven line**, chicanes included:
 
 | Change of heading | Call |
@@ -78,7 +83,7 @@ They are in `MAPS/GENERIC OBJECTS/SCRIPTS/`:
 - Notes that the user edits in the game with the NGPCarMenu plugin are not in `Maps` but in `Plugins/NGPCarMenu/MyPacenotes/<track name>/`: sections `[Pn]` with `type`, `distance` and `flag`. Never write there. They also hold the events 21-24, so after you move Start, Finish or End of Stage the file of the user still has the old distances. Whether the game reads events from it is unverified: tell the user which `distance` changed, above all type 24.
 - That file is UTF-8 with CRLF: a header, `[PACENOTES]` with `count = N`, then the blocks `[P0]`, `[P1]`… with one blank line between them and `distance` with two decimals [measured].
 - Before each export look for such a file that is newer than your notes, and compare the content, not the name. Take its calls over, but keep types 21-24 from the exporter. The game can also overwrite a file under the same name.
-- If the driveline has changed since, convert the distances: keep a copy of the old line, find the place of each note on it, and take the metre of the nearest point on the new line. The note stays at the same place on the road. Stop the export when start or finish in the notes differ from the driveline by more than 3 m [limit from one site].
+- If the driveline has changed since, convert the distances with `rbr_pacenotes.py FILE.ini --move-from OLD_LINE.npz --out NEW.ini`: keep a copy of the old line; the script will find the place of each note on it, and take the metre of the nearest point on the new line. The note stays at the same place on the road. Stop the export when start or finish in the notes differ from the driveline by more than 3 m [limit from one site].
 - **Only the notes changed?** Blender is not needed: `rbr_pacenotes.py` puts the newest `pacenotes/*.ini` into the finished export, and the Pacenotes panel of `rbr_preview` edits that file ([scripts.md](scripts.md#pacenotes-panel)). By hand: append a new pacenote table to the end of the finished `.dls` and change only its counter `c[9]` and its pointer `p[5]`. Do it in every copy of the export, also in the one with characters. Then compare the number of notes in the `.dls` with the notes file; leave out type 24, which may differ on purpose. Counts agreed on one site, 118 = 118 [measured, not tested in the game].
 
 ## Replay cameras
@@ -95,6 +100,7 @@ These are made in Blender **before** the export.
 - A camera 0.45 m above the ground looked under the ground with a `clip_start` of 1.0, and not with 0.1 [renders]. Make preview renders with the same `clip_start` as the export, or you will not see this.
 - Cameras stand on the verge, at least about 1 m off the carriageway [user wish, one site]. Test it by the ground class under the camera.
 - Bound markers also override the camera of your preview renders: remove them in render scripts.
+- `scripts/rbr_cameras.py` makes and checks such cameras; its choice has not been watched in the game.
 - Test each camera every 2 m of its shot: rays to the centre and sides of the car at .9 m and to the wheels at .35 m. Count alpha textures correctly, or every bush blocks the view.
 - Penalise anything large close to the lens. A score that worked: the share of the field around the car (±2.5-6.5 m, at .7 and 2.8 m height) hidden by objects nearer than 0.6 of the distance; its weight of 8 is a [guess]. Choose the sequence by dynamic programming, so that shots are not too short and do not jump across the road too often.
 - Review a contact sheet: beginning, middle and end of every shot.
