@@ -70,10 +70,12 @@ Measure distance from the **edge of the driven roads and squares**, not from the
 ## Kerbs
 1. Measure the step across the edge and average **along** it; single points do not show it. `scripts/rbr_kerb_steps.py` does this. The reference project used 5 m windows and got a value for only 74 of 135 sections of 20 m (one site). Draw the edge exactly first: an edge drawn 0.2-0.5 m off gave 5 cm where the kerb is about 10 cm (measured, one site), so treat the result as a lower bound.
 2. Fill a gap from the same kerb nearby (up to 40 m there). If that fails, use a photo or ask. No evidence means no kerb. If the user or photos confirm that the kerb is **continuous**, fill every gap, however long, with one height: the median measured on that road. Interpolating between neighbours gave about 5 cm where the road had 9 cm, because LiDAR heights are a lower bound (one site). Refill about 2 m at both ends of each gap too, where the height ramps to zero. Check on the side faces of the mesh, not in the height table. `rbr_mesh.py` fills short gaps only; put the other heights into the kerb CSV.
+   A missing measurement is not a missing kerb. On one site the script gave a value on only 74 of 135 sections, because it skipped bends, changing widths and places with few points [measured]. Fill the rest from photos or a rule agreed with the user.
 3. Build kerbs only between a low surface (road) and a high one (pavement, verge). Accepted range there: 3–15 cm, up to 25 m from driven roads; beyond that it was noise or a bank. All these limits are starting values from one site.
 4. Geometry: separate loops for road, bottom, top and back. Divide along the kerb like the road, finer only in bends. No bevels. Make chips with texture, and with geometry only where cars run over them.
 5. Look at the result: LiDAR may have measured soil under a hedge instead of a kerb.
 6. A step of 3-6 cm between a lane and grass can be the edge of the turf, not a kerb. Check steps near the lower limit on the onboard video and exclude the wrong ones by place. Do not raise the limit: real low kerbs would go too.
+7. Heights to compare with, from one finished mesh: 5 % of the kerbs below 4 cm, median 9 cm, 95 % below 14 cm [measured in the mesh]. Where nothing was measured the user chose 15 cm beside a stand and 12 cm all round islands [user decision, one site].
 
 Low steps in a curve: a pair of edge loops (±3 cm) per step, inside the ground mesh.
 **Straight lines.** Real kerbs have no notches, zigzags or waves. These come from edge points read through shade or grass, and from joints of two outlines. Compare each kerb line with its own version smoothed over a few metres, list deviations above 5 cm and check each on the orthophoto. Correct the outline, not the mesh, then run the whole chain again.
@@ -106,6 +108,15 @@ After any change to a kerb near the wall, check the ground at the wall again. A 
 
 **Joints of walls, fences and gates.** Leave no gap at a joint: light comes through it and spoils the baked shadow. This holds for low walls, building walls, fences and gates. Real openings stay open, such as the space under a gate. Low walls made of separate straight boxes open at every bend: gaps up to 4.2 cm, and 5.4 cm in the cap [measured, one site]. Build one strip instead. Neighbouring pieces share their corner points on the bisector of the angle, and so do the pieces of the cap. Put end faces only at the real ends, and let the texture run on along the whole wall. The gaps became 0 [measured, low walls only]. Hide the bottom edge in the ground or in the wall below. Shadows at the foot: "Walls, fences and gates" in [shadows.md](shadows.md).
 
+**Gates** [asked for by the user, one site]:
+- Leaves and posts stand level. On a slope the gap under the leaf changes, up to 25 cm.
+- Both leaves of an open gate open to the same side.
+- A gate post never stands on the road surface. Every post and strut reaches the ground on its own side and touches its neighbour without cutting into it. Look from both sides.
+
+**Pillars and roofs.** Boxes made from building walls miss thin pillars: give each pillar its own cylinder. Run a fence under a roof right up to the wall [one site].
+
+**Concrete apron.** Put it above the highest ground under it and keep grass tufts off it [one site].
+
 ## Manholes that stick out in the driving lane
 Make them part of the ground mesh, not a separate object: a flat top and a gentle cone down to road level, sharing vertices with the road. A vertical side or a second collision body in the road may stop the car or let it fall through.
 
@@ -119,6 +130,15 @@ Add a bump or hole only if at least one of these is true:
 - confirmation from the user.
 
 With noise around 5 cm per point, a deviation under 3 cm proves nothing. Check first that the bump is not already in the LiDAR mesh, or you add it twice. Never add bumps to make a stage "more interesting". Record each in `sources/route/bumps.csv` with its source.
+
+What else can look like a bump:
+- A shake on video may come from a kerb, braking or body roll. Its place is known to 5 or 10 m only.
+- A dip where the line crosses a kerb or a pavement may be the kerb or its ramp.
+- A dip that is present in two flights is older than the first one. One was 12 and 13 cm deep in flights three years apart [measured].
+
+Longer unevenness is already in the LiDAR ground. On one site the road deviated from its smoothed profile (sigma 8 m) by 3.1 cm RMS in the mesh and by 3.2 and 3.6 cm in two flights, with a correlation of 0.95 [measured]. Nothing shorter than about 1 m is in it. Do not add small bumps without a decision of the user. Even two sources that agreed were shown to the user first.
+
+**Potholes that photos show and LiDAR does not:** 3 cm deep [user decision, one site, not measured], patches about 0.5 × 1.5 m and 0.9 × 1.6 m [eyeballed]. For a broken yard draw one mask and use it three times: for the texture, for a 3 cm hollow in the mesh and for the loose grip (`GRAVEL_FINE_SHALLOW_DRY`). Make the textures first, then the mesh [built, not driven]. A drawn pothole may be stretched up to 1.5 times; at 2 to 4 times it was smeared [renders].
 
 `rbr_mesh` applies bumps to the driven surface only. A bump may be wider than the road: it fades to 0 over the last 0.4 m before the road edge [eyeballed], and the bank keeps its points and heights. Before this rule, bumps wider than a 2.6-2.8 m road left the road edge 9-14 cm rough, against 1-2 cm after it [measured on one site].
 

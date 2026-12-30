@@ -31,6 +31,12 @@ What to collect, where to look, and what you may do with it. Record every file i
 
 - LiDAR noise is about 5 cm per point on one site. Do not carry it into the road mesh.
 - An orthophoto also shows shadows, parked cars and tree crowns over the edge.
+- **Lay the vector map over the orthophoto for every road.** Where they clearly differ, take the orthophoto. On one road this moved the median edge error from 1.06 to 0.04 m on the outside and from 0.70 to 0.19 m on the inside [measured, against the same orthophoto].
+- **Fences and posts:** mark the foot, the bright point where the shadow starts, not the shadow. The shadow of the top rail of a 2 m fence lay 1.3 to 2 m from its foot [eyeballed, one orthophoto]. Compare the years before and after: fence panels get moved.
+- **Height from a shadow:** on one flight the height was 1.34 × the length of the shadow [measured]. The factor is valid for that flight only. Find yours from an object of known height [guess].
+- **City tree lists can end before the edge of your terrain.** `scripts/rbr_lidar_trees.py` finds the missing trees in LiDAR. The height is measured; the position is the top of the crown, not the trunk.
+- **Trees on paved ground:** a filter that removed trunks from paved areas deleted 10, and only one rightly [measured]. Crowns hang over yards. Look at the orthophoto before you delete.
+- **An object seems to stand on the road:** compare the surface class with the orthophoto before you move it. A verge may be classed as asphalt [one site].
 - An automatic 3D model from LiDAR and orthophoto is good for looking and measuring. It is not a game mesh.
 - List the places where the chosen flight has no points. Compare them with a second flight, after correcting the measured height difference, and record which places were filled that way.
 
@@ -44,12 +50,14 @@ Two years side by side also show what was rebuilt. Ask the user which state they
 
 ### No vector edges
 
-Draw `sources/route/surfaces.geojson` by hand from the orthophoto:
+If there is only a picture of the edges (a map layer with thin dark lines), `rbr_outlines.py` turns it into closed areas. You give each area its class with one point, and it reports where an outline leaks. It tells nothing about the surface itself: take the class from photos or the orthophoto.
+
+Otherwise draw `sources/route/surfaces.geojson` by hand from the orthophoto:
 - one polygon for each surface, in the project CRS, with `class`, `certainty` and `source`
 - follow the real road, not the driven line
 - order matters: later polygons cover earlier ones
 - mark parts hidden by trees as uncertain, and check them in LiDAR intensity, photos or video
-- draw the result over the orthophoto and show it to the user
+- draw the result over the orthophoto (`rbr_outlines.py --show`) and show it to the user
 
 ## 3. Poland
 
@@ -66,6 +74,7 @@ CRS: EPSG:2180 for the project. Files may use the zones EPSG:2176 to 2179. Heigh
 
 - Some cities run their own WMS with kerb edges, green areas, fences, lamps and single trees. This is the best source of road edges. Search for the city's or county's map portal and read its GetCapabilities. Test the size limit: one such server refused 4000 px and accepted 2000 px.
 - Surface codes in city maps may have no public legend. Confirm them on photos.
+- BDOT500 codes that agreed with the orthophoto and the BDOT10k dictionary [no official legend found]: `j` carriageway, `ch` pavement; `mb` bituminous, `bt` concrete, `kb` block paving, `zw` gravel, `i` other. They do not separate small blocks from large slabs.
 - Seat buildings on the LiDAR ground. If a building is missing, take its shape from LiDAR.
 - WMS 1.1.1 uses E,N order. In 1.3.0 the axes of EPSG:2180 may be swapped. Where E and N are similar numbers, a swap is hard to notice: compare one tile with a known object.
 
@@ -137,6 +146,7 @@ Looking at street-level pictures the user has access to, to learn what stands be
 - A video may be from another stage of the same rally. Match at least three fixed objects before you use it. If only the day matches, use it for light and season only.
 - Speed or position printed in the picture gives distance along the route; shadows give the hour.
 - A camera fixed to the car can show bumps (`scripts/rbr_shake.py`). A helmet camera cannot.
+- Look for kerbs on a cropped and enlarged windscreen. The full frame does not show them [eyeballed].
 - Check the year and the layout. The same place is often used in different versions.
 - Match time to distance at clear points, such as a corner or a pole. A wrong match makes you "miss" objects that are in the model.
 - **Where was the camera?** Solve position, height, angles and focal length from one frame (`scipy.optimize.least_squares`, `loss='soft_l1'`) against kerbs and lines of the mesh and trunks and lamps from LiDAR. Straight kerbs fix only the position **across** the road; trunks and lamps fix it **along** the road. Try trunk assignments separately for each metre along the road. Leave one point out and solve again (0.3 m difference on one site), then compare with a render from that place.
@@ -145,7 +155,7 @@ Looking at street-level pictures the user has access to, to learn what stands be
 
 **Photos** are best for materials, kerbs, façades and gates. Ask for the place, the date and something of known size in the picture. Photos taken by others are evidence only: do not turn them into textures without permission.
 
-**Road books, stage maps and results** give length, start, finish, laps and junction directions. They are not to scale. Compare the official length with your line.
+**Road books, stage maps and results** give length, start, finish, laps and junction directions. They are not to scale. Compare the official length with your line. Do not stretch the line to match it: on one site the line was 1.1 % shorter, and the odometer of another crew differed in the other direction [measured].
 
 **The user's memory** is good evidence for bumps and rebuilt places. Record it as "user", not as "measured".
 

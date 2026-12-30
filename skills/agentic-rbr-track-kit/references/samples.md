@@ -12,6 +12,8 @@ Sizes read from the server on 2026-12-24.
 | [east-west-blender.7z](https://github.com/RichardBurnsRally/blender-track-exporter/raw/master/blender-assets/tracks/east-west-blender.7z) | 25,859,169 | gravel stage, native project of the add-on: the better example of settings |
 | [start-clock.blend](https://richardburnsrally.github.io/blender-track-exporter/assets/start-clock.blend) | 189,893 | the start clock object |
 
+The old documentation of the add-on (`legacy/assets.md`) says that Bisanne was taken from a stage of the original game. Credit it, and check the licence before you reuse a part. Its spectators have 130 to 170 triangles and are 1.5 to 2 m high. Its brake wall is an old mesh with inner, outer and respawn groups [measured]; do not copy it, use a curve.
+
 ## Download
 
 1. **Ask the user first.** Name the file, the source and the size. Check free disk space: the unpacked files are larger.

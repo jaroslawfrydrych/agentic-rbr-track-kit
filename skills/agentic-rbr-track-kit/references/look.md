@@ -64,7 +64,7 @@ Textures that shimmer, bleed, repeat or show streaks at a distance: [lod.md](lod
 
 ## Markings and decals
 - Model road markings as thin meshes slightly above the road: 2 cm in the reference project (assumed value; flicker in the game not verified).
-- A painted line lies flat on the asphalt, never on a kerb or on grass. Clip it to the asphalt with a margin from the kerb, and take its height from the mesh **triangle** under each point, not from the nearest vertex. Check every point: asphalt below, at least 4 cm from the kerb, 0.2-3.5 cm above the ground (limits from one site). The kit has no script for this: write it as a site script.
+- A painted line lies flat on the asphalt, never on a kerb or on grass. Clip it to the asphalt with a margin from the kerb, and take its height from the mesh **triangle** under each point, not from the nearest vertex. Check every point: asphalt below, at least 4 cm from the kerb, 0.2-3.5 cm above the ground (limits from one site). `scripts/rbr_check_lines.py` checks it; drawing the lines stays a site script.
 - No collision on markings and other decals.
 - Put the marking objects in a collection named `painted_lines`: `rbr_preview` then shows them as a layer of their own.
 - Take position and wear from orthophoto or photos of the target date.
@@ -99,6 +99,12 @@ Textures that shimmer, bleed, repeat or show streaks at a distance: [lod.md](lod
 - Orthophotos are often from spring or summer. Use them for position, not for winter colours.
 - Overcast light needs no strong directional shadows; sunny light must match date and hour.
 - Start with **one** tint set and one weather while building; before you hand the stage over, fill all day weathers ([exporter.md](exporter.md), section 9). Each further tint set needs its own shadows. Each ticked surface state (Dry, Damp, Wet) needs an image for every texture.
+
+## Blender renders and the game
+- The preview render is darker than the game. For a picture close to the game: no lamps, exposure +0.75 EV, and sky and fog colours divided by the exposure [one site, overcast].
+- Median colour (sRGB) there, render / game / onboard video [measured]: asphalt 130,128,121 / 130,128,129 / 141,137,138; grass 110,117,73 / 114,118,85 / 103,120,68; trees 92,87,76 / 97,93,89 / 96,90,89.
+- Fog as a volume in the World turns the car black. Use a box with a volume [renders].
+- Arrow heads painted on the road: build them as quads from their corners.
 
 ## New ground texture invisible or too dark?
 Check in this order: grass clumps covering it; brightness of the vertex colour; blend alpha. Compare colours on a render and a photo of the same place, **after** baking shadows.

@@ -46,6 +46,7 @@ Send them during the work, without being asked, not only at the end of a phase. 
 - After every visible step, show 2–4 pictures in the chat. If your tool cannot show images, give the full file paths.
 - From the first mesh on: `rbr_scene --no-stage`, then `rbr_view`. Textures and objects are not needed; `--every` and `--at` need the draft line (`rbr_line`), `--cam` does not.
 - Keep the same few cameras for the whole project, so that changes are easy to see. Add a close view of what you just changed.
+- Send separate files of 1600 × 900, not a collage [user decision, one site].
 - After a correction show before and after. `rbr_view` overwrites pictures of the same name, so copy the old ones first. Where a photo or video frame exists, put it beside the model with `rbr_contact_sheet`.
 - With each set write one or two lines: what is new, what is still a placeholder, what you want the user to judge.
 - Go on with work that does not depend on the answer. Wait at the exit checks that need the user, and when a wrong guess would mean redoing the layer.
@@ -132,7 +133,9 @@ To see the pipeline run without any data, use `scripts/rbr_demo.py` with a new f
 2. Set each building on the LiDAR ground. Check footprints near the route against orthophoto and LiDAR before adding steps, ramps or terraces.
 3. Then fences, walls, poles, trees and hedges. Write one small script per group in `tools/`, saving `model/objects_<group>.npz`. Reuse one mesh for repeated things.
 
-**Exit check:** `rbr_check_overlap` hits all looked at; pictures compared with photos.
+To compare the model with an onboard film, `rbr_film_frames.py` cuts out frames and prints the commands for the same places in the model.
+
+**Exit check:** `rbr_check_overlap` errors fixed or explained, `LOOK` lines all looked at; pictures compared with photos.
 **Update:** `REVIEW.md`, `GAPS.md`.
 
 ## Phase 5. Materials and verges
@@ -187,7 +190,7 @@ Run the methods in [pitfalls.md](pitfalls.md), "Review and checks". List first, 
 4. Choose each object's collision by its effect: a wall stops the car, a tyre stack moves, a hedge or bush slows ([exporter.md](exporter.md), section 6). Bushes from `rbr_scatter` get it from `rbr_collision_objects`; a hedge that is one mesh does not. Ask the user when the effect is not obvious.
 5. Pacenotes: edit them in the Pacenotes panel of `rbr_preview` ([scripts.md](scripts.md#pacenotes-panel)) or in the game; the exporter docs recommend an external tool. Notes edited outside Blender survive a new export only with "Keep existing pacenotes" ([exporting](https://richardburnsrally.github.io/blender-track-exporter/exporting.html)).
 
-**Exit check:** `rbr_check_drive` passes along the whole line; `rbr_check_walls` finds nothing, or every item left is a known decision; `rbr_export` reports the brake wall as OK; the leak check in [pitfalls.md](pitfalls.md) is done and the user decided about each opening; the user approved a top-view plan.
+**Exit check:** `rbr_check_drive` passes along the whole line; `rbr_check_walls` finds nothing, or every item left is a known decision; `rbr_export` reports the brake wall as OK; the leak check (`rbr_leak_check`, [pitfalls.md](pitfalls.md)) is done and the user decided about each opening; the user approved a top-view plan.
 **Update:** `DECISIONS.md` (consent, collision choices), `ROUTE.md`, `REVIEW.md`.
 
 ## Phase 10. Life and finish
@@ -203,8 +206,8 @@ Run the methods in [pitfalls.md](pitfalls.md), "Review and checks". List first, 
    - **Event furniture:** movable temporary fences, crowd barriers, road signs with collision, lamps facing the right way.
    - **People:** photographers, and marshals at chicanes.
    - **Past the finish and far away:** nothing empty after the finish; distant objects the car cannot reach belong to the always visible backdrop.
-   - **Pacenotes:** grade corners by measured angle and radius, with distances between them.
-   - **Replay cameras:** mix trackside and high views, and check with a ray that nothing stands between camera and car.
+   - **Pacenotes:** `rbr_pacenote_draft` gives a first draft; grade corners by measured angle and radius, with distances between them.
+   - **Replay cameras:** `rbr_cameras` makes a first set; mix trackside and high views, and check with a ray that nothing stands between camera and car.
 
 **Exit check:** another trial export with 0 errors; drive check repeated.
 **Update:** `DECISIONS.md`, `SOURCES.md`, `REVIEW.md`.

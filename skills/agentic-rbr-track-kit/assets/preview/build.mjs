@@ -12,7 +12,7 @@ const wykonaj = promisify(execFile)
 
 // A build outside the preview (terminal, agent). Real commands only, not shells that have the script name in their text. Scripts that build nothing do not lock.
 export const polecenie = (c) => (/^\S*\/?(z|ba|da)?sh /.test(c) || /--(watch|self-test|list|init)\b/.test(c) ? null
-  : c.match(/^(?:\S*|\/.*\/)(?:python[\d.]*|blender)(?:\.exe)? (?:.*[\s\/\\])?(rbr_(?:build|classes|mesh|textures|grip|surface|scatter|backdrop|line|collision_objects|scene|shadows|export|pacenotes|weather|zip)\.py)(?: |$)/i)?.[1] ?? null)
+  : c.match(/^(?:\S*|\/.*\/)(?:python[\d.]*|blender)(?:\.exe)? (?:.*[\s\/\\])?(rbr_(?:build|classes|mesh|textures|grip|surface|scatter|backdrop|line|collision_objects|scene|shadows|export|pacenotes|weather|zip|tyre_marks|cameras|conditions|characters)\.py)(?: |$)/i)?.[1] ?? null)
 const katalogProcesu = (pid) => { try { return realpathSync(`/proc/${pid}/cwd`) } catch { return wykonaj('lsof', ['-w', '-a', '-d', 'cwd', '-p', pid, '-Fn']).then((r) => r.stdout, () => '').then((t) => t.match(/^n(.*)$/m)?.[1]) } }
 export async function obca(projekt) {   // without ps (Windows) there is no lock
   const ps = await wykonaj('ps', ['-axww', '-o', 'pid=,command='], { maxBuffer: 1 << 25 }).then((r) => r.stdout, () => ''), kat = realpathSync(projekt)

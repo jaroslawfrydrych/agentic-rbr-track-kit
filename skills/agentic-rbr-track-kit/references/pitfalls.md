@@ -9,11 +9,11 @@ Method: make the **whole list of differences** first, in `docs/REVIEW.md`; then 
 | Map edges | own overlay | model edges against map edges near the route, both ways |
 | Heights | `rbr_check_mesh` | mesh against LiDAR ground points; places without points separately |
 | Mesh | `rbr_check_mesh`, `rbr_mesh_stats` | holes, edges with more than 2 faces, densities ([mesh.md](mesh.md)) |
-| Overlap | `rbr_check_overlap` | fence on the road, tree in a building, wall in a wall |
+| Overlap | `rbr_check_overlap` | fence on the road, tree in a wall or under a roof; pairs of solid objects that cut into each other are `LOOK` lines, judge them by eye |
 | Drive-through | `rbr_check_drive` | the car body along the whole line against all collision |
 | Plants in the way | `rbr_check_foliage` | visible leaves in the space of the car; transparent parts are ignored |
 | Missing collision | `rbr_check_walls` | visible walls, trunks, posts and rocks the car can reach that have no collision |
-| Ways off the route | own top-view plan, see "Leak check" below | openings to the brake wall or to another part of the route |
+| Ways off the route | `rbr_leak_check`, see "Leak check" below | openings to the brake wall or to another part of the route |
 | Brake wall | `rbr_export`, or `rbr_brake_wall STAGE_O.col` | inner edge inside the loop, no folded pairs, thickness ([exporter.md](exporter.md), section 5) |
 | Export | `rbr_export --trial` | 0 errors, warnings understood |
 | Game | the user | the list in [workflow.md](workflow.md), phase 11 |
@@ -30,7 +30,7 @@ Method: make the **whole list of differences** first, in `docs/REVIEW.md`; then 
 
 **Drive-through.** Move a car-sized box (about 4.2 × 1.8 m) along the line in small steps and test all collision: fixed, movable and soft. Then run a **wider** box that must hit the gates. If it hits nothing, the test is broken. A post close to the road may be real and is not automatically an error. Also check the reverse with `rbr_check_walls`: visible walls, trunks and posts within the car's reach that have no collision. Test it once too: remove one box and it must name that object. Read its list of objects skipped by name: a wall called `grass_edge` is skipped, `grass_bank_wall` is not.
 
-**Leak check.** `rbr_check_drive` and `rbr_check_walls` do not tell whether the car can leave the route. The kit has no script for this; the method below worked on one site and is not tested in the game.
+**Leak check.** `rbr_check_drive` and `rbr_check_walls` do not tell whether the car can leave the route. `scripts/rbr_leak_check.py` does it; the method worked on one site and is not tested in the game.
 - Work on a copy of the `.blend` and read the collision from the scene, not from the scripts that made it. Keep the parts that reach the height of the car body, about 0.15–1.4 m above the ground.
 - Treat the car as a circle of radius 0.9 m, half its width. An opening is wider than 1.8 m. A single tree, post or tyre stack is not a barrier; one site counted only chains longer than 5 m.
 - From points along the driven line, look to both sides for the first thing hit: barrier, brake wall, or another part of the route. List two kinds: long stretches **without any barrier**, and **gaps** between two barriers. For each give metre, side, width, where it leads and how many metres it skips.
@@ -68,6 +68,7 @@ Method: make the **whole list of differences** first, in `docs/REVIEW.md`; then 
 - A work copy without one of the texture folders can build without an error and give other plants. Compare the list of textures with the original.
 - Several agents in one folder: agree who owns which file, hand over small patches with exact anchors, and never copy an older version of a file over a newer one. One session applies the patches and builds.
 - Adding a random texture or object in the middle of a list changes all later ones. Use a separate seed and add at the end.
+- To remove one random person, still draw the random numbers and only skip placing them. A shorter input row changes all later groups [code].
 - A checker that reuses the detection code of the generator repeats its mistakes and reports nothing. Measure the visible mesh again in the checker.
 - Test the ground along a wall, not only at its middle. A roof edge or terrace can be out of reach at one end and at bumper height at the other [measured].
 - Weld vertices that are a few centimetres apart before building a mesh, or Blender's `mesh.validate()` removes faces.
@@ -80,6 +81,8 @@ Method: make the **whole list of differences** first, in `docs/REVIEW.md`; then 
 - A picture from yesterday is not evidence. Compare the time of a render with the time of the `.blend`.
 - `BadZipFile` while reading an `.npz` usually means that another process is writing it. Look for a second session before you look for a bug.
 - Two faces in the same place, back to back, flicker. Use one face with backface culling off.
+- Blender draws both sides, so back-to-back faces flicker in a render even where the game should draw one [unverified]. For a video turn backface culling on in a copy, and move faces that look the same way 1 cm apart. To find them compare planes, not vertices.
+- A render script that runs another script with `exec` can lose its camera and give pictures of the sky only. Read `scene.camera` after it.
 - To try another texture in a preview render, change the image **inside** the `ShaderNodeRBRTexture` node (type `CUSTOM GROUP`, image in its `node_tree`). EEVEE reads it there. Do not save the `.blend`.
 - A marker bound to a camera overrides the camera you set for a render. Remove the markers or set the frame.
 - `--factory-startup` disables the add-on. Start without it.
@@ -117,6 +120,7 @@ Method: make the **whole list of differences** first, in `docs/REVIEW.md`; then 
 - Zip with the folder layout of the game. After a copy over the network compare checksums.
 - A running game locks `.trk`, `.col`, `.mat` and `_textures.rbz`. Copying over them gave a mix of two versions [measured]. Close the game, copy the new files beside the old ones, then swap the names.
 - An update replaces only the files of the stage. Leave `lbsloading.log`, `Tracks.ini`, `TrackSettings.ini` and `Plugins/` as the user has them.
+- Before you replace files on the game computer, compare the installed files with the zip of the installed version by checksum: the user may have changed them. Keep the old zip until the new version works. `scripts/rbr_install.py` does this [worked once].
 
 ## Camera from one video frame
 Use this when a view has to match a frame closely.

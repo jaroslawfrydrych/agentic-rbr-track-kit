@@ -77,7 +77,7 @@ No Node? Copy `skills/agentic-rbr-track-kit` into your project. [INSTALL.md](INS
 | Data sources | National map services, orthophoto, LiDAR, buildings, licences |
 | Grip | Rules and a script for the 16 x 16 grip maps: every part of a texture gets the grip of what it shows. A live HTML page shows the result |
 | 3D preview | Your stage in the web browser: top view, free flight, a drive along the driveline, layers, collisions, notes for the agent. See [3D preview](#3d-preview-in-the-browser) |
-| Scripts | Data download, terrain, mesh, textures, scene, shadows, checks, export |
+| Scripts | Data download, terrain, mesh, textures, scene, shadows, checks, export, people, pacenotes, weather, packing and installing |
 | Example objects | E46 Compact rally car, six other low-poly vehicles, rally boards with time control clocks, Frydrych Racing and MotoDesk banners: standing and hanging, tyre stacks in several colours, posts against cutting, arrow boards, temporary fence with black sheets, cones, timing photocells, countdown boards, extinguisher, park bench, bridge railing, marshal tent and more |
 | Project documents | Markdown templates for the brief, route, sources, gaps, decisions, review and log |
 

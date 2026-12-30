@@ -33,11 +33,12 @@ Matching a real surface to a name is a judgement: mark it unverified until drive
 From one urban site, unless marked.
 
 - Good asphalt changed from `TARMAC_FINE_CLEAN` to `TARMAC_MEDIUM_CLEAN`, and the user then called the stage too slippery [game, one site]. It went back to FINE, and the user then confirmed that the grip is good in general [game, one site]. FINE is now the default, varied by 16 x 16 maps. If asphalt feels slippery, first check for a loose Texture 2 on the lane ([exporter.md](exporter.md), section 3).
-- **Grip follows what is really there.** Setts, slabs and pavement are slippery when damp, which also discourages cutting. Choices made: `COBBLE_WET` for pavement, `SETT_DRY` for setts on the route [exported, not tested in the game]. The old exporter manual calls sett slightly grippier than cobble, without numbers.
+- **Grip follows what is really there.** Setts, slabs and pavement are slippery when damp, which also discourages cutting. Choices made: `COBBLE_WET` for pavement, `SETT_DRY` for setts on the route [exported, not tested in the game]. The old exporter manual calls sett slightly grippier than cobble, without numbers. `COBBLE_WET` in the dry state is a deliberate exception to "paint the DRY names" in [exporter.md](exporter.md): a material that says WET is used on purpose as a slippery surface. How it changes on a damp or wet road is unverified.
 - A strip of dirt needs both the look and the physics of gravel or dirt. A changed texture alone does not change grip: run `rbr_grip` after it.
 - Old asphalt laid on concrete slabs may be smoother than the rest. Give it its own class if a source shows it.
 - Sand collects along kerbs, up to about 1 m wide [eyeballed]. Use the edge blend.
 - Paving with many joints, such as hexagonal slabs, is an even roughness. Do not model it as single bumps.
+- Step between old hexagonal concrete slabs when it cannot be measured: 2 cm [user decision, one site].
 - Take the outline of patches from the orthophoto. Do not take colours of small objects from compressed video.
 - Before you add a bump, check that the LiDAR mesh does not have it already.
 - Where a shortcut is possible, first look for what blocks it in reality: tyres, tape, blocks. Ask the user before you add something.
@@ -50,6 +51,7 @@ From one urban site, unless marked.
 - **Mesh focus:** kerbs, junctions, squares, gates, manholes.
 - **Roadside collision:** buildings, walls, posts, fences, parked objects.
 - **Objects:** lamps, signs, bollards, street trees, hedges.
+- **Lamps:** the arm of a single lamp is at right angles to its row and points to the main carriageway; a lamp outside a row is at right angles to the road edge; lamps on a median are double, with the arms across [user, one site]. Count all asphalt, not only the driven part, or lamps turn round where the route leaves the road. The rule agreed with 6 lamps in LiDAR within 1 to 23° [measured].
 - **Not proven:** tram tracks and overhead wires, continuous old-town blocks, viaducts, tunnels.
 
 ## Village and open countryside — *proven on one stage*
@@ -119,12 +121,14 @@ Look for changes of asphalt, patches, broken edges and dirt at corner cuts. Rule
 - The exporter can derive damp and wet physical maps from the dry ones.
 - The state of the road is separate from the weather: it does not come from the World [exporter code, not tested in the game].
 - How much darker one official sample is [measured in its textures]: asphalt × 0.76 when damp and × 0.45 when wet; most other textures about 20 and 40 lower per channel, banners about 15 and 25. Wear changes little in the grip of two finished asphalt stages: about 6 of 32 maps, where the edge of the road goes CLEAN, SPRINKLED, COVERED and the driven lane stays clean [measured].
+- Average brightness (0-255) on a finished gravel stage, dry / damp / wet: ground 94 / 80 / 52, road 148 / 130 / 58. Worn is only a few units darker than new [measured].
+- `scripts/rbr_conditions.py` makes the damp, wet, normal and worn pictures from the dry ones. Run it after every script that writes textures. The scene build stops if a variant is older than its dry picture. Three states with three ages made the test package of the demo stage about 5 times larger (28 to 146 MB, uncompressed textures) [measured].
 - All states with three ages make the package large, see "Size" in [exporter.md](exporter.md), section 10.
 - Puddles: use evidence or low points of the mesh. Water Splash quads can be limited to wet weather ([mesh types](https://richardburnsrally.github.io/blender-track-exporter/objects-mesh.html)); a ford is active in all weathers.
 - Rain, snow and fog are weather settings of the World ([world settings](https://richardburnsrally.github.io/blender-track-exporter/world-settings.html)).
 
 ## Night — *unproven, may not be possible as expected*
 - The tint sets are Morning, Noon, Evening and Overcast; the exporter documentation we read has **no night set**.
-- Two finished stages have night sections in one `TrackSettings` file, named `[<ID>o_e_<weather>_night]`, for all eight weathers [read from their files]. That the community launcher finds the night by this name is a [guess], not tested in the game. `rbr_weather.py` knows only the 24 day sections.
+- Two finished stages have night sections in one `TrackSettings` file, named `[<ID>o_e_<weather>_night]`, for all eight weathers [read from their files]. That the community launcher finds the night by this name is a [guess], not tested in the game. `rbr_weather.py --all-weathers` writes such sections with assumed factors [guess]; its check and `--fill` look only at the 24 day sections.
 - Do not promise a night stage. Ask what the user expects, then export a short dark sample and let them judge headlights, lamps and fog.
 - In the reference project the car lights came on in daylight and changed only with sun direction and atmosphere settings together; the threshold is unknown. The opposite also happened: a daytime stage looked like night because sun and extinction were set too low, see [exporter.md](exporter.md), section 9.

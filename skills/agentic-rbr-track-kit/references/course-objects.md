@@ -51,7 +51,7 @@ From the [FIA regional rally regulations 2023](https://www.fia.com/sites/default
 - Countdown boards are not in these regulations. On the stage this kit comes from they stood on both verges between finish and STOP, three stripes first, then two, then one [one site]. Take the spacing from evidence or ask the user.
 
 ### Queue before the start
-- The E46 stands on the road side of the queue, faces the start and carries no livery. On the source stage its front is about 22 m before the start line [one site, not tested in the game].
+- The E46 stands on the road side of the queue, faces the start. Its bundled texture shows names, a start number, flags and stickers: replace the texture if they do not belong on your stage. On the source stage its front is about 22 m before the start line [one site, not tested in the game].
 - It is a **fixed** obstacle. It must stand behind the place where the player's car appears (`Car Location`), never between that place and the start line, and never on the part of the line the car drives.
 - `rbr_check_drive` follows the line from its first point, so it reports a car that stands on the line before the start [measured on the demo stage]. Read the metres: hits that end before the player's car are expected. Do not hide them with `--ignore`, because that would also hide a hit on another lap.
 - `rbr_line` starts the stage 10 m along the line by default, which leaves no road behind the player for a queue. Set `start_m` in `stage.json` so that flat road for the whole queue lies before the start, for example 35 for one car [guess], or stand the car on a road or pavement next to the start.
@@ -62,6 +62,7 @@ From the [FIA regional rally regulations 2023](https://www.fia.com/sites/default
 - Put the table on the asphalt against the kerb or edge, within reach of the car window.
 - The tent stands before the start line. Leave the way of the car free, including the mirrors.
 - Two start boards stand on one line, one on each side.
+- The start clock of one site stands on the asphalt behind the right start board: 1.5 m past the start line, 2.3 m right of the driven line, about 0.9 m from the side of the car [placed by the user, ±0.3 m].
 
 ### Finish and STOP
 - Order along the line: Finish, STOP boards, End of Stage. In the Bisanne sample End of Stage lies 99.9 m after Finish and the STOP boards stand 4.8 m **before** End of Stage; in the East-West sample the distances are 217 m and 24.6 m [measured]. On a stage of the original game End of Stage lies 155 m after Finish and the STOP marshals stand 36 m before it [measured]. So put the boards about 5-35 m before End of Stage; more is fine where the road ends later. The reference project had End of Stage 8 m before the boards: the game ended the stage before the car reached STOP [game]. The new order has not been driven there yet, so test this early.
@@ -78,6 +79,8 @@ From the [FIA regional rally regulations 2023](https://www.fia.com/sites/default
 - Build: tube frame with a crossbar about .15 m above the ground; the sheet is tied in the corners and leaves a small gap to the frame. A plain floating rectangle looks wrong.
 - Front and back are different. Do not mirror text on the back.
 - A sheet is one face with backface culling off, or two faces with a real gap. Two faces at the same place flicker.
+- Exported materials show from both sides, so print on a single sheet appears mirrored from behind. Put a blank plate a few centimetres behind the printed face [checked in Blender renders, not in the game].
+- A sign that is also on photos from another season is permanent; keep it. Do not guess text that you cannot read: one guess was wrong and the user corrected it.
 - Use real sign artwork, not a sketch from memory. The kit has a set of boards, see "Bundled objects". Logos of sponsors need permission.
 
 ## Bundled objects
@@ -182,12 +185,15 @@ Marks show where cars brake and turn. They are flat strips above the road, witho
 
 | Place | Marks |
 |---|---|
-| Start | from where the car stands, the strongest ones |
+| Start | from where the car stands, short and weak |
 | Hard braking | from the first metre of braking, fading towards the turn-in |
-| Tight, slow corner or hairpin | on the arc, outer wheel stronger |
-| Fast corner, gentle bend, open square | none |
+| Tight, slow corner or hairpin | on the arc, outer wheel stronger; in hairpins extra marks on slightly different lines |
+| Fast corner, gentle bend | none |
+| Square of setts or slabs | many: they pick up rubber fast. No wide band along the driven line |
+| Hexagonal concrete slabs | none |
 
 - Follow the line a rally car really takes, not the middle of the road and not the raw driveline. Compute it between the road edges and the tyres, then get speed from curvature: braking points and slow corners come out of the speed. Check the lap time against the onboard.
+- Numbers that worked on one site: 6.7 m/s² sideways, 3.7 m/s² when accelerating, 10 m/s² when braking, 42 m/s top speed. The model gave 145.2 s for a part that took 146.3 s on the onboard [measured], and braking started 2 to 3 m from the two places the user marked. Corners faster than 40 km/h got no marks, on open squares 32 km/h [user decision, one site].
 - Compare braking points with several cars on video; before a chicane they start earlier than you expect.
 - In hairpins and chicanes add a few marks on slightly different lines, as from other crews. Every line must be drivable: check clearance to edges and tyres, and the radius. Remove marks that come from a side no car comes from.
 - Start and end the marks of a hairpin at about the same height on both sides.
@@ -198,6 +204,7 @@ Marks show where cars brake and turn. They are flat strips above the road, witho
 
 **How:**
 
+- `scripts/rbr_tyre_marks.py` does all of this and draws the plan from above. Its path and speed match the marks the user approved on one site [measured]; it does not know which corners the user wants bare: list those in `sources/route/tyre_marks.csv`.
 - Two strips, .75 m left and right of the car's path, each about .2 m wide, .015 m above the road [guess].
 - Crossing marks need different heights, or they flicker: `.015 + .001*(j % 5)` for mark number `j` [guess].
 - Texture: U covers the **whole** mark once (it builds up slowly and fades at the end), V goes across. Use dark grain, not an even half-transparent grey band. Several rows of different strength in one image give the variety.
@@ -216,6 +223,7 @@ Marks show where cars brake and turn. They are flat strips above the road, witho
 
 - Few and believable: on the fence or tape near start, finish and spectators, facing the road. Copy real places when photos show them.
 - The upper edge stays below the upper edge of the fence; the lower edge stays at least 4 cm above the cap of a low wall [one site]. No post goes through the sheet.
+- Standing A-frame banners: on grass only, with the foot at least 15 cm from the road [one site].
 - A banner never hides a board, a marshal or the view into a corner.
 - Whose logos you may use: "Bundled objects".
 

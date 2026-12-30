@@ -69,7 +69,11 @@ The RBR Shader does not compute sunlight on your geometry. Light and shade must 
 
 **Gloss.** Specular Texture and Specular Strength exist only on Geom Block and Water. Strength comes from an attribute, so it can differ from place to place. The global value is `geom_block_specular_glossiness` [code].
 
+In the preview code of the add-on the shine depends on the sun and on the view, not on the headlights [code]. The world setting `specular_alpha` scales it. If headlights overexpose the road, try less gloss and darker textures first [unverified].
+
 **Normal maps.** RBRHUD 0.5.0.23 and later (RallySimFans plugin v76, 2026-12-13) reads an optional `<texture>_normal.dds`, according to its changelog. Plain RBR ignores it and exporter 1.0.0-rc.8 does not write it, so it has to be added again after every export. The channel layout, DDS format and folder are not known here. Do not guess them; find the author's instructions first. Not tested.
+
+The F4 editor of RBRHUD (Tools / TrackSettingsEditor) lists `normal_strength`, `gloss_strength`, `vcol_strength` and `normal_sun_fraction`. Their ranges are not documented; the changelog names a file `docs/stage-normal-maps-authoring.md` that we did not find online [unverified].
 
 ## 3. Physical materials (grip)
 
@@ -79,6 +83,7 @@ Page: [physical-materials](https://richardburnsrally.github.io/blender-track-exp
 - A triangle takes the smallest region that wholly contains its UVs. Otherwise it takes the Fallback. Always set the Fallback.
 - The Fallback lives in the texture's node tree, shared by all materials that use the image. Two materials cannot have different grip on one image. Use a second texture, or separate regions. A script that sets the Fallback material by material on one shared tree gets the value of the last one, with no warning: choose the grip by texture, for Texture 2 as well.
 - To give the same picture another grip, copy the PNG under another name.
+- What others do: 336 of 472 installed stage folders have 6 or more maps per collision group, so one map per texture is the usual way [measured]. Three stages of one team use a single 16 × 16 palette of 66 materials, the same for new, normal and worn [measured]. The exporter cannot do that, because it takes the cell from the texture UV.
 - A second texture is also a second physical material, mixed by the vertex alpha. A verge of dirt can so bring loose-surface grip onto the driven lane. Under the driveline, list the metres and the alpha for each material.
 - At most 256 different maps per collision mesh.
 - The docs give no friction numbers. Tune in the game.
@@ -96,6 +101,7 @@ The map follows the picture: a cell that shows grass gets grass, a cell that sho
 8. **Texture 2 has its own maps** and blends by the vertex alpha. Fill both textures.
 9. **At most 256 different maps per collision mesh**; damp, wet and wear count too. Four strips per verge texture stay far below it.
 10. **A new picture needs a new map.** An old map on a new picture is worse than none.
+11. **Small details need small regions.** One cell of a map over the whole tile is far larger than a 0.24 m pothole. Give the tile a map, and give its 4 × 4 parts maps of their own [one site]. For a pothole with a loose bottom use a `GRAVEL_*` name [unverified].
 
 **Grass.** Use one grass grip on the whole stage: `GRASS_HARD_DRY` is the default here, in every weather preset [user's choice after comparing with other stages, unverified in the game]. Let the exporter derive damp and wet. Give grass cells the same name in verge textures and on the grass itself, or the grip jumps at an invisible line. Grass tufts are only a picture and need no physics. Trampled or bare ground is dirt, not softer grass.
 
@@ -107,6 +113,9 @@ List all names in Blender: `from bl_ext.rbr.rbr_track_exporter.types import Mate
 **Read the grip back from an export** [layout read from files, one export checked against Blender]:
 - `track-<ID>_O.mat`: u32 number of groups. A group is its name and a zero byte, u32 number of maps, then for each map u32 16, u32 16 and 256 bytes of `MaterialId`. A `CMAP` block sometimes follows at the end.
 - Mesh block in the `.col`: 2 × u32, u32 `n`, u32 20, u32 20 + 12`n`, then `n` × xyz as float32. After it come tree nodes of 32 bytes and triangles of 18 bytes: 3 × u16 vertices, 2 × u16, u8 map 1, u8 map 2, 6 × u8 cells. The meaning of the cells is a [guess]: three corners for each map.
+  - A cell value is the index of a byte in the 16 × 16 map [inferred].
+  - The first of the two 16-bit numbers after the vertices looks like the mixing weight of Texture 1 and 2, 3 × 5 bits, one for each vertex; `0x7fff` means map 1 only [inferred from one finished stage]. On that stage the second number is always `0x4210`; on another stage the first is always `0x422f`. The meaning of these constants is unknown.
+  - If you find the triangles by such a constant, drop rows whose map number is not below the number of maps.
 
 ## 4. Driveline, start and finish
 
@@ -121,7 +130,7 @@ Page: [objects-driveline](https://richardburnsrally.github.io/blender-track-expo
 Official Bisanne sample [measured]: a point every 5-6 m, Start about 38 m from the start of the curve, Car Location about 4 m before Start, splits near 1/3 and 2/3, End of Stage about 100 m after Finish, curve ends about 50 m later. Use these as defaults.
 
 - Start clock: append the `START_CLOCK` object from the official file and keep its name. Link: [stage-assets](https://richardburnsrally.github.io/blender-track-exporter/stage-assets.html), download rules: [samples.md](samples.md).
-- Marshals: the exporter has none. Animated marshals at the start and at the STOP board can be added after the export and show in the game [game]: [post-export.md](post-export.md).
+- Marshals: the exporter has none. Animated marshals at the start and at the STOP board can be added after the export with `rbr_characters.py` and show in the game [game]: [post-export.md](post-export.md).
 - Stop boards: the Bisanne sample has two, 4.8 m **before** End of Stage, which is 99.9 m after Finish [measured]. Order and side of all boards: [course-objects.md](course-objects.md).
 - Measure the gap from the driveline to walls and buildings, not only to the road edge.
 
@@ -184,9 +193,11 @@ Spectators:
 - The game reacts when the car enters the Empty, even without touching the figure [game]. The Empty must not reach past the fence or tape onto the road. At a slanted fence, use more, smaller Empties.
 - Use only the soft Empty. A static shape with physics `SPECTATOR` stopped the car like a tree [game]. The official samples and the original stages that were checked have soft shapes only [measured].
 - Make the soft Empty a **child** of a plain Empty. The parent carries the position and the Z rotation; the child sits at its origin and has only a scale. Without a parent the exporter wrote the centre of the shape in world coordinates, up to 462 m from the start of its instance; original stages have about 0, 0, 0.7 [measured in the `.trk`]. In that version the car drove straight through the spectators [game]. That the missing parent was the cause is not proven, and the version with parents is not yet confirmed in the game. `rbr_scene_lib.soft_collision` builds the pair.
-- After the export, read the `.trk`: count the soft shapes and check that each centre is within 1 m of the start of its instance. After the name of the shape come zero bytes, then u16 physics (200 `SPECTATOR`, 121 `BENDABLE_TREE`), u32 type (1 box, 2 sphere), three floats of the centre, and three half sizes or one radius [measured, exporter 1.0.0-rc.8].
+- The parent may also be an empty mesh or a collection instance [trial export, not driven]. With a collection instance all copies share one shape, as in the Bisanne sample.
+- After the export, read the `.trk`: count the soft shapes and check that each centre is within 1 m of the start of its instance. `rbr_export` does this and compares the counts with the scene; `rbr_check_export` does it for a finished export. After the name of the shape come zero bytes, then u16 physics (200 `SPECTATOR`, 121 `BENDABLE_TREE`), u32 type (1 box, 2 sphere), three floats of the centre, and three half sizes or one radius [measured, exporter 1.0.0-rc.8].
 - Start each shape about 0.2 m **behind** the rear face of the fence, wall or tape and let it grow backwards, away from the road. In the reference project 94 of 264 shapes stuck out in front, by up to 1.12 m, and the game counted hits without contact [game]. The corrected version is not yet confirmed in game.
-- Put people within about 1.6 m of each other into one shape [guess]. The Bisanne sample uses an Empty scale of 4.9 × 4.9 × 1.55 [measured].
+- Along a barrier, turn the boxes with the barrier. One site used a half thickness of 0.6 m, with the nearest box 5.25 m from the driven line [computed, not confirmed in game]. A soft box that closes a short cut follows the same rule. `rbr_scene_lib.soft_collision` has one radius and no rotation, so a turned box needs your own code in `tools/scene_extra.py`.
+- Put people within about 1.6 m of each other into one shape [guess]. Real half sizes in the two official samples, 204 shapes: median 0.4 to 1.7 m sideways, at most 4.8 m, and 1.55 m in height [measured]. Read the size in world space: the scale of the Empty alone is misleading, because its parent is scaled too.
 - Least distance from the driven line on one site: 6 m for spectators, 5 m for marshals [guess]. Ask for more on the outside of fast bends.
 - The exporter does not write animated people. Build standing figures as an Object Block with amplitude 0, or add characters of the game after the export: [post-export.md](post-export.md).
 
@@ -207,7 +218,7 @@ Page: [objects-fences](https://richardburnsrally.github.io/blender-track-exporte
 
 - Mesh with edges only: open chains with at least 2 posts. Closed loops are skipped.
 - Kinds: Tape, Net, Barbed Wire. The game draws them, so they do not show in a Blender render.
-- Tape on the add-on preview [measured there, not in game]: post 1.0 m high, one band 0.86-0.91 m above the point, 14 texture repeats per span whatever its length. The texture is opaque.
+- Tape on the add-on preview [measured there, not in game]: post 1.0 m high, one band 0.86-0.91 m above the point, 14 texture repeats per span whatever its length. The texture is opaque. Its full height is squeezed into the 5 cm band, so draw it for that shape.
 - Check an exported `.fnc` file: its second 32-bit unsigned integer is the number of fences [measured on one file with 32 fences]. It must match the scene.
 - With your own tape texture the exporter writes `FencePath=CustomData` in `Tracks<ID>.ini` and the DDS files in `CustomData/Textures/` [measured]. Ship that folder too.
 - Two bands need two fences. Sink a fence into the ground to lower its band.
@@ -219,6 +230,7 @@ How to use them is in "Plants" in [look.md](look.md). What the exporter side add
 
 - The Object Block inputs are Amplitude, Frequency and Phase Offset, fed by Attribute nodes. `rbr_scene_lib` wires them and `rbr_scatter --sway` sets the values.
 - The preview offset is `sin(frequency * time + phase) * amplitude * 0.075 m`, along X only [read from the add-on code]. An amplitude of 0.09 is then about 7 mm.
+- Amplitude at the top of the plants, median: 0.09 in the asphalt sample, 0.016 in the gravel sample [measured].
 
 ## 9. Weather and light
 
@@ -231,11 +243,12 @@ After each export, open the generated `TrackSettings.ini` and check the numbers.
 - Use the same range for the normal fog and the Super Bowl fog, or the backdrop changes brightness at the border.
 - The add-on silently raises a negative `fog_start` or `superbowl_fog_start` to 0. If you need a negative value, write it with `world.rbr_world_settings.bl_system_properties_get()['fog_start'] = value` and check the INI [measured].
 - Car headlights can come on in daylight. On the reference project they did with the sun about 15° high. They went out after two changes made together: sun raised to about 40° **and** a stronger sun with a clearer atmosphere (`sun_intensity`, `extinction`, `inscattering`, scattering, `turbidity`, `terrain_reflectance_*`) [game]. Either change alone was not enough. No effect: ambient, car and character light, specular, fog colour, sky saturation, `Cloud_Scale`, the weather name. The threshold and the keys that matter are unknown; the low sun as the cause is a [guess]. The values that worked are `WEATHER` in `rbr_scene_lib.py`.
+- Shadows baked for an overcast sky do not follow the sun of a clear weather. One site raised a low winter sun (2 to 6°) to 15° for its clear weathers [assumed, not driven]. Keep the headlight warning above in mind.
 - **Night in the middle of the day.** `Sun_Intensity` 50 with `Extinction` .07 and car ambient .8 gave a dark stage with headlights on, although every Blender render looked sunny [game, one site]. Do not lower these to calm bright colours; darken the textures and vertex colours instead ([look.md](look.md)).
 - Compare your INI with noon weathers of working stages. In 465 of them the sun was 95-125, extinction .4-.45 and car ambient about 1.7; at night the median sun was 15 [measured]. Raw INI values and the panel use different names, so read the exported file. The overcast `WEATHER` of `rbr_scene_lib.py` (sun 85, extinction .15, ambient 1.2, sun about 40° high) also gave daylight [game, one site]: a value outside the noon range is not wrong by itself.
 - `scripts/rbr_weather.py` checks an exported `TrackSettings` file against the range of both, and can write a tested **sunny** daylight set (`--daylight`); do not use that one on an overcast stage. The set was confirmed in one weather on one stage [game]; the copies under other weather names were not driven [guess].
 - **Every tint set has its own weather list.** An empty list gives an empty `TrackSettings` and a glaring default light. A weather name that is missing falls back to a default too, so the player who picks another weather sees another stage. Fill all day names: `rbr_weather.py --fill`.
-- **Times of day without extra files.** Finished stages hold 32 sections (four times of day, eight weathers) and only `_O` files [read from two stages]. So write the sections from one base with multipliers for time and weather. Separate files are needed only for other textures or shadows [not tested in the game].
+- **Times of day without extra files.** Finished stages hold 32 sections (four times of day, eight weathers) and only `_O` files [read from two stages]. So write the sections from one base with multipliers for time and weather: `rbr_weather.py FILE --all-weathers BASE` does it; the factors are a [guess]. Separate files are needed only for other textures or shadows [not tested in the game].
 - Section names: the exporter wrote `N_...` where the working stages we compared use `n_...` [measured]. `rbr_weather.py` renames them.
 - Raising the sun departs from the real time of day: this is the user's decision.
 
@@ -246,6 +259,7 @@ Pages: [scene-settings](https://richardburnsrally.github.io/blender-track-export
 - Track Name must fit Windows-1252. Plain ASCII is safest.
 - Track ID: the user picks a free one. The community list is `https://www.rallysimfans.hu/rbr/stages.php`. It refused an automated request (403 on 2026-12-24), so ask the user to look.
 - Start with one tint set. Each extra one needs its own shadow bake.
+- In a script set `tint_set_overcast = True` before `active_tint_set = 'OVERCAST'`. `rbr_scene_lib.py` does it in this order.
 - Turn Compress textures off for a faster trial export, and on for the release.
 - Installing the result, NGP and pacenotes: [workflow.md](workflow.md), phases 9 and 11. When to export: phase 7. More traps: [pitfalls.md](pitfalls.md).
 - A new export overwrites the exported files, so anything written into them afterwards, such as characters, is lost. Run the post-export steps again each time.
@@ -253,6 +267,7 @@ Pages: [scene-settings](https://richardburnsrally.github.io/blender-track-export
 - Draw distance and what to put in Near, Any and Far: [lod.md](lod.md).
 - Size [measured, one site]: the texture set of a trial export 57 files, 47 MB; a full export with spectators, grass and shadows 15 files, 106 MB. Dry, damp and wet for 92 textures, 26 of them road textures with three ages, raised the texture file from 91 to 500 MB [measured, one site]. The exporter stores equal images once and points to them in `TextureFilenameMap<ID>.ini`.
 - To check exported textures, open `track-<ID>_O_textures.rbz`: it is an ordinary zip with `track-<ID>_O_textures/dry/<name>.dds` [measured].
+- Folders in a package with several states: `track-<ID>_O_textures/{dry,damp,wet}/<name>.dds`, and for Road Surface materials `.../{dry,damp,wet}/{new,normal,worn}/<name>.dds` [read from one export].
 
 ## 11. Problems and causes
 

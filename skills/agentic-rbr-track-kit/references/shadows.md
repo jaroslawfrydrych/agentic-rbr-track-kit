@@ -100,7 +100,7 @@ One rule for everything that stands on the ground and casts a shadow:
 4. **Bake again** after any change to them.
 
 ### Dark band at low walls
-A low wall has the same problem as a kerb. The reference project uses this band at low walls, fence bases, terraces, steps, gates and building walls. `rbr_shadows` does **not** draw this band; write it as a site script. Values from one site [eyeballed, not checked in the game]:
+A low wall has the same problem as a kerb. The reference project uses this band at low walls, fence bases, terraces, steps, gates and building walls. `rbr_shadows -- --wall 0.55` draws it; without `--wall` there is none. It finds the solid objects that stand on the ground, uses the width below, and has one strength for all sides. It is written to skip mesh, bars (texture with alpha) and movable objects [unverified: tested on the demo stage with one low wall]; look at the result before you keep it. Kerbs keep their own strength in `--kerb`. For a different strength on the sunny side, write a site script. Values from one site [eyeballed, not checked in the game]:
 - Width `0.4 + 0.5 * H`, kept between 0.6 and 1.2 m, where `H` is the height of the wall. Full strength from H = 0.4 m.
 - Strength 0.45 on the sunny side, 0.7 on the other. Draw it only on the outer sides, not under the wall.
 - Treat a narrow post as a low wall. Darken both sides of a solid gate leaf. Give a plinth the strength of the full wall above it, not of the plinth alone.

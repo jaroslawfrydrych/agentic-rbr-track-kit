@@ -36,4 +36,9 @@ if s.brake_wall:   # read back what the game gets
     col = [f for f in files if f.endswith(f'track-{s.track_id}_O.col')]
     if not col: sys.exit('no _O.col file in the export, the brake wall is not checked')
     if not all([rbr_brake_wall.check(*rbr_brake_wall.read(f), os.path.basename(f)) for f in col]): sys.exit('brake wall is wrong in the exported file, see above')
+from rbr_check_export import check_soft
+trk = [f for f in files if f.endswith(f'track-{s.track_id}_O.trk')]; near = set(sc.objects) | {o for e in sc.objects if e.instance_collection for o in e.instance_collection.all_objects}
+want = collections.Counter(o.rbr_object_settings.collision_physics.physics for o in near if o.type == 'EMPTY' and o.rbr_object_settings.soft_collision)
+if want and not trk: sys.exit('no _O.trk file in the export, the soft collisions are not checked')
+if want and not all([check_soft(open(f, 'rb').read(), {k: want[k] for k in ('SPECTATOR', 'BENDABLE_TREE')}) for f in trk]): sys.exit('soft collisions are wrong in the exported file, see above')
 print(f'export finished: {s.track_name}, id {s.track_id}'+(' (temporary, do not publish)' if a.trial else ''))
