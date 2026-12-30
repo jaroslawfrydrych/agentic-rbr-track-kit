@@ -74,7 +74,7 @@ They are in `MAPS/GENERIC OBJECTS/SCRIPTS/`:
 - Community packs add calls with higher numbers. Players without the pack hear nothing for them, so say in the readme which pack is needed. See [the V3 co-driver pack](https://github.com/Smo-RBR/RBR-Janne-V3-Beifahrer) and [how to install pacenotes](https://luppisrbr.blogspot.com/p/how-to-install-pacenotes.html).
 - Call numbers of the Janne V3 pack, left/right: flat 26/25, easy 5/6, fast 4/7, medium 3/8, K 2/9, square 1/10, hairpin 0/11, acute 2040/2041. Distances: 10-90 m = 149-157, 100 = 158, 500 = 170, 1000 = 175. "To finish" 2105. Flags 0. Taken from existing stages and the linked pages, not tested in the game.
 - On the second lap the same corner needs its own call.
-- Notes that the user edits in the game with the NGPCarMenu plugin are not in `Maps` but in `Plugins/NGPCarMenu/MyPacenotes/<track name>/`: sections `[Pn]` with `type`, `distance` and `flag`. Never write there.
+- Notes that the user edits in the game with the NGPCarMenu plugin are not in `Maps` but in `Plugins/NGPCarMenu/MyPacenotes/<track name>/`: sections `[Pn]` with `type`, `distance` and `flag`. Never write there. They also hold the events 21-24, so after you move Start, Finish or End of Stage the file of the user still has the old distances. Whether the game reads events from it is unverified: tell the user which `distance` changed, above all type 24.
 - Before each export look for such a file that is newer than your notes, and compare the content, not the name. Take its calls over, but keep types 21-24 from the exporter. If the driveline has changed since, convert the distances.
 
 ## Replay cameras

@@ -1,8 +1,9 @@
 """Driving line: smooths the hand-made line, keeps it on driven surfaces and puts it on the mesh. The mesh itself does not change.
 Usage: rbr_line.py [--margin M]      M = wanted distance from the centre of the car to the edge of the driven surface, default 1.4 m; 0 = only smooth
-Input: sources/route/line.csv (E,N in driving order; two laps = the points twice), model/classes.npz, model/mesh.npz, stage.json "stage": {"start_m", "finish_m"}.
-start_m, finish_m = metres along the finished line (this script prints them with E,N). null = start 10 m after the first point, finish 150 m before the last.
-Output: model/line.npz: P (x, y, z every 0.5 m), d (metres along P), start, finish, stop = finish + 100 m, where the stage ends for the exporter."""
+Input: sources/route/line.csv (E,N in driving order; two laps = the points twice), model/classes.npz, model/mesh.npz, stage.json "stage": {"start_m", "finish_m", "end_m"}.
+start_m, finish_m, end_m = metres along the finished line (this script prints them with E,N). null = start 10 m after the first point, finish 150 m before the last,
+end of stage 100 m after the finish. Set end_m when the stage ends at a gate or when STOP stands farther away; with end_m alone the finish lies 100 m before it.
+Output: model/line.npz: P (x, y, z every 0.5 m), d (metres along P), start, finish, stop = end_m, where the stage ends for the exporter (End of Stage; the STOP boards stand before it)."""
 import argparse, sys, numpy as np, cv2
 from scipy.interpolate import CubicSpline, PchipInterpolator
 from scipy.ndimage import gaussian_filter1d
@@ -31,14 +32,15 @@ def spans(f):
 
 def events(stage, L):
     """start, finish, stop in metres; exits when they do not fit on a line of length L."""
-    a, b = stage.get('start_m'), stage.get('finish_m')
-    for k, v in (('start_m', a), ('finish_m', b)):
+    a, b, e = (stage.get(k) for k in ('start_m', 'finish_m', 'end_m'))
+    for k, v in (('start_m', a), ('finish_m', b), ('end_m', e)):
         if v is not None and (isinstance(v, bool) or not isinstance(v, (int, float))): sys.exit(f'stage.json "stage": {k} must be a number or null')
-    a = 10. if a is None else float(a); b = L-STOP-TAIL if b is None else float(b)
+    a = 10. if a is None else float(a); b = (L-TAIL if e is None else float(e))-STOP if b is None else float(b); e = b+STOP if e is None else float(e)
     if a < 4: sys.exit(f'start_m is {a:g}: it must be at least 4 (the exporter needs Start > 0, the car stands 4 m before it). Begin line.csv further back')
-    if b <= a: sys.exit(f'finish at {b:.0f} m is not after the start at {a:.0f} m; the line has {L:.0f} m and must go on {STOP+TAIL:.0f} m after the finish')
-    if b+STOP+20 > L: sys.exit(f'line.csv is too short: finish {b:.0f} m + {STOP:.0f} m to the end of the stage + at least 20 m, but the line has {L:.0f} m. Add {b+STOP+TAIL-L:.0f} m after the finish')
-    return a, b, b+STOP
+    if b <= a: sys.exit(f'finish at {b:.0f} m is not after the start at {a:.0f} m; the line has {L:.0f} m and must go on after the finish')
+    if e <= b: sys.exit(f'end_m is {e:.0f} m: it must be after the finish at {b:.0f} m')
+    if e+20 > L: sys.exit(f'line.csv is too short: the stage ends at {e:.0f} m and the line must go on at least 20 m, but it has {L:.0f} m. Add {e+TAIL-L:.0f} m at the end')
+    return a, b, e
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); ap.add_argument('--margin', type=float, default=1.4); margin = ap.parse_args().margin
@@ -69,5 +71,5 @@ def main():
 
 if __name__ == '__main__':
     x = np.arange(0, 60.); q = settle(np.c_[x, np.full(60, 2.5)], lambda q: (3-abs(q[:, 1]), np.c_[0*q[:, 0], -np.sign(q[:, 1])]), 1.4); assert abs(q[30, 1]-1.6) < .1, q[30]   # straight road, 6 m wide
-    assert events({}, 760) == (10, 610, 710) and events({'start_m': 20, 'finish_m': None}, 500) == (20, 350, 450) and spans(np.array([1, 1, 0, 1], bool)).tolist() == [[0, 1], [3, 3]]
+    assert events({}, 760) == (10, 610, 710) and events({'start_m': 20, 'finish_m': None}, 500) == (20, 350, 450) and events({'finish_m': 500, 'end_m': 670}, 700) == (10, 500, 670) and events({'end_m': 670}, 700) == (10, 570, 670) and spans(np.array([1, 1, 0, 1], bool)).tolist() == [[0, 1], [3, 3]]
     main()

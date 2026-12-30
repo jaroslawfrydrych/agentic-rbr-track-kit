@@ -47,7 +47,7 @@ From the [FIA regional rally regulations 2023](https://www.fia.com/sites/default
 - Yellow means the zone begins, red means the control itself, beige with three diagonal stripes means the zone ends.
 - Barriers stand on both sides, at least 5 m before and after a control.
 - Between flying finish and STOP there are no bends that tighten or surprise, and no obstacles.
-- `rbr_line` puts End of Stage only 100 m after Finish. STOP then stands closer than the 200 m of the regulations. Tell the user; do not shift the boards past End of Stage to reach 200 m.
+- `rbr_line` puts End of Stage 100 m after Finish by default. STOP then stands closer than the 200 m of the regulations. If the road allows more, set `end_m` in `stage.json`; otherwise tell the user. Never shift the boards past End of Stage.
 - Countdown boards are not in these regulations. On the stage this kit comes from they stood on both verges between finish and STOP, three stripes first, then two, then one [one site]. Take the spacing from evidence or ask the user.
 
 ### Queue before the start
@@ -64,7 +64,9 @@ From the [FIA regional rally regulations 2023](https://www.fia.com/sites/default
 - Two start boards stand on one line, one on each side.
 
 ### Finish and STOP
-- Order along the line: Finish, STOP boards, End of Stage. In the Bisanne sample End of Stage lies 99.9 m after Finish and the STOP boards stand 4.8 m **before** End of Stage; in the East-West sample the distances are 217 m and 24.6 m [measured]. So put the boards 5-25 m before End of Stage. The reference project had End of Stage 8 m before the boards: the game ended the stage before the car reached STOP [game]. The new order has not been driven there yet, so test this early.
+- Order along the line: Finish, STOP boards, End of Stage. In the Bisanne sample End of Stage lies 99.9 m after Finish and the STOP boards stand 4.8 m **before** End of Stage; in the East-West sample the distances are 217 m and 24.6 m [measured]. On a stage of the original game End of Stage lies 155 m after Finish and the STOP marshals stand 36 m before it [measured]. So put the boards about 5-35 m before End of Stage; more is fine where the road ends later. The reference project had End of Stage 8 m before the boards: the game ended the stage before the car reached STOP [game]. The new order has not been driven there yet, so test this early.
+- What starts the STOP effect in the game is unverified; it may be a full stop after Finish. The exporter has events for Finish and End of Stage, none for STOP.
+- **The road ends at a closed gate:** put End of Stage just before the gate (`end_m`), with STOP before that, and let the line go on straight through the gate for at least 20 m. The car never drives that part. The user asked for this on the reference project, with End of Stage 9.6 m before the gate, 52 m after STOP and 25 m of line behind it [one site, not tested in the game].
 - STOP boards stand before the finish table, so that the car stops next to the marshals.
 
 ## Boards
