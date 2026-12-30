@@ -66,6 +66,7 @@ Textures that shimmer, bleed, repeat or show streaks at a distance: [lod.md](lod
 - Model road markings as thin meshes slightly above the road: 2 cm in the reference project (assumed value; flicker in the game not verified).
 - A painted line lies flat on the asphalt, never on a kerb or on grass. Clip it to the asphalt with a margin from the kerb, and take its height from the mesh **triangle** under each point, not from the nearest vertex. Check every point: asphalt below, at least 4 cm from the kerb, 0.2-3.5 cm above the ground (limits from one site). The kit has no script for this: write it as a site script.
 - No collision on markings and other decals.
+- Put the marking objects in a collection named `painted_lines`: `rbr_preview` then shows them as a layer of their own.
 - Take position and wear from orthophoto or photos of the target date.
 - Store one real line as one line, not as pieces placed by eye. Fit it to the orthophoto with a cheapest-path search along the paint: the median of cross-sections bends towards tree shadows. Lay the result over the orthophoto and check the distance to the road edge.
 - Tyre marks: [course-objects.md](course-objects.md).

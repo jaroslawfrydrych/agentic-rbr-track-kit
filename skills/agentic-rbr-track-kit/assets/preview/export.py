@@ -12,7 +12,7 @@ from mathutils.bvhtree import BVHTree
 FORMAT = 2   # raise it together with FORMAT in server.mjs when the data change: the server then makes them again
 OUT, TEKST, MTIME, TRASA = sys.argv[sys.argv.index('--')+1:]; TRASA = json.loads(TRASA)
 os.makedirs(OUT, exist_ok=True); os.makedirs(TEKST, exist_ok=True); t0 = time.time()
-KOLEKCJE = {'buildings': 'budynki', 'people': 'kibice', 'interactive': 'trasa', 'start_clock': 'trasa', 'plants': 'zielen', 'backdrop': 'tlo'}   # other collections = 'otoczenie' (Surroundings)
+KOLEKCJE = {'buildings': 'budynki', 'people': 'kibice', 'interactive': 'trasa', 'start_clock': 'trasa', 'plants': 'zielen', 'backdrop': 'tlo', 'painted_lines': 'linie'}   # other collections = 'otoczenie' (Surroundings)
 KOLEKCJA = {}   # o.users_collection searches the whole scene every time (75,000 objects = many minutes)
 for k_ in bpy.data.collections:
     for o in k_.objects: KOLEKCJA.setdefault(o.name, k_.name)
@@ -74,7 +74,7 @@ KULA = kula()
 
 for o in bpy.context.scene.objects:
     if o.type == 'EMPTY' and o.rbr_object_settings.soft_collision:
-        kolizja(o, 'kol_miekkie', KULA if o.empty_display_type == 'SPHERE' else KOSTKA, o.rbr_object_settings.collision_physics.physics)
+        kolizja(o, 'kol_strefy' if KOLEKCJA.get(o.name) == 'shortcut_zones' else 'kol_miekkie', KULA if o.empty_display_type == 'SPHERE' else KOSTKA, o.rbr_object_settings.collision_physics.physics)
     if o.type != 'MESH': continue
     s = o.data.rbr_mesh_settings; ty = s.mesh_type
     if ty == 'STATIC_SHAPE_COLLISION': kolizja(o, 'kol_stale', siatka(o.data)[0], s.collision_physics.physics); continue

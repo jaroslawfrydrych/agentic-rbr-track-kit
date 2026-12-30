@@ -1,16 +1,20 @@
 """Decides which part of each ground texture has which grip: 16 x 16 maps -> model/grip.json, and a live page to look at them -> model/grip.html.
-Usage: rbr_grip.py [--watch]   (Python, after rbr_textures.py and before rbr_scene.py)
+Usage: rbr_grip.py [--watch | --self-test]   (Python, after rbr_textures.py and before rbr_scene.py)
 --watch: works again after every change of a texture, a mask, stage.json or this script. The open page reads the new data by itself, no server and no reload.
 A map follows the picture. Which pixels show which surface comes from model/grip_masks/NAME.png, same proportions as the texture: black = first surface, green = dirty middle, red = second.
 rbr_textures.py writes the masks of its own textures. For your own picture paint a mask by hand and save it after the texture; an older mask is ignored with a warning.
 Grip of the surfaces comes from "surfaces" in stage.json. "grip" in stage.json overrides one texture: {"asphalt_worn": ["TARMAC_COARSE_CLEAN_DRY", "GRAVEL_FINE_SHALLOW_DRY", "TARMAC_MEDIUM_CLEAN_DRY"]} = first, middle, second.
+sources/route/grip_paint.json holds cells painted by hand in the 3D preview (rbr_preview.py, Surfaces). They go on top of the maps and win: {"asphalt": [[0, 0, 1, 1, row, column, "TARMAC_COARSE_CLEAN_DRY"]]}; the first four numbers are the box of the region, row 0 is at the bottom. On the worn texture a painted TARMAC_FINE_CLEAN cell still becomes one step dirtier, like the rest of the map.
 A texture without a mask keeps one grip, the "physical" of its class. Rules: references/exporter.md, "How to fill the 16 x 16 grid". The choice of names and limits is eyeballed, tune in the game."""
-import argparse, glob, json, os, subprocess, sys, time
+import argparse, copy, glob, json, os, subprocess, sys, time
 import cv2, numpy as np
 from rbr_config import load
 from rbr_textures import VERGES, VERGE_N
 
 N, AGES = 16, ('new', 'normal', 'worn')
+PAINT = 'sources/route/grip_paint.json'
+DRY = [f'{n}_DRY' for n in (*(f'TARMAC_{a}_{b}' for a in ('FINE', 'MEDIUM', 'COARSE') for b in ('CLEAN', 'SPRINKLED', 'COVERED')), *(f'GRAVEL_{a}_{b}' for a in ('FINE', 'MEDIUM', 'COARSE') for b in ('SHALLOW', 'DEEP', 'DEEPER')),
+    *(f'{k}_{a}' for k in ('DIRT', 'GRASS') for a in ('HARD', 'MEDIUM', 'SOFT')), 'COBBLE', 'SETT', 'ROUGH_ROUGH', 'ROUGH_VERYROUGH')]   # dry ground names of the exporter (MaterialId), the palette for painting
 SECOND, MIDDLE = .5, .4   # share of a cell that must show the surface (eyeballed)
 
 
@@ -46,6 +50,33 @@ def regions(tex, mask, names):
     return out
 
 
+def ground(cfg):
+    """{texture: its one grip without a map} for the textures of the ground classes."""
+    out = {}
+    for f in sorted(glob.glob(cfg.path('model/textures/*.png'))):
+        x = os.path.splitext(os.path.basename(f))[0]; pair = next((k for k, v in VERGES.items() if v == x), None); cls = pair[0] if pair else next((c for c in cfg.surfaces if x == c or x.startswith(c+'_')), None)
+        if cls: out[x] = cfg.surfaces[cls]['physical']
+    return out
+
+
+def paint(grip, painted, fallback):
+    """Puts the cells painted by hand on a copy of the maps. Everything is checked before the result is used."""
+    out = copy.deepcopy(grip); known = {*DRY, *fallback.values(), *(n for R in grip.values() for r in R for row in r['new'] for n in row)}; stop = lambda m: sys.exit(f'{PAINT}: {m}')
+    if not isinstance(painted, dict): stop('must be an object: {texture: [cells]}')
+    for tex, painted_cells in painted.items():
+        if not painted_cells: continue
+        if tex not in fallback: stop(f'{tex} is not a ground texture of this project')
+        R = out.setdefault(tex, [{'box': [0, 0, 1, 1], 'repeat_x': True, 'repeat_y': True, **{a: [[aged(fallback[tex], a)]*N for _ in range(N)] for a in AGES}}])
+        for c in painted_cells:
+            if len(c) != 7: stop(f'{tex}: a cell needs 7 values, got {c}')
+            *box, row, col, name = c; r = next((r for r in R if np.allclose(r['box'], box, atol=1e-6)), None)
+            if r is None: stop(f'{tex}: no region {box}. The maps changed after painting: paint these cells again')
+            if not (row in range(N) and col in range(N)): stop(f'{tex}: cell {row}, {col} is outside the 16 x 16 grid')
+            if name not in known: stop(f'{tex}: unknown surface {name}')
+            for a in AGES: r[a][int(row)][int(col)] = aged(name, a)
+    return out
+
+
 def build(cfg):
     grip, notes = {}, []
     for f in sorted(glob.glob(cfg.path('model/grip_masks/*.png'))):
@@ -57,6 +88,7 @@ def build(cfg):
         grip[tex] = regions(tex, im[..., ::-1]/255., names_of(tex, cfg))
     missing = sorted(set(cfg.raw.get('grip', {}))-set(grip))
     if missing: notes.append(f'stage.json, grip: no usable mask for {", ".join(missing)}')
+    if os.path.isfile(cfg.path(PAINT)): grip = paint(grip, json.load(open(cfg.path(PAINT), encoding='utf-8')), ground(cfg))
     return grip, notes
 
 
@@ -71,12 +103,9 @@ def color(n):
 
 
 def page(cfg, grip, notes):
-    out = []
-    for f in sorted(glob.glob(cfg.path('model/textures/*.png'))):
-        x = os.path.splitext(os.path.basename(f))[0]; pair = next((k for k, v in VERGES.items() if v == x), None); cls = pair[0] if pair else next((c for c in cfg.surfaces if x == c or x.startswith(c+'_')), None)
-        if cls: out.append({'name': x, 'fallback': cfg.surfaces[cls]['physical'], 'maps': grip.get(x, []), 't': os.path.getmtime(f)})
+    out = [{'name': x, 'fallback': n, 'maps': grip.get(x, []), 't': os.path.getmtime(cfg.path(f'model/textures/{x}.png'))} for x, n in ground(cfg).items()]
     out.sort(key=lambda t: (not t['maps'], t['name'])); used = sorted({t['fallback'] for t in out} | {n for t in out for r in t['maps'] for a in AGES for row in r[a] for n in row})
-    write(cfg.path('model/grip.js'), 'data('+json.dumps({'time': time.time(), 'stage': cfg.name, 'notes': notes, 'colors': {n: color(n) for n in used}, 'textures': out})+')\n'); write(cfg.path('model/grip.html'), HTML)
+    write(cfg.path('model/grip.js'), 'data('+json.dumps({'time': time.time(), 'stage': cfg.name, 'notes': notes, 'colors': {n: color(n) for n in used}, 'palette': {n: color(n) for n in dict.fromkeys([*DRY, *used])}, 'textures': out})+')\n'); write(cfg.path('model/grip.html'), HTML)
 
 
 HTML = r'''<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Grip on the textures</title><style>
@@ -110,8 +139,24 @@ for (const i of ['age', 'opacity', 'only']) $(i).oninput = draw; read(); setInte
 </script></html>'''
 
 
+def self_test():
+    A, M = 'TARMAC_FINE_CLEAN_DRY', 'GRAVEL_FINE_DEEP_DRY'; full = [0, 0, 1, 1]; fb = {'asphalt': A, 'gravel': M}
+    old = {'asphalt': [{'box': full, 'repeat_x': False, 'repeat_y': False, **{a: [[aged(A, a)]*N for _ in range(N)] for a in AGES}}]}
+    g = paint(old, {'asphalt': [[*full, 2, 3, M]], 'gravel': [[*full, 0, 15, A]]}, fb)
+    assert all(g['asphalt'][0][a][2][3] == M for a in AGES) and g['asphalt'][0]['new'][2][4] == A and old['asphalt'][0]['new'][2][3] == A
+    assert g['gravel'][0]['repeat_x'] and g['gravel'][0]['worn'][0][15] == dirtier(A) and g['gravel'][0]['worn'][1][15] == M
+    assert paint(old, {'nothing': []}, fb) == old
+    for bad in ([], {'x': [[*full, 0, 0, A]]}, {'asphalt': [[0, 0, 1, .5, 0, 0, A]]}, {'asphalt': [[*full, 16, 0, A]]}, {'asphalt': [[*full, 0, 0, 'NOPE']]}, {'asphalt': [[0, 0]]}):
+        try: paint(old, bad, fb)
+        except SystemExit: continue
+        raise AssertionError(bad)
+    print('self-test ok')
+
+
 def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); ap.add_argument('--watch', action='store_true'); a = ap.parse_args(); cfg = load()
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); ap.add_argument('--watch', action='store_true'); ap.add_argument('--self-test', action='store_true'); a = ap.parse_args()
+    if a.self_test: return self_test()
+    cfg = load()
     if not a.watch:
         grip, notes = build(cfg); os.makedirs(cfg.path('model'), exist_ok=True); write(cfg.path('model/grip.json'), json.dumps(grip)); page(cfg, grip, notes)
         for n in notes: print('WARNING', n)
@@ -119,7 +164,7 @@ def main():
         return print(f'model/grip.json: {len(grip)} textures with maps; look at model/grip.html')
     seen = None; stage = os.environ.get('RBR_STAGE') or cfg.path('stage.json')
     while True:
-        now = [(f, os.path.getmtime(f)) for f in sorted([*glob.glob(cfg.path('model/textures/*.png')), *glob.glob(cfg.path('model/grip_masks/*.png')), stage, os.path.abspath(__file__)]) if os.path.isfile(f)]
+        now = [(f, os.path.getmtime(f)) for f in sorted([*glob.glob(cfg.path('model/textures/*.png')), *glob.glob(cfg.path('model/grip_masks/*.png')), cfg.path(PAINT), stage, os.path.abspath(__file__)]) if os.path.isfile(f)]
         if now != seen:
             r = subprocess.run([sys.executable, os.path.abspath(__file__)], capture_output=True, text=True); seen = now; print(time.strftime('%H:%M:%S'), (r.stdout if not r.returncode else r.stderr).strip().split('\n')[-1], flush=True)
             if r.returncode: write(cfg.path('model/grip.js'), 'data('+json.dumps({'time': time.time(), 'error': r.stderr.strip().split('\n')[-1]})+')\n')

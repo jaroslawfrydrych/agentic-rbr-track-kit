@@ -1,5 +1,8 @@
 import * as THREE from 'three'
 import { barwa, NAZWY, WARSTWY, wczytaj } from './scene.js'
+import { widokMaterialy } from './surfaces.js'
+import { panelBudowy } from './build.js'
+import { panelOpisu } from './pacenotes.js'
 import { ruch } from './motion.js'
 
 const $ = (q, e = document) => e.querySelector(q), $$ = (q) => [...document.querySelectorAll(q)]
@@ -33,11 +36,13 @@ K = ruch(L, (s) => { clearTimeout(zapisCzas); zapisCzas = setTimeout(() => zapam
 if (pamiec.kamera) Object.assign(K.s, pamiec.kamera); else K.doMetra(0, false)
 $('#nazwa').textContent = S.dane.nazwa; document.title = `${S.dane.nazwa}: preview`
 const wersja = stan.wersja
+if (!stan.materialy) Object.assign($('[data-widok=materialy]'), { disabled: true, title: 'No grip map yet: it is made with the scene (Build, or rbr_grip.py)' })
 
 // ---------- layers ----------
 const WSZYSTKIE = Object.keys(NAZWY), KOL = WSZYSTKIE.filter((w) => w.startsWith('kol_') || w === 'brake_wall')
-const ZESTAWY = { Appearance: WSZYSTKIE.filter((w) => !KOL.includes(w) && w !== 'kamery'), Collisions: ['linia', 'teren', 'tasmy', ...KOL], Everything: WSZYSTKIE }
+const ZESTAWY = { Appearance: WSZYSTKIE.filter((w) => !KOL.includes(w) && w !== 'kamery'), Collisions: ['linia', 'teren', 'linie', 'tasmy', ...KOL], Everything: WSZYSTKIE }
 let widoczne = new Set(pamiec.warstwy ?? ZESTAWY.Appearance)
+if (!pamiec.opisNaTrasie) { widoczne.add('opis'); zapamietaj({ opisNaTrasie: true }) }   // a layer newer than the saved settings
 function warstwy() {
   for (const w of WSZYSTKIE) { S.pokazWarstwe(w, widoczne.has(w)); const p = $(`#warstwy [value=${w}]`); if (p) p.checked = widoczne.has(w) }
   zapamietaj({ warstwy: [...widoczne] })
@@ -48,6 +53,7 @@ $('#warstwy').append(el('div', { className: 'zestawy' }, ...Object.entries(ZESTA
     return el('label', {}, el('input', { type: 'checkbox', value: id, onchange: (e) => { e.target.checked ? widoczne.add(id) : widoczne.delete(id); warstwy() } }), nazwa, i)
   })]))
 warstwy()
+for (const w of ['linie', 'kol_strefy']) if (!S.jest(w)) $(`#warstwy [value=${w}]`).parentElement.remove()   // optional: most stages have none
 
 // ---------- fog of the weathers in TrackSettings ----------
 const mgly = await api('mgly').catch(() => ({}))
@@ -61,7 +67,11 @@ for (const w of Object.values(mgly)) { w.kolor = new THREE.Color().setRGB(...w.k
 // ---------- panels and views ----------
 function panel(id) { for (const b of $$('[data-panel]')) { const tak = b.dataset.panel === id && b.ariaExpanded !== 'true'; b.ariaExpanded = tak; $(`#${b.dataset.panel}`).hidden = !tak } zapamietaj({ panel: $('.panel:not([hidden])')?.id }); K.odrysuj() }
 for (const b of $$('[data-panel]')) b.onclick = () => panel(b.dataset.panel)
-const widok = (id) => { K.klawisze.clear(); K.widok(id); K.odrysuj(); obraz.focus() }
+const materialy = widokMaterialy({ el, api, komunikat, pamiec, zapamietaj })
+const widok = probuj(async (id) => {
+  const tak = id === 'materialy'; zapamietaj({ materialy: tak }); K.klawisze.clear()
+  if (tak) { if (K.s.gra) K.graj(); document.body.dataset.tryb = id; oznacz(id); try { await materialy.otworz() } catch (e) { widok(K.s.tryb); throw e } } else { materialy.zamknij(); K.widok(id); K.odrysuj(); obraz.focus() }
+})
 const oznacz = (id) => { for (const b of $$('[data-widok]')) b.toggleAttribute('aria-current', b.dataset.widok === id) }
 for (const b of $$('[data-widok]')) b.onclick = () => widok(b.dataset.widok)
 
@@ -136,11 +146,11 @@ for (let m = 0; m < L.meta - 50; m += 100) { const p = L.wMetrze(m).p; znacznik(
 znacznik(L.wMetrze(L.meta).p, el('div', { className: 'metr kreska', textContent: 'FINISH' }), { metr: 0, dal: 400 })
 const naEkran = (p, kam) => { wek.set(...p).applyMatrix4(kam.matrixWorldInverse); const dal = -wek.z; wek.applyMatrix4(kam.projectionMatrix); return { x: (wek.x + 1) / 2 * innerWidth, y: (1 - wek.y) / 2 * innerHeight, dal } }
 function ustawZnaczniki(kam) {
-  const gora = K.s.tryb === 'gora', skala = K.s.gora.s, linia = widoczne.has('linia'), rzad = skala > 0.7 ? 500 : 100
+  const gora = K.s.tryb === 'gora', skala = K.s.gora.s, linia = widoczne.has('linia'), rzad = skala > 0.7 ? 500 : 100, opisy = widoczne.has('opis') || !$('#opis').hidden, tu = K.metr()
   for (const z of znaczniki) {
     if (z === punkt && !(kartka && !kartka.nr)) continue
-    const q = naEkran(z.p, kam), widac = q.dal > 0 && (gora || q.dal < z.dal) && q.x > -40 && q.y > -40 && q.x < innerWidth + 40 && q.y < innerHeight + 40 && (z.metr == null || (linia && z.metr % (gora ? rzad : 100) === 0))
-    z.e.style.display = widac ? '' : 'none'; if (widac) z.e.style.transform = `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px) translate(${z.x}%,${z.y}%)`
+    const q = naEkran(z.p, kam), widac = q.dal > 0 && (gora || q.dal < z.dal) && q.x > -40 && q.y > -40 && q.x < innerWidth + 40 && q.y < innerHeight + 40 && (z.opis == null || (opisy && (gora ? skala < 0.35 : z.opis > tu - 5 && z.opis < tu + 220))) && (z.metr == null || (linia && z.metr % (gora ? rzad : 100) === 0))
+    z.e.style.display = widac ? '' : 'none'; if (widac) z.e.style.transform = `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px) translate(${z.x}%,${z.y}%)${z.opis == null || gora ? '' : ` scale(${Math.max(0.8, Math.min(1.35, 40 / q.dal)).toFixed(2)})`}`
   }
   if (!kartka) return
   const q = kartka.miejsce && naEkran(kartka.miejsce, kam), sz = F.offsetWidth, wy = F.offsetHeight, og = (x, a, b) => Math.max(a, Math.min(b, x))
@@ -148,7 +158,13 @@ function ustawZnaczniki(kam) {
   F.style.transform = `translate(${og(x, 12, innerWidth - sz - 12).toFixed(1)}px,${og(y, 68, innerHeight - wy - 76).toFixed(1)}px)`
 }
 
-if (pamiec.panel && $(`[data-panel=${pamiec.panel}]`)) panel(pamiec.panel)
+// ---------- pacenotes and build ----------
+const opis = stan.opis && panelOpisu({ pamiec, zapamietaj, el, api, probuj, komunikat, pl, L, K, znacznik, otworz: () => panel('opis'), zdejmij: () => { for (const z of znaczniki) if (z.opis != null) z.e.remove(); znaczniki = znaczniki.filter((z) => z.opis == null) } })
+if (!opis) $('#warstwy [value=opis]').parentElement.remove()
+if (!opis) Object.assign($('[data-panel=opis]'), { disabled: true, title: 'No pacenotes yet: export the stage once, or put an .ini into the pacenotes folder' })
+const budowa = panelBudowy({ el, api, probuj, komunikat, odswiez: () => odswiezScene() })
+$('[data-panel=budowa]').addEventListener('click', budowa.odczyt)
+if (pamiec.panel && (opis || pamiec.panel !== 'opis') && $(`[data-panel=${pamiec.panel}]`)) panel(pamiec.panel)
 
 // ---------- map ----------
 const mapka = $('#mapka'), mk = mapka.getContext('2d'), MW = 230, MH = 170, brzeg = [Infinity, Infinity, -Infinity, -Infinity]
@@ -183,12 +199,13 @@ obraz.addEventListener('wheel', (e) => { e.preventDefault(); K.kolko(e.deltaY * 
 // ---------- keyboard ----------
 const RUCH = /^(Arrow|Key[WASDQE]$|Page|Shift)/
 addEventListener('keydown', (e) => {
+  if (materialy.otwarte && !(/^Digit[1-4]$/.test(e.code) && !e.metaKey && !e.ctrlKey && !e.altKey)) return materialy.klawisz(e)
   if (e.key === 'Escape') { if (kartka) zamknij(); else if ($('.panel:not([hidden])')) panel($('.panel:not([hidden])').id); return }
   if (e.target.matches('textarea, select, input:not([type=range], [type=checkbox])')) { if (e.target === pole && e.key === 'Enter' && (e.metaKey || e.ctrlKey)) F.requestSubmit(); return }
   if (e.metaKey || e.ctrlKey || e.altKey) return K.klawisze.clear()
   if (RUCH.test(e.code)) { if (e.target.closest?.('aside')) return; if (e.code[0] !== 'S') e.preventDefault(); if (e.target === suwak) obraz.focus(); return K.klawisze.add(e.code) }
   if (e.target.matches('button, input:not(#suwak)') && (e.code === 'Space' || e.code === 'Enter')) return
-  const co = { Digit1: () => widok('gora'), Digit2: () => widok('lot'), Digit3: () => widok('przejazd'), KeyL: () => panel('warstwy'), KeyU: () => panel('uwagi'), KeyC: K.prosto, Space: () => K.graj(), Minus: () => K.predkosc(-1), Equal: () => K.predkosc(1), NumpadAdd: () => K.predkosc(1), NumpadSubtract: () => K.predkosc(-1) }[e.code] ?? (e.key === '?' && (() => panel('pomoc')))
+  const co = { Digit1: () => widok('gora'), Digit2: () => widok('lot'), Digit3: () => widok('przejazd'), Digit4: () => widok('materialy'), KeyL: () => panel('warstwy'), KeyU: () => panel('uwagi'), KeyO: () => (opis ? panel('opis') : komunikat('No pacenotes yet: export the stage once')), KeyB: () => { panel('budowa'); budowa.odczyt() }, KeyC: K.prosto, Space: () => K.graj(), Minus: () => K.predkosc(-1), Equal: () => K.predkosc(1), NumpadAdd: () => K.predkosc(1), NumpadSubtract: () => K.predkosc(-1) }[e.code] ?? (e.key === '?' && (() => panel('pomoc')))
   if (co) { e.preventDefault(); co() }
 })
 addEventListener('keyup', (e) => K.klawisze.delete(e.code)); addEventListener('blur', () => K.klawisze.clear())
@@ -201,7 +218,7 @@ function klatka() {
   S.skala(gora, s.gora.s, R.getPixelRatio()); R.render(S.scena, kam); ustawZnaczniki(kam); if (!gora) rysujMapke()
   const kurs = gora ? 0 : ((90 - K.poza().yaw * 180 / Math.PI) % 360 + 360) % 360, stopnie = Math.round(kurs) % 360   // +Y = grid north
   $('#kompas g').setAttribute('transform', `rotate(${(-kurs).toFixed(1)})`); $('#kompas output').textContent = `${stopnie}° ${['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(kurs / 45) % 8]}`
-  document.body.dataset.tryb = s.tryb; oznacz(s.tryb)
+  opis?.klatka(m); document.body.dataset.tryb = s.tryb; oznacz(s.tryb)
   $('#metr').textContent = `${pl(m)} m`; if (document.activeElement !== suwak || !suwak.matches(':active')) suwak.value = m; suwak.style.setProperty('--p', `${(m / koniec) * 100}%`)
   $('#jedz').classList.toggle('gra', s.gra); $('#jedz').ariaLabel = s.gra ? 'Stop' : 'Drive'
   $('#predkosc').textContent = gora ? `${pl(s.gora.s * 100, s.gora.s < 0.1 ? 1 : 0)} m/100 px` : `${pl(s.predkosc * 3.6)} km/h`
@@ -209,25 +226,27 @@ function klatka() {
 function rozmiar() { R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.setSize(innerWidth, innerHeight, false); K.rozmiar(innerWidth, innerHeight) }
 addEventListener('resize', rozmiar); rozmiar()
 let poprz = performance.now()
-R.setAnimationLoop((t) => { const dt = Math.min(0.1, Math.max(0, (t - poprz) / 1000)); poprz = t; if (K.krok(dt)) klatka() })
+R.setAnimationLoop((t) => { const dt = Math.min(0.1, Math.max(0, (t - poprz) / 1000)); poprz = t; if (!materialy.otwarte && K.krok(dt)) klatka() })
 
 // ---------- server state: changed scene, notes changed by an agent ----------
 const guzik = $('#stan')
 function rysujStan() {
-  const swieze = stan.wersja !== wersja, nieaktualne = stan.nieaktualne
+  const swieze = stan.wersja !== wersja, nieaktualne = stan.nieaktualne && !budowa.zmieniaScene(stan)   // while a build makes the scene, do not suggest a refresh
   guzik.hidden = !(stan.trwa || stan.blad || nieaktualne || swieze); guzik.disabled = stan.trwa; guzik.classList.toggle('blad', !!stan.blad); guzik.title = stan.blad ?? ''
   guzik.textContent = stan.trwa ? 'Loading scene from Blender…' : stan.blad ? 'Export failed, retry' : swieze && !stan.nieaktualne ? 'Show new version' : 'Scene changed, refresh'
 }
 let odswiezam = false
 async function odswiezScene() { odswiezam = true; stan = await api('odswiez', 'POST'); rysujStan() }
 guzik.onclick = probuj(async () => { if (stan.wersja !== wersja && !stan.nieaktualne) return location.reload(); await odswiezScene() })
+const MA = { materialy: !!stan.materialy, opis: !!stan.opis }, niezapisane = () => !!(kartka && pole.value.trim()) || !!opis?.zmiany()
 async function sprawdz() {
   try {
-    const n = await api('stan'), zm = JSON.stringify(n.sesje) !== JSON.stringify(stan.sesje); stan = n; rysujStan();
-    if (odswiezam && !n.trwa) { odswiezam = false; if (n.wersja !== wersja && !(kartka && pole.value.trim())) return location.reload() }
+    const n = await api('stan'), zm = JSON.stringify(n.sesje) !== JSON.stringify(stan.sesje); stan = n; rysujStan(); opis?.sprawdz(n.opis); budowa.sprawdz(n)
+    if (odswiezam && !n.trwa) { odswiezam = false; if (n.wersja !== wersja && !niezapisane()) return location.reload() }
+    if ((!!n.materialy !== MA.materialy || !!n.opis !== MA.opis) && !n.budowa.trwa && !niezapisane()) return location.reload()   // the first scene or export just made them possible
     if (zm && !kartka) await wezUwagi()
   } catch {}
   setTimeout(sprawdz, stan.trwa ? 1000 : 4000)
 }
-await probuj(wezUwagi)(); rysujStan(); sprawdz(); lad.remove(); obraz.focus();
+await probuj(wezUwagi)(); rysujStan(); sprawdz(); lad.remove(); obraz.focus(); if (pamiec.materialy && stan.materialy) widok('materialy')
 window.preview = { K, S, R, klatka }

@@ -101,9 +101,9 @@ Everything is recorded in `docs/`, so a new session or another agent can continu
 
 ## 3D preview in the browser
 
-A fast way to look at the stage and to say what is wrong, without Blender and without the game. It runs only on your computer.
+A fast way to look at the stage, to say what is wrong, to paint grip, to edit pacenotes and to start builds, without opening Blender or the game. It runs only on your computer.
 
-The sample project Służewiec in the preview. These pictures come from that project's own version of the tool: its Surfaces, Pacenotes and Build buttons are not in the kit.
+The sample project Służewiec in the preview.
 
 | ![Top view with the driveline and metres](docs/images/preview-top.jpg) | ![Fly: hexagonal paving with kerbs](docs/images/preview-fly.jpg) |
 |---|---|
@@ -113,13 +113,13 @@ The sample project Służewiec in the preview. These pictures come from that pro
 
 ![Surfaces: the grip of one texture, cell by cell](docs/images/preview-surfaces.jpg)
 
-Surfaces, only in the Służewiec version: the grip of one texture, cell by cell. Yellow is coarse tarmac, red is gravel in the holes.
+Surfaces: the grip of one texture, cell by cell. Yellow is coarse tarmac, red is gravel in the holes.
 
 **What you need**
 
 - Node.js 20 or newer with npm: [nodejs.org](https://nodejs.org). The first run downloads three.js and three fonts, so it needs the internet once.
 - Blender 5.3.x with the RBR Track Exporter: the preview reads your scene through it, in the background.
-- A project with `stage.json` and a built scene, `model/stage.blend`. No scene yet? Ask the agent for the demo stage.
+- A project with `stage.json`. No scene (`model/stage.blend`) yet? Build it in the Build panel, or ask the agent for the demo stage.
 
 **How to run it**
 
@@ -137,22 +137,27 @@ The preview has been run on macOS only. Windows and Linux should work, but nobod
 
 | Key | Action |
 |---|---|
-| 1, 2, 3 | Top view, Fly, Drive along the driveline |
+| 1, 2, 3, 4 | Top view, Fly, Drive along the driveline, Surfaces |
 | Arrows | move and turn; with Shift five times faster |
 | A, D, Q, E | sideways, lower, higher |
 | − and + | speed, or zoom in the top view |
 | Space | go or stop in Drive |
 | C | look along the track; in the top view show the whole track |
 | L | layers: collisions, brake wall, driveline, tapes, plants, replay cameras and more |
-| U | notes |
+| U, O, B | notes, pacenotes, build |
 
 - **Notes.** Open Notes, click a place and write what is wrong. The note goes to `notes/*.md` in your project with the coordinates and the metre of the stage. Then tell the agent: *"Do the open notes."* It marks each one as done.
 - **Fog.** After an export you can see the fog of its noon weathers.
+- **Surfaces.** Pick a ground texture and paint its 16 x 16 grid: tarmac, gravel, dirt and so on, for every cell. The build uses it: run *Scene without terrain* and then an export.
+- **Pacenotes.** See the calls on the track and in a list, change them, add new ones, and save. To see the calls of your codriver by name, copy the text files of their pack into the project once ([how](skills/agentic-rbr-track-kit/references/scripts.md#pacenotes-panel)). No pack comes with the kit.
+- **Build.** Buttons that rebuild the scene, export the stage for the game, put only the new pacenotes into the last export, or pack a zip. You see every step and can stop it. The zip is for you to copy: the tool never writes to the game folder.
 - **After a rebuild** a button appears that loads the new scene.
 
-The preview works on a copy of the scene. It never changes your `.blend` or the export. It writes only `notes/` and its own folder `tools/preview/`, which is replaced on every start.
+Looking, painting and writing never change your `.blend` or the export. Only a build that you start does. **A rebuild makes the scene from zero**, so changes made by hand in Blender are lost; keep them in the project's scripts. The panel asks before it does this.
 
-It does not edit grip, does not edit pacenotes and does not start builds. For grip there is the page `model/grip.html`; the agent does the rest. The brake wall is drawn standing on the ground so that you can see it; in the export it is flat.
+What you save goes to `notes/`, `sources/route/grip_paint.json` and `pacenotes/`. The tool's own folder `tools/preview/` is replaced on every start.
+
+The build steps are in `tools/build.json`. New projects get this file. In an older project ask the agent to add it, together with the project's own scripts. The brake wall is drawn standing on the ground so that you can see it; in the export it is flat.
 
 ## Limits
 

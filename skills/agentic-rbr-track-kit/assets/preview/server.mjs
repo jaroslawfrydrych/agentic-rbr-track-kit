@@ -1,6 +1,7 @@
 // 3D preview of a stage with notes. Run it with scripts/rbr_preview.py of the kit, or `npm start` in this folder.
 // Options: PORT=5180, BLENDER=path, PROJEKT=another stage project, --open (opens the web browser).
-// Reads the scene only from a copy. Writes only <project>/notes/*.md and data/ in this folder; it never changes the .blend or the rest of the project.
+// Reads the scene only from a copy, and by itself writes only <project>/notes/*.md and data/ in this folder.
+// Three things change more, each only when the user clicks: Surfaces (grip paint file), Pacenotes (files in <project>/pacenotes) and Build (runs the tasks of tools/build.json).
 // Comments and messages are in English; the names in the code are Polish, as in the project the tool comes from.
 import { execFile } from 'node:child_process'
 import { constants, createReadStream, existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
@@ -8,8 +9,11 @@ import { copyFile, mkdir, rename, rm } from 'node:fs/promises'
 import http from 'node:http'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { budowa } from './build.mjs'
 import { ID_SESJI, magazyn, opisTrasy } from './notes.mjs'
+import { opis } from './pacenotes.mjs'
 import { trasa } from './stage.mjs'
+import { materialy } from './surfaces.mjs'
 import { mglyEksportu } from './weather.mjs'
 
 const TU = path.dirname(fileURLToPath(import.meta.url)), PROJEKT = path.resolve(process.env.PROJEKT ?? path.join(TU, '../..'))
@@ -23,6 +27,9 @@ function szukajBlendera() {   // same order as blender() in rbr_init.py
   return [...wPath, '/Applications/Blender.app/Contents/MacOS/Blender', ...zainstalowane].find((f) => existsSync(f)) ?? 'blender'
 }
 const BLENDER = process.env.BLENDER || szukajBlendera()
+const KIT = (() => { try { return JSON.parse(readFileSync(path.join(TU, 'kit.json'), 'utf8')) } catch { return null } })()   // written by rbr_preview.py: { python, scripts }
+const bud = budowa(PROJEKT, KIT, { BLENDER })
+const mat = materialy(PROJEKT, KIT), pilot = opis(PROJEKT, TRASA.nazwa)
 const uwagi = magazyn(path.join(PROJEKT, 'notes'), TRASA.nazwa)
 const KATALOGI = { '/data/': DANE, '/tekstury/': TRASA.tekstury, '/vendor/three/': path.join(TU, 'node_modules/three/build'), '/vendor/czcionki/': path.join(TU, 'node_modules/@fontsource-variable'), '/': path.join(TU, 'public') }
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.bin': 'application/octet-stream', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' }
@@ -39,7 +46,7 @@ async function odswiez() {
   try {
     await mkdir(tmp, { recursive: true })
     const m = mtime(SCENA)
-    if (m == null) throw new Blad(404, 'No model/stage.blend yet: build the scene with rbr_scene.py')
+    if (m == null) throw new Blad(404, 'No model/stage.blend yet: build the scene in the Build panel or with rbr_scene.py')
     await copyFile(SCENA, kopia, constants.COPYFILE_FICLONE)
     await new Promise((ok, zle) => execFile(BLENDER, ['-b', kopia, '--python-exit-code', '1', '-P', path.join(TU, 'export.py'), '--', tmp, path.join(DANE, 'tekstury'), String(m), JSON.stringify(TRASA)],
       { maxBuffer: 1 << 26 }, (e, out, err) => (e ? zle(new Error(`${out}\n${err}`.trim().split('\n').filter((l) => /Error|error/.test(l) && !l.startsWith('Error: script failed')).at(-1) ?? e.message)) : ok())))
@@ -49,7 +56,7 @@ async function odswiez() {
   finally { await rm(kopia, { force: true }); await rm(tmp, { recursive: true, force: true }) }
 }
 
-const stan = () => { const d = mtimeDanych(), s = mtime(SCENA); return { ...eksport, trasa: TRASA.id, wersja: d, gotowe: d != null && existsSync(path.join(DANE, 'geo.bin')), nieaktualne: d != null && s != null && s !== d, sesje: uwagi.lista() } }
+const stan = () => { const d = mtimeDanych(), s = mtime(SCENA); return { ...eksport, trasa: TRASA.id, wersja: d, gotowe: d != null && existsSync(path.join(DANE, 'geo.bin')), nieaktualne: d != null && s != null && s !== d, sesje: uwagi.lista(), materialy: mat.jest(), opis: pilot.wersja(), budowa: { trwa: bud.trwa() } } }
 
 class Blad extends Error { constructor(kod, m) { super(m); this.kod = kod } }
 const json = (res, kod, dane) => { res.writeHead(kod, { 'Content-Type': MIME['.json'], 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); res.end(JSON.stringify(dane)) }
@@ -70,6 +77,16 @@ async function api(req, res, url) {
   if (co === 'stan' && m === 'GET') return json(res, 200, stan())
   if (co === 'mgly' && m === 'GET') return json(res, 200, mglyEksportu(TRASA.eksport))
   if (co === 'odswiez' && m === 'POST') { await cialo(req); odswiez(); return json(res, 202, stan()) }
+  if (co === 'materialy' && m === 'GET') return json(res, 200, await mat.czytaj())
+  if (co === 'materialy' && m === 'PUT') return json(res, 200, await mat.zapisz(await cialo(req, 5e6)))
+  if (co === 'opis' && m === 'GET') return json(res, 200, pilot.czytaj(url.searchParams.get('plik')))
+  if (co === 'opis' && m === 'PUT') return json(res, 200, pilot.zapisz(await cialo(req, 1e6)))
+  if (co === 'piloci' && m === 'GET') return json(res, 200, pilot.slowniki())
+  if (co === 'budowa') {
+    if (m === 'GET') return json(res, 200, await bud.stan())
+    if (m === 'POST') { const b = await cialo(req); await bud.uruchom(b.zadanie, b.wersja); return json(res, 202, await bud.stan()) }
+    if (m === 'DELETE') { await cialo(req); bud.zatrzymaj(); return json(res, 202, await bud.stan()) }
+  }
   if (co === 'uwagi' && m === 'POST') {
     const b = await cialo(req)
     if (b.sesja != null && !(ID_SESJI.test(b.sesja) && uwagi.lista().some((s) => s.id === b.sesja))) throw new Blad(404, 'No such session')

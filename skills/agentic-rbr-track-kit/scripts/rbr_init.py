@@ -3,6 +3,7 @@ Usage: rbr_init.py [PROJECT_FOLDER] [--name My_Stage]   create or complete a pro
        rbr_init.py --check                              only report which programs and Python packages are present
 Standard library only."""
 import argparse, importlib.util, json, os, pathlib, re, shutil, subprocess, sys
+import rbr_build
 
 SKILL = pathlib.Path(__file__).resolve().parent.parent
 START, END = '<!-- agentic-rbr-track-kit:start -->', '<!-- agentic-rbr-track-kit:end -->'
@@ -40,7 +41,8 @@ def init(root, name):
     put(root/'stage.json', json.dumps({'name': name, 'track_id': None, 'country': None, 'epsg': None, 'origin': None, 'bounds': None, 'raster_res': 10, 'stage': {'start_m': None, 'finish_m': None, 'end_m': None}}, indent=2)+'\n')
     for t in sorted((SKILL/'assets/templates').glob('*.md')):
         if t.name != 'AGENTS-block.md': put(root/'docs'/t.name, t.read_text(encoding='utf-8').replace('{{NAME}}', name))
-    put(root/'.gitignore', '.venv/\n__pycache__/\n# large or third-party files: keep them local, list them in docs/SOURCES.md\nsources/*\n!sources/route/\nmodel/\n# 3D preview: copied from the kit by rbr_preview.py\ntools/preview/\n')
+    put(root/'.gitignore', '.venv/\n__pycache__/\n# large or third-party files: keep them local, list them in docs/SOURCES.md\nsources/*\n!sources/route/\nmodel/\n# 3D preview: copied from the kit by rbr_preview.py\ntools/preview/\n# codriver files of the game: third-party, each user copies their own\npacenotes/codrivers/\n')
+    rbr_build.init(root)   # tools/build.json: the steps that the Build buttons of the 3D preview run
     try: rel = SKILL.relative_to(root.resolve()).as_posix()
     except ValueError: rel = str(SKILL)
     block = f'{START}\n'+(SKILL/'assets/templates/AGENTS-block.md').read_text(encoding='utf-8').replace('{{SKILL}}', rel).strip()+f'\n{END}\n'

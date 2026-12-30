@@ -29,6 +29,7 @@ GRIP = {}
 if os.path.isfile(cfg.path('model/grip.json')):
     GRIP = json.load(open(cfg.path('model/grip.json'), encoding='utf-8')); late = [n for n in GRIP if os.path.isfile(f := cfg.path(f'model/textures/{n}.png')) and os.path.getmtime(f) > os.path.getmtime(cfg.path('model/grip.json'))]
     if late: sys.exit(f'model/grip.json is older than the textures {", ".join(late)}: run rbr_grip.py')
+if os.path.isfile(f := cfg.path('sources/route/grip_paint.json')) and (not GRIP or os.path.getmtime(f) > os.path.getmtime(cfg.path('model/grip.json'))): sys.exit('sources/route/grip_paint.json (cells painted by hand) is not in model/grip.json yet: run rbr_grip.py')
 sc = lib.new_scene(cfg.name); plain = set()
 
 
