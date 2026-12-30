@@ -118,7 +118,7 @@ Official Bisanne sample [measured]: a point every 5-6 m, Start about 38 m from t
 
 - Start clock: append the `START_CLOCK` object from the official file and keep its name. Link: [stage-assets](https://richardburnsrally.github.io/blender-track-exporter/stage-assets.html), download rules: [samples.md](samples.md).
 - Marshals: the exporter has none. Animated marshals at the start and at the STOP board can be added after the export and show in the game [game]: [post-export.md](post-export.md).
-- Stop boards: the Bisanne sample has two, about 5 m **after** End of Stage, which is 99.9 m after Finish [measured]. Order and side of all boards: [course-objects.md](course-objects.md).
+- Stop boards: the Bisanne sample has two, 4.8 m **before** End of Stage, which is 99.9 m after Finish [measured]. Order and side of all boards: [course-objects.md](course-objects.md).
 - Measure the gap from the driveline to walls and buildings, not only to the road edge.
 
 ## 5. Brake wall

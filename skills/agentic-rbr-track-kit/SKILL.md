@@ -23,7 +23,7 @@ If the project has no `stage.json`:
 4. Prove the tools work before real data exists: [scripts.md](references/scripts.md) shows how to build the synthetic demo stage.
 5. Start phase 0 of [workflow.md](references/workflow.md): ask the user about place, route, season, surfaces and what matters most.
 
-If `stage.json` exists: read `docs/STAGE.md`, `docs/GAPS.md` and the latest entries in `docs/LOG.md`, then continue from there.
+If `stage.json` exists: read `docs/STAGE.md`, `docs/GAPS.md` and the latest entries in `docs/LOG.md`, then continue from there. If the stage already has its route objects, compare them once with "Standard event set" in [course-objects.md](references/course-objects.md), and propose what is missing.
 
 ## Which file to read
 
@@ -34,7 +34,7 @@ If `stage.json` exists: read `docs/STAGE.md`, `docs/GAPS.md` and the latest entr
 | Terrain, road, kerbs, small bridges, density, near/any/far split | [mesh.md](references/mesh.md) |
 | Textures, colour, wear, plants, realism | [look.md](references/look.md) |
 | Near, mid and far objects, low poly models, texture problems at a distance | [lod.md](references/lod.md) |
-| Start, finish, boards, movable objects, tyres, tyre marks, people | [course-objects.md](references/course-objects.md) |
+| Standard event set, start, finish, boards, movable objects, banners, tyres, tyre marks, people | [course-objects.md](references/course-objects.md) |
 | Animated characters, pacenotes, replay cameras: added after the export | [post-export.md](references/post-export.md) |
 | City, countryside, tarmac, gravel, snow | [environments.md](references/environments.md) |
 | Materials, physics, driveline, collisions, export, in-game test | [exporter.md](references/exporter.md) |
@@ -63,6 +63,8 @@ Read only what the task needs.
 
 14. **From general to detailed, in small steps.** Mesh first, then one layer of detail at a time. Never build everything at once. Fix the user's corrections before you add more.
 15. **Show pictures all the time.** After every visible step send the user a few screenshots, unasked, and say what to look at. See "Work in increments" in [workflow.md](references/workflow.md).
+
+16. **Every stage gets the standard event set:** rally boards, staffed time control, start and STOP, animated marshals, banners, tyre marks and a white E46 in the queue. Evidence and the user's decisions come first. See [course-objects.md](references/course-objects.md).
 
 ## Done means
 
