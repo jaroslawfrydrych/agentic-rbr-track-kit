@@ -7,4 +7,5 @@ This project uses the `agentic-rbr-track-kit` skill in `{{SKILL}}/`. Read its `S
 - Do not invent. Label facts as measured, eyeballed, unverified or user decision. No evidence means: ask.
 - Work from general to detailed: mesh first, then one layer at a time. After every visible step show the user screenshots and fix corrections before adding detail.
 - `sources/` is read-only. Results go to `model/`, site-specific scripts to `tools/`.
+- `notes/*.md` holds the user's notes from the 3D preview (`rbr_preview.py`). When the user asks, carry out the `open` ones, change `open` to `done` and add a line `- Done: what and in which file`.
 - End of every task: update `docs/LOG.md` and the document the workflow phase names.

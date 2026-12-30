@@ -85,6 +85,8 @@ Method: make the **whole list of differences** first, in `docs/REVIEW.md`; then 
 - `--factory-startup` disables the add-on. Start without it.
 - Blender's Python has numpy but not cv2 or scipy. Compute outside and pass files.
 - A `.blend` moved to another folder renders pink: texture paths are relative. Render it from `model/`.
+- Export a `.blend` only from the full project folder or a full copy of it. A `.blend` copied alone gave 87 export errors [measured, one site].
+- Two exports of the same scene are not equal byte for byte: `.mat` and `.dls` can differ in order, while `.col`, `.fnc`, `.lb2`, `.lbs` and `.trk` were the same [measured]. After the end of the driveline moves, the centre of the export moves too and all binary files differ. Compare contents, not checksums.
 - Hiding an object does not exclude it from export. Use a collection excluded from the view layer ([exporting](https://richardburnsrally.github.io/blender-track-exporter/exporting.html)).
 - Give the exporter the **parent** folder. A path that already ends in `<id>-<name>` creates a second, nested set and leaves the old files.
 - Hide collision shapes from renders, or they cover the model with dark patches.

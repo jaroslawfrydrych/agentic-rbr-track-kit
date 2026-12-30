@@ -4,7 +4,7 @@
 
 A kit that lets your AI agent help you build your own **Richard Burns Rally** stage, from maps, LiDAR and onboard video to a stage you can drive. It works with any agent that reads files and runs commands.
 
-**Sample projects: [Służewiec](#sample-project-służewiec-warsaw), [Boby](#sample-project-boby) · [Install](#install) · [How it works](#how-it-works) · [Polska wersja](README.pl.md)**
+**Sample projects: [Służewiec](#sample-project-służewiec-warsaw), [Boby](#sample-project-boby) · [Install](#install) · [How it works](#how-it-works) · [3D preview](#3d-preview-in-the-browser) · [Polska wersja](README.pl.md)**
 
 **Based on the official [RBR Track Exporter documentation](https://richardburnsrally.github.io/blender-track-exporter/introduction.html).** The add-on and its documentation are the work of their authors. This kit is an independent project. It does not copy the documentation or the sample stages; it tells the agent where to get them.
 
@@ -62,6 +62,7 @@ No Node? Copy `skills/agentic-rbr-track-kit` into your project. [INSTALL.md](INS
 
 - Blender 5.3.x and RBR Track Exporter 1.0.0-rc.8
 - Python 3.10 or newer
+- Node.js 20 or newer with npm, only for the 3D preview
 - Richard Burns Rally on Windows, only for the in-game test
 - Materials for your place. The agent helps you find open data. Onboard videos and your own photos help most.
 
@@ -75,6 +76,7 @@ No Node? Copy `skills/agentic-rbr-track-kit` into your project. [INSTALL.md](INS
 | Environments | City, countryside, tarmac, gravel, snow |
 | Data sources | National map services, orthophoto, LiDAR, buildings, licences |
 | Grip | Rules and a script for the 16 x 16 grip maps: every part of a texture gets the grip of what it shows. A live HTML page shows the result |
+| 3D preview | Your stage in the web browser: top view, free flight, a drive along the driveline, layers, collisions, notes for the agent. See [3D preview](#3d-preview-in-the-browser) |
 | Scripts | Data download, terrain, mesh, textures, scene, shadows, checks, export |
 | Example objects | E46 Compact rally car, six other low-poly vehicles, rally boards with time control clocks, Frydrych Racing and MotoDesk banners: standing and hanging, tyre stacks in several colours, posts against cutting, arrow boards, temporary fence with black sheets, cones, timing photocells, countdown boards, extinguisher, park bench, bridge railing, marshal tent and more |
 | Project documents | Markdown templates for the brief, route, sources, gaps, decisions, review and log |
@@ -96,6 +98,49 @@ The work goes from the general to the detailed, in small steps:
 5. At the end you bake shadows, export, drive the stage in RBR and report what is left.
 
 Everything is recorded in `docs/`, so a new session or another agent can continue.
+
+## 3D preview in the browser
+
+A fast way to look at the stage and to say what is wrong, without Blender and without the game. It runs only on your computer.
+
+**What you need**
+
+- Node.js 20 or newer with npm: [nodejs.org](https://nodejs.org). The first run downloads three.js and three fonts, so it needs the internet once.
+- Blender 5.3.x with the RBR Track Exporter: the preview reads your scene through it, in the background.
+- A project with `stage.json` and a built scene, `model/stage.blend`. No scene yet? Ask the agent for the demo stage.
+
+**How to run it**
+
+Tell your agent: *"Open the 3D preview."* Or run this in the project folder:
+
+```bash
+python3 .claude/skills/agentic-rbr-track-kit/scripts/rbr_preview.py --open
+```
+
+If your agent keeps its skills in `.agents/skills/`, use that folder in the command. On Windows write `python` instead of `python3`. The page is `http://localhost:5180`; `--port 5190` picks another port. Ctrl+C in the terminal stops it. If Blender is not found, set the variable `BLENDER` to the full path of the program.
+
+The preview has been run on macOS only. Windows and Linux should work, but nobody has tried them yet.
+
+**What you can do**
+
+| Key | Action |
+|---|---|
+| 1, 2, 3 | Top view, Fly, Drive along the driveline |
+| Arrows | move and turn; with Shift five times faster |
+| A, D, Q, E | sideways, lower, higher |
+| − and + | speed, or zoom in the top view |
+| Space | go or stop in Drive |
+| C | look along the track; in the top view show the whole track |
+| L | layers: collisions, brake wall, driveline, tapes, plants, replay cameras and more |
+| U | notes |
+
+- **Notes.** Open Notes, click a place and write what is wrong. The note goes to `notes/*.md` in your project with the coordinates and the metre of the stage. Then tell the agent: *"Do the open notes."* It marks each one as done.
+- **Fog.** After an export you can see the fog of its noon weathers.
+- **After a rebuild** a button appears that loads the new scene.
+
+The preview works on a copy of the scene. It never changes your `.blend` or the export. It writes only `notes/` and its own folder `tools/preview/`, which is replaced on every start.
+
+It does not edit grip, does not edit pacenotes and does not start builds. For grip there is the page `model/grip.html`; the agent does the rest. The brake wall is drawn standing on the ground so that you can see it; in the export it is flat.
 
 ## Limits
 

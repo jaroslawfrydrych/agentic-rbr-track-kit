@@ -73,6 +73,7 @@ Measure distance from the **edge of the driven roads and squares**, not from the
 3. Build kerbs only between a low surface (road) and a high one (pavement, verge). Accepted range there: 3–15 cm, up to 25 m from driven roads; beyond that it was noise or a bank. All these limits are starting values from one site.
 4. Geometry: separate loops for road, bottom, top and back. Divide along the kerb like the road, finer only in bends. No bevels. Make chips with texture, and with geometry only where cars run over them.
 5. Look at the result: LiDAR may have measured soil under a hedge instead of a kerb.
+6. A step of 3-6 cm between a lane and grass can be the edge of the turf, not a kerb. Check steps near the lower limit on the onboard video and exclude the wrong ones by place. Do not raise the limit: real low kerbs would go too.
 
 Low steps in a curve: a pair of edge loops (±3 cm) per step, inside the ground mesh.
 **Straight lines.** Real kerbs have no notches, zigzags or waves. These come from edge points read through shade or grass, and from joints of two outlines. Compare each kerb line with its own version smoothed over a few metres, list deviations above 5 cm and check each on the orthophoto. Correct the outline, not the mesh, then run the whole chain again.

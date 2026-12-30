@@ -216,7 +216,7 @@ Run the methods in [pitfalls.md](pitfalls.md), "Review and checks". List first, 
 2. Run all checks from phase 8 again.
 3. Choose a track id not used in the target installation. Same id means conflict or overwritten files.
 4. `rbr_export`, then read errors, warnings and the written INI files.
-5. Install. The export makes one folder `<id>-<name>`; it belongs in the game's `Maps` folder. Ask the user before changing files of their game, and back up any INI you append to.
+5. Install. The export makes one folder `<id>-<name>`; it belongs in the game's `Maps` folder. Ask the user before changing files of their game, and back up any INI you append to. Copy only while the game is closed: with the game open some files were locked, and the folder held a mix of two versions [game, one site].
    - **RSF installation:** the stage should appear in the "Test stages" category with no other edits.
    - **Other plugins:** append `Tracks<id>.ini` to `Tracks.ini`, and `TrackSettings<id>.ini` to `TrackSettings.ini`.
    - Source: exporter documentation, legacy "Hello World" section ([print.html](https://richardburnsrally.github.io/blender-track-exporter/print.html)).

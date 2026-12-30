@@ -140,7 +140,7 @@ Hide from render during the bake, then restore:
 | Hard edge where the strength ends | make the falloff longer; in Blend also bake with `COLOR` |
 | Atlas too large | shorten the falloff before you lower the pixels per metre |
 | Dark ground after the bake | expected: ground became 3-6% darker [measured]. Compare textures and photos after the bake, not before |
-| An object far from the road has no shadow | the strength has fallen to 0 there, and Any ground gets no map. Set full strength and `NEAR` for the ground triangles under it (14 triangles for one vehicle [measured]) [result not checked yet] |
+| An object far from the road has no shadow | the strength has fallen to 0 there, and Any ground gets no map. Set full strength and `NEAR` for the ground triangles under it (14 triangles for one vehicle [measured]): strength 1 on all corners of the triangles under the object and 1.5 m around it. Call `view_layer.update()` before you read `matrix_world`, or the place is wrong. `rbr_shadows.py` does not do this; use a script in `tools/` [measured, one site, not tested in the game] |
 
 ## Checks
 

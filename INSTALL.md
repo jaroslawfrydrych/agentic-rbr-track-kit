@@ -28,6 +28,8 @@ Read the installed `SKILL.md` and do its section **First use in a project**. It 
 
 Ask the user before you install programs such as Blender or the add-on.
 
+The 3D preview (`rbr_preview.py`) also needs Node.js 20 or newer with npm. It is optional: everything else works without it. Offer it to the user when the first scene exists.
+
 ## 3. Report
 
 Tell the user in a few lines what was created, what is missing on this computer, and ask the first questions from phase 0 of `references/workflow.md`.
@@ -38,4 +40,4 @@ Tell the user in a few lines what was created, what is missing on this computer,
 npx skills update agentic-rbr-track-kit
 ```
 
-Or copy the folder again. Do not keep your own changes inside the skill folder: an update replaces it. Site-specific scripts belong in the project's `tools/`.
+Or copy the folder again. Do not keep your own changes inside the skill folder: an update replaces it. Site-specific scripts belong in the project's `tools/`. The exception is `tools/preview/`: it is a copy made by `rbr_preview.py` and replaced on every start. In a project set up with an older kit, add `tools/preview/` to its `.gitignore`.

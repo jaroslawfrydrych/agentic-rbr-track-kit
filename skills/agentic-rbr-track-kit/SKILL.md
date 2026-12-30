@@ -2,7 +2,7 @@
 name: agentic-rbr-track-kit
 description: Build a drivable, realistic Richard Burns Rally (RBR, RallySimFans/RSF) stage in Blender with the RBR Track Exporter, from raw data (maps, orthophoto, LiDAR, onboard video, photos) to an in-game test. Use for any work on an RBR stage or track - planning, finding data, terrain and road mesh, textures, materials and physics, driveline, collisions, fences, shadows, export, review - on tarmac, gravel, snow or mixed, in a city or the countryside. Also use when the user asks to install, add or set up agentic-rbr-track-kit in a project.
 license: GPL-3.0-or-later
-compatibility: Needs Python 3.10+, Blender 5.3.x and the RBR Track Exporter 1.0.0-rc.8 add-on. Richard Burns Rally (Windows) is needed only for the in-game test.
+compatibility: Needs Python 3.10+, Blender 5.3.x and the RBR Track Exporter 1.0.0-rc.8 add-on. Richard Burns Rally (Windows) is needed only for the in-game test. Node.js 20+ with npm is optional, for the 3D preview.
 metadata:
   based-on: https://richardburnsrally.github.io/blender-track-exporter/introduction.html
 ---
@@ -23,7 +23,7 @@ If the project has no `stage.json`:
 4. Prove the tools work before real data exists: [scripts.md](references/scripts.md) shows how to build the synthetic demo stage.
 5. Start phase 0 of [workflow.md](references/workflow.md): ask the user about place, route, season, surfaces and what matters most.
 
-If `stage.json` exists: read `docs/STAGE.md`, `docs/GAPS.md` and the latest entries in `docs/LOG.md`, then continue from there. If the stage already has its route objects, compare them once with "Standard event set" in [course-objects.md](references/course-objects.md), and propose what is missing.
+If `stage.json` exists: read `docs/STAGE.md`, `docs/GAPS.md` and the latest entries in `docs/LOG.md`, then continue from there. If `notes/*.md` has notes marked `open`, tell the user how many: they come from the 3D preview. If the stage already has its route objects, compare them once with "Standard event set" in [course-objects.md](references/course-objects.md), and propose what is missing.
 
 ## Which file to read
 
@@ -41,6 +41,7 @@ If `stage.json` exists: read `docs/STAGE.md`, `docs/GAPS.md` and the latest entr
 | Baking shadows (last step) | [shadows.md](references/shadows.md) |
 | Official sample stages and how to learn from them | [samples.md](references/samples.md) |
 | What each script does, inputs, outputs, order | [scripts.md](references/scripts.md) |
+| The user wants to see the stage in a browser, or left notes in `notes/` | [scripts.md](references/scripts.md), "3D preview and notes" |
 | Something looks wrong or fails | [pitfalls.md](references/pitfalls.md) |
 
 Read only what the task needs.
@@ -62,7 +63,7 @@ Read only what the task needs.
 13. **Write it down.** At the end of every task update `docs/LOG.md` and the document the phase names. A lesson that will matter again goes to `Lessons` in `docs/LOG.md`.
 
 14. **From general to detailed, in small steps.** Mesh first, then one layer of detail at a time. Never build everything at once. Fix the user's corrections before you add more.
-15. **Show pictures all the time.** After every visible step send the user a few screenshots, unasked, and say what to look at. See "Work in increments" in [workflow.md](references/workflow.md).
+15. **Show pictures all the time.** After every visible step send the user a few screenshots, unasked, and say what to look at. See "Work in increments" in [workflow.md](references/workflow.md). Once `model/stage.blend` exists, also offer the 3D preview: `rbr_preview.py`.
 
 16. **Every stage gets the standard event set:** rally boards, staffed time control, start and STOP, animated marshals, banners, tyre marks and a white E46 in the queue. Evidence and the user's decisions come first. See [course-objects.md](references/course-objects.md).
 

@@ -1,0 +1,104 @@
+:root {
+  --papier: oklch(97.6% .009 85); --kartka: oklch(99.4% .004 85); --tusz: oklch(24% .024 255); --szary: oklch(46% .02 255);
+  --linia: oklch(88.5% .012 85); --akcent: oklch(58% .17 39); --fokus: oklch(52% .18 250); --zolty: oklch(91.5% .145 98); --zolty-ciemny: oklch(80% .15 92);
+  --r: .75rem; --cien: 0 1px 2px oklch(24% .03 255 / .1), 0 8px 24px oklch(24% .03 255 / .12);
+  --ruch: 180ms cubic-bezier(.22, 1, .36, 1); --mono: 'JetBrains Mono Variable', monospace;
+  color-scheme: light;
+}
+* { box-sizing: border-box; margin: 0 }
+[hidden] { display: none !important }
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none }
+body { font: 14px/1.45 'Inter Variable', system-ui, sans-serif; color: var(--tusz); background: #dfe4e8 }
+button, select, textarea { font: inherit; color: inherit }
+button { border: 0; background: none; cursor: pointer; border-radius: .5rem; transition: background var(--ruch), color var(--ruch) }
+:focus-visible { outline: 2px solid var(--fokus); outline-offset: 2px }
+#obraz { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; outline: none }
+#obraz.ciagnie { cursor: grabbing }
+.karta { background: var(--papier); border-radius: var(--r); box-shadow: var(--cien) }
+svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex: none }
+kbd { font: 500 11px/1 var(--mono); color: var(--szary); background: oklch(93.5% .01 85); border-radius: 4px; padding: 3px 5px }
+
+.gora { position: fixed; inset: 12px 12px auto; display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: start; pointer-events: none }
+.gora > * { pointer-events: auto; display: flex; align-items: center; gap: 2px; padding: 4px; min-height: 44px }
+.tytul { justify-self: start; padding-inline: 14px; gap: 10px }
+.tytul strong { font: 600 16px/1 'Space Grotesk Variable', sans-serif; letter-spacing: -.01em; white-space: nowrap }
+.stan { padding: 5px 10px; background: var(--zolty); font-weight: 550; font-size: 13px; white-space: nowrap }
+.stan:hover { background: var(--zolty-ciemny) }
+.stan:disabled { background: oklch(93.5% .01 85); color: var(--szary); cursor: progress }
+.stan.blad { background: oklch(91% .05 30); color: oklch(40% .13 30) }
+.prawa { justify-self: end }
+.gora nav button:disabled { opacity: .4; cursor: not-allowed }
+.gora nav button, .prawa button { display: flex; align-items: center; gap: 7px; height: 36px; padding: 0 12px; font-weight: 520; white-space: nowrap }
+.gora button:hover:not(.stan) { background: oklch(94% .01 85) }
+.gora button[aria-current], .gora button[aria-current]:hover { background: var(--tusz); color: var(--papier) }
+button[aria-current] kbd { background: oklch(38% .024 255); color: oklch(88% .01 255) }
+.prawa button[aria-expanded=true] { background: oklch(91.5% .012 85) }
+#licznik { font: 600 12px/1 var(--mono); background: var(--zolty); border-radius: 99px; padding: 4px 7px; min-width: 22px; text-align: center }
+
+.panel { position: fixed; top: 68px; right: 12px; width: 320px; max-height: calc(100% - 330px); min-height: 180px; overflow: auto; padding: 14px }
+.panel h2 { font: 600 13px/1.3 'Inter Variable', sans-serif; margin: 14px 0 6px } .panel h2:first-child { margin-top: 0 }
+#warstwy label { display: flex; align-items: center; gap: 10px; padding: 5px 6px; margin: 0 -6px; border-radius: .4rem; cursor: pointer }
+#warstwy label:hover { background: oklch(94.5% .01 85) }
+#warstwy input { accent-color: var(--tusz); width: 16px; height: 16px; margin: 0 }
+#warstwy i { width: 12px; height: 12px; border-radius: 3px; margin-left: auto }
+#warstwy .zestawy { display: flex; gap: 6px; margin-bottom: 14px }
+#warstwy .zestawy button, .cichy { background: oklch(93% .012 85); padding: 7px 11px; font-weight: 520; font-size: 13px; white-space: nowrap }
+#warstwy .zestawy button { flex: 1 } #warstwy .zestawy button:hover, .cichy:hover { background: oklch(89.5% .014 85) }
+#pomoc dl { display: grid; grid-template-columns: 96px 1fr; gap: 7px 10px; font-size: 13px } #pomoc dt { display: flex; gap: 3px; align-items: center; font-weight: 520 } #pomoc dd { color: var(--szary) }
+
+#uwagi { display: flex; flex-direction: column; padding: 0; overflow: hidden }
+.sesja { display: flex; gap: 8px; padding: 12px } .sesja select { flex: 1; min-width: 0; height: 34px; border: 1px solid var(--linia); border-radius: .5rem; background: var(--kartka); padding: 0 8px }
+#lista { list-style: none; padding: 0 12px; overflow: auto; flex: 1; display: grid; gap: 6px; align-content: start }
+#lista button { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; width: 100%; text-align: left; padding: 9px 10px; background: var(--kartka); border: 1px solid var(--linia) }
+#lista button:hover { border-color: var(--zolty-ciemny); background: oklch(97.5% .04 98) }
+#lista b { grid-row: span 2; align-self: start } #lista span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere } #lista small { color: var(--szary); font-size: 12px }
+#lista .done span { text-decoration: line-through; color: var(--szary) }
+#lista p { color: var(--szary); padding: 4px 2px 8px }
+.nr { display: grid; place-items: center; min-width: 24px; height: 24px; padding: 0 5px; border-radius: 5px; background: var(--zolty); font: 650 12px/1 var(--mono) }
+.done .nr, .nr.done { background: oklch(87% .07 150) }
+#plik { display: flex; gap: 8px; align-items: center; padding: 10px 12px; margin-top: 8px; border-top: 1px solid var(--linia) } #plik code { flex: 1; font: 12px var(--mono); color: var(--szary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+
+#mapka { position: fixed; right: 12px; bottom: 76px; width: 230px; height: 170px; cursor: pointer }
+#kompas { position: fixed; left: 12px; bottom: 76px; width: 92px; padding: 6px 6px 8px; text-align: center }
+#kompas svg { display: block; width: 100%; height: auto; fill: var(--tusz); stroke: none } #kompas circle { fill: none; stroke: var(--linia); stroke-width: 1.5 } #kompas .kreski { stroke: var(--szary); stroke-width: 1.2 }
+#kompas text { font: 650 7px/1 var(--mono); text-anchor: middle; dominant-baseline: central } #kompas .n { fill: var(--akcent) } #kompas .s { fill: var(--linia) } #kompas output { font: 600 12px/1 var(--mono) }
+#warstwy select { width: 100%; height: 34px; border: 1px solid var(--linia); border-radius: .5rem; background: var(--kartka); padding: 0 8px } #warstwy small { display: block; margin-top: 6px; color: var(--szary); font-size: 12px }
+[data-tryb=gora] #mapka { display: none } [data-tryb=gora] .panel { max-height: calc(100% - 150px) }
+.dol { position: fixed; inset: auto 12px 12px; display: flex; align-items: center; gap: 14px; height: 52px; padding: 0 14px 0 8px }
+.dol > output { font: 600 15px/1 var(--mono); min-width: 64px; text-align: right }
+#jedz { width: 36px; height: 36px; display: grid; place-items: center; background: var(--tusz); color: var(--papier) } #jedz:hover { background: oklch(34% .03 255) }
+#jedz svg { stroke-width: 2.4 } #jedz .graj { fill: currentColor; stroke-width: 1.5 } #jedz .pauza, #jedz.gra .graj { display: none } #jedz.gra .pauza { display: inline }
+.os { flex: 1; position: relative; height: 100% }
+#suwak { appearance: none; position: absolute; inset: 6px 0 auto; width: 100%; height: 22px; background: none; cursor: pointer; margin: 0 }
+#suwak::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--akcent) var(--p, 0%), var(--linia) var(--p, 0%)) }
+#suwak::-moz-range-track { height: 4px; border-radius: 2px; background: var(--linia) } #suwak::-moz-range-progress { height: 4px; background: var(--akcent) }
+#suwak::-webkit-slider-thumb { appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%; background: var(--akcent); border: 3px solid var(--papier); box-shadow: 0 1px 4px oklch(24% .03 255 / .35) }
+#podzialka span { position: absolute; bottom: 6px; transform: translateX(-50%); font: 11px/1 var(--mono); color: var(--szary); white-space: nowrap } #podzialka .meta { color: var(--akcent); font-weight: 600 }
+.predkosc { display: flex; align-items: center; gap: 2px } .predkosc output { font: 500 13px var(--mono); min-width: 74px; text-align: center } .predkosc button { width: 30px; height: 30px; font-size: 18px; line-height: 1 } .predkosc button:hover { background: oklch(93% .012 85) }
+
+#znaczniki { isolation: isolate; position: fixed; inset: 0; pointer-events: none; overflow: hidden }
+#znaczniki > * { position: absolute; left: 0; top: 0; will-change: transform }
+#znaczniki .nr { pointer-events: auto; cursor: pointer; border-radius: 5px 5px 5px 0; box-shadow: 0 2px 6px oklch(24% .03 255 / .4); height: 26px; min-width: 26px; color: var(--tusz) } #znaczniki .nr:hover { background: var(--zolty-ciemny) }
+#znaczniki .metr { font: 600 11px/1 var(--mono); background: oklch(97.6% .009 85 / .88); padding: 3px 5px; border-radius: 4px } #znaczniki .kreska { background: var(--akcent); color: white }
+#znaczniki .punkt { width: 14px; height: 14px; border-radius: 50%; border: 3px solid var(--zolty); outline: 2px solid var(--tusz) }
+
+#kartka { position: fixed; left: 0; top: 0; width: 300px; background: var(--zolty); border-radius: 6px; padding: 12px; box-shadow: 0 2px 4px oklch(24% .03 255 / .18), 0 14px 32px oklch(24% .03 255 / .28); display: grid; gap: 6px }
+#kartka header { display: flex; justify-content: space-between; align-items: center } #kartka header strong { font: 600 15px/1.2 'Space Grotesk Variable', sans-serif }
+#kartka .zamknij { width: 28px; height: 28px; font-size: 20px; line-height: 1; margin: -4px }
+#kartka p { font-size: 12px; line-height: 1.4; color: oklch(38% .05 90); overflow-wrap: anywhere } #kartka .gdzie { font-family: var(--mono); font-size: 11px }
+#kartka textarea { width: 100%; resize: vertical; min-height: 76px; max-height: 40vh; border: 0; border-radius: 4px; padding: 8px; background: oklch(97% .07 98); line-height: 1.45 } #kartka textarea::placeholder { color: oklch(50% .06 90) }
+#kartka .dopiski { font: 11px/1.5 var(--mono); white-space: pre-wrap; max-height: 90px; overflow: auto }
+#kartka footer { display: flex; gap: 6px; justify-content: flex-end } #kartka footer button { padding: 7px 11px; font-weight: 550; font-size: 13px; white-space: nowrap } #kartka footer button:hover, #kartka .zamknij:hover { background: oklch(85% .14 95) }
+#kartka footer .usun { margin-right: auto; margin-left: -6px } #kartka .usun.pewne { background: oklch(52% .18 28) !important; color: white }
+#kartka [type=submit], #kartka footer [type=submit]:hover { background: var(--tusz); color: var(--papier) } #kartka [type=submit] kbd { background: none; color: oklch(82% .02 255); padding: 0 }
+
+#komunikat { position: fixed; left: 50%; bottom: 80px; transform: translateX(-50%); background: var(--tusz); color: var(--papier); padding: 10px 16px; border-radius: .6rem; max-width: 80vw }
+#ladowanie { position: fixed; inset: 0; display: grid; place-items: center; background: var(--papier) } #ladowanie > div { width: 280px; display: grid; gap: 10px } #ladowanie strong { font: 600 20px 'Space Grotesk Variable', sans-serif } #ladowanie p { color: var(--szary); min-height: 3em }
+progress { width: 100%; height: 6px; accent-color: var(--akcent) }
+
+@media (max-width: 1400px) { .gora kbd { display: none } }
+@media (max-width: 1200px) { .gora button:not([aria-label]) svg { display: none } }
+@media (max-width: 1000px) { .tytul:has(#stan:not([hidden])) strong { display: none } .gora button { padding: 0 9px !important } }
+@media (max-width: 860px) { .gora { grid-template-columns: auto auto; justify-content: space-between } .tytul strong, #mapka { display: none } .tytul:not(:has(#stan:not([hidden]))) { display: none } .gora button { padding: 0 9px !important; font-size: 13px } .prawa svg { display: none } .prawa [data-panel=pomoc] { display: none !important } .panel { max-height: calc(100% - 150px) } .predkosc { display: none } }
+@media (max-width: 520px) { .gora { overflow-x: auto } .gora button { padding: 0 5px !important } .widoki svg { display: none } .dol { gap: 8px } #podzialka span:not(.meta) { display: none } #podzialka .meta { transform: translateX(-100%) } .panel { left: 12px; width: auto } body:has(.panel:not([hidden])) #kompas { display: none } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important } }

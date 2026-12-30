@@ -92,7 +92,7 @@ The map follows the picture: a cell that shows grass gets grass, a cell that sho
 4. **Row 0 is the bottom of the region** (small V) and column 0 is the left. A PNG starts at the top, so flip it. Check with a verge: the soft surface must be on the side where the picture shows it.
 5. **One region per strip of an atlas**, over the full width, with Repeat X, because U runs on along the road. One region over the whole picture for a tile.
 6. **A triangle must fit into one region, or it takes the Fallback.** In an atlas every triangle stays in its strip. On a tile, triangles that cross the tile border take the Fallback: on one site maps covered 39% to 95% of the area, depending on the tile [measured]. So the Fallback must be the main surface of the picture. Smaller triangles or a larger tile help.
-7. **Fill new, normal and worn, and all three dry Fallbacks, before `auto_wetness.sync()`.** It derives damp and wet from dry only. In worn, good clean asphalt goes one step dirtier. Turn on **Road Surface** on these textures and give every age an image (the same one will do): without it the game gets the New maps for all ages [measured].
+7. **Fill new, normal and worn, and all three dry Fallbacks, before `auto_wetness.sync()`.** It derives damp and wet from dry only. In worn, good clean asphalt goes one step dirtier. Turn on **Road Surface** on these textures and give every age an image (the same one will do): without it the game gets the New maps for all ages [measured]. When you paint by hand, paint the DRY material names: a cell painted DAMP becomes DAMP on a dry road and WET on a damp one [read from a scene].
 8. **Texture 2 has its own maps** and blends by the vertex alpha. Fill both textures.
 9. **At most 256 different maps per collision mesh**; damp, wet and wear count too. Four strips per verge texture stay far below it.
 10. **A new picture needs a new map.** An old map on a new picture is worse than none.
@@ -103,6 +103,10 @@ The map follows the picture: a cell that shows grass gets grass, a cell that sho
 
 Starting names per surface are in [environments.md](environments.md).
 List all names in Blender: `from bl_ext.rbr.rbr_track_exporter.types import MaterialId; print([m.name for m in MaterialId])`
+
+**Read the grip back from an export** [layout read from files, one export checked against Blender]:
+- `track-<ID>_O.mat`: u32 number of groups. A group is its name and a zero byte, u32 number of maps, then for each map u32 16, u32 16 and 256 bytes of `MaterialId`. A `CMAP` block sometimes follows at the end.
+- Mesh block in the `.col`: 2 × u32, u32 `n`, u32 20, u32 20 + 12`n`, then `n` × xyz as float32. After it come tree nodes of 32 bytes and triangles of 18 bytes: 3 × u16 vertices, 2 × u16, u8 map 1, u8 map 2, 6 × u8 cells. The meaning of the cells is a [guess]: three corners for each map.
 
 ## 4. Driveline, start and finish
 
@@ -133,9 +137,11 @@ Page: [objects-fences](https://richardburnsrally.github.io/blender-track-exporte
 - `rbr_export` reads the wall back from the `_O.col` file and stops with an error when an inner point is outside the loop or a pair is folded. For any other file: `python scripts/rbr_brake_wall.py STAGE_O.col`. The layout of the file was read from finished stages [eyeballed]; it is described in `read` of that script. The exporter moves the origin, so coordinates in the file differ from `model/` by one constant shift [measured on the demo].
 - **Ticket offices, entrances and gates:** no brake wall, no invisible wall and no spectator zone there. Only the fence, gate or building itself is hard, exactly where the driver sees it [user decision, one site].
 - All of it must lie above ground that has collision. Otherwise the car can fall off the world.
+- The height of the curve does not matter. The `.col` file stores only x and y of each point [measured], so points at height 0 far below the scene are right. Do not raise them.
 - Keep it a few metres inside the edge of the collision mesh.
 - There is only one, and it surrounds the whole driven area. Block short cuts inside it with objects; find them with the "Leak check" in [pitfalls.md](pitfalls.md).
 - To close an area to the car, or to follow a line the user drew, change the outline only there. Then compare the old and new outline: the rest of it and the driveline must be the same.
+- An area **outside** the route: cut a wedge into the outline. An area **inside** a loop of the route cannot be reached that way: use a spectator zone or an invisible hard wall there [not tested in the game].
 - The wall cannot go beyond the collision mesh. If the wanted line runs further out, extend collision first: give the ground triangles under a small polygon around that line the Near material with collision. The mesh itself does not change; in the reference project this took 166 triangles [measured].
 - After any change to the wall or to the surface blocks, test the whole wall, also **between** its points: take a point every 0.25 m and find the ground triangle under it. `rbr_scene` tests a point at least every 4 m.
 - Do not trust a raster of the collision area for this test. A narrow wedge of ground without collision disappears in 0.5 m cells: the raster showed no gap, the exact test found one [measured]. Repair such a wedge by giving its triangle collision, not by moving the wall.
@@ -229,6 +235,7 @@ After each export, open the generated `TrackSettings.ini` and check the numbers.
 - Compare your INI with noon weathers of working stages. In 465 of them the sun was 95-125, extinction .4-.45 and car ambient about 1.7; at night the median sun was 15 [measured]. Raw INI values and the panel use different names, so read the exported file. The overcast `WEATHER` of `rbr_scene_lib.py` (sun 85, extinction .15, ambient 1.2, sun about 40° high) also gave daylight [game, one site]: a value outside the noon range is not wrong by itself.
 - `scripts/rbr_weather.py` checks an exported `TrackSettings` file against the range of both, and can write a tested **sunny** daylight set (`--daylight`); do not use that one on an overcast stage. The set was confirmed in one weather on one stage [game]; the copies under other weather names were not driven [guess].
 - **Every tint set has its own weather list.** An empty list gives an empty `TrackSettings` and a glaring default light. A weather name that is missing falls back to a default too, so the player who picks another weather sees another stage. Fill all day names: `rbr_weather.py --fill`.
+- **Times of day without extra files.** Finished stages hold 32 sections (four times of day, eight weathers) and only `_O` files [read from two stages]. So write the sections from one base with multipliers for time and weather. Separate files are needed only for other textures or shadows [not tested in the game].
 - Section names: the exporter wrote `N_...` where the working stages we compared use `n_...` [measured]. `rbr_weather.py` renames them.
 - Raising the sun departs from the real time of day: this is the user's decision.
 
@@ -244,7 +251,7 @@ Pages: [scene-settings](https://richardburnsrally.github.io/blender-track-export
 - A new export overwrites the exported files, so anything written into them afterwards, such as characters, is lost. Run the post-export steps again each time.
 - A changed PNG reaches the game only after a new export.
 - Draw distance and what to put in Near, Any and Far: [lod.md](lod.md).
-- Size [measured, one site]: the texture set of a trial export 57 files, 47 MB; a full export with spectators, grass and shadows 15 files, 106 MB.
+- Size [measured, one site]: the texture set of a trial export 57 files, 47 MB; a full export with spectators, grass and shadows 15 files, 106 MB. Dry, damp and wet for 92 textures, 26 of them road textures with three ages, raised the texture file from 91 to 500 MB [measured, one site]. The exporter stores equal images once and points to them in `TextureFilenameMap<ID>.ini`.
 - To check exported textures, open `track-<ID>_O_textures.rbz`: it is an ordinary zip with `track-<ID>_O_textures/dry/<name>.dds` [measured].
 
 ## 11. Problems and causes

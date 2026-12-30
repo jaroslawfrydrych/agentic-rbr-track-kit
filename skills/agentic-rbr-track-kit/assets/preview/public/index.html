@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stage preview</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ffd84d'/%3E%3Cpath d='M8 23c0-9 16-5 16-14' fill='none' stroke='%23212a3a' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/vendor/czcionki/inter/index.css">
+<link rel="stylesheet" href="/vendor/czcionki/space-grotesk/index.css">
+<link rel="stylesheet" href="/vendor/czcionki/jetbrains-mono/index.css">
+<link rel="stylesheet" href="/style.css">
+<script type="importmap">{ "imports": { "three": "/vendor/three/three.module.js" } }</script>
+<script type="module" src="/app.js"></script>
+</head>
+<body data-tryb="lot">
+<canvas id="obraz" tabindex="0" aria-label="Track view. Arrow keys move the camera, a click adds a note."></canvas>
+<div id="znaczniki"></div>
+
+<header class="gora">
+  <div class="tytul karta"><strong id="nazwa">Stage preview</strong><button id="stan" class="stan" hidden></button></div>
+  <nav class="widoki karta" aria-label="View">
+    <button data-widok="gora"><svg viewBox="0 0 20 20"><path d="M3 5.5 8 3l4 2.5L17 3v11.5L12 17l-4-2.5L3 17zM8 3v11.5M12 5.5V17"/></svg>Top<kbd>1</kbd></button>
+    <button data-widok="lot"><svg viewBox="0 0 20 20"><path d="M17 3 9 11M17 3l-5 14-3-6-6-3z"/></svg>Fly<kbd>2</kbd></button>
+    <button data-widok="przejazd"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><circle cx="10" cy="10" r="1.6"/><path d="M3.3 9h5.2M11.5 9h5.2M10 11.6V17"/></svg>Drive<kbd>3</kbd></button>
+  </nav>
+  <div class="prawa karta">
+    <button data-panel="warstwy" aria-expanded="false"><svg viewBox="0 0 20 20"><path d="m10 3 7 4-7 4-7-4zM3 10.5l7 4 7-4M3 14l7 4 7-4"/></svg>Layers<kbd>L</kbd></button>
+    <button data-panel="uwagi" aria-expanded="false"><svg viewBox="0 0 20 20"><path d="M4 3.5h12v9L12 17H4zM16 12.5h-4V17M7 7.5h6M7 10.5h3"/></svg>Notes<b id="licznik">0</b></button>
+    <button data-panel="pomoc" aria-expanded="false" aria-label="Help"><svg viewBox="0 0 20 20"><path d="M7.3 7.4a2.8 2.8 0 1 1 4 2.6c-.9.4-1.3 1-1.3 2M10 14.8v.2"/></svg></button>
+  </div>
+</header>
+
+<aside id="warstwy" class="panel karta" hidden aria-label="Layers"></aside>
+<aside id="uwagi" class="panel karta" hidden aria-label="Notes">
+  <div class="sesja"><select id="sesja" aria-label="Note session"></select><button id="nowa" class="cichy">New session</button></div>
+  <ol id="lista"></ol>
+  <footer id="plik"><code></code><button class="cichy">Copy path</button></footer>
+</aside>
+<aside id="pomoc" class="panel karta" hidden aria-label="Help">
+  <h2>Controls</h2>
+  <dl>
+    <dt><kbd>↑</kbd><kbd>↓</kbd></dt><dd>forward and back (top view: pan the map)</dd>
+    <dt><kbd>←</kbd><kbd>→</kbd></dt><dd>turn</dd>
+    <dt><kbd>A</kbd><kbd>D</kbd></dt><dd>sideways</dd>
+    <dt><kbd>Q</kbd><kbd>E</kbd></dt><dd>lower, higher</dd>
+    <dt><kbd>Shift</kbd></dt><dd>five times faster</dd>
+    <dt><kbd>−</kbd><kbd>+</kbd></dt><dd>speed (top view: zoom)</dd>
+    <dt><kbd>Space</kbd></dt><dd>go and stop in Drive view</dd>
+    <dt><kbd>L</kbd><kbd>U</kbd></dt><dd>layers, notes</dd>
+    <dt><kbd>C</kbd></dt><dd>look along the track (top view: whole track)</dd>
+  </dl>
+  <h2>Mouse</h2>
+  <dl>
+    <dt>Click</dt><dd>new note at this place</dd>
+    <dt>Double click</dt><dd>fly to the place</dd>
+    <dt>Drag</dt><dd>look around (top view: pan)</dd>
+    <dt>Wheel</dt><dd>forward and back (top view: zoom)</dd>
+  </dl>
+</aside>
+
+<div id="kompas" class="karta" title="Compass: camera heading from grid north"><svg viewBox="-32 -32 64 64" aria-hidden="true"><path d="M0-31l4 6h-8z"/><g><circle r="22"/><path class="kreski" d="M0-22v4M0 22v-4M-22 0h4M22 0h-4M15.600-15.600l-2 2M-15.600-15.600l2 2M15.600 15.600l-2-2M-15.600 15.600l2-2"/><path class="n" d="M0-9 3.500 0h-7z"/><path class="s" d="M0 9 3.500 0h-7z"/><text class="n" y="-12.500">N</text><text y="12.500">S</text><text x="13">E</text><text x="-13">W</text></g></svg><output>0° N</output></div>
+<canvas id="mapka" class="karta" role="img" aria-label="Track map, a click moves the camera"></canvas>
+<footer class="dol karta">
+  <button id="jedz" aria-label="Drive"><svg viewBox="0 0 20 20"><path class="graj" d="M6 4v12l10-6z"/><path class="pauza" d="M7 4v12M13 4v12"/></svg></button>
+  <output id="metr">0 m</output>
+  <div class="os"><input id="suwak" type="range" min="0" max="100" step="1" value="0" aria-label="Position on the track in metres"><div id="podzialka" aria-hidden="true"></div></div>
+  <div class="predkosc"><button data-v="-1" aria-label="Slower">−</button><output id="predkosc"></output><button data-v="1" aria-label="Faster">+</button></div>
+</footer>
+
+<form id="kartka" hidden>
+  <header><strong></strong><button type="button" class="zamknij" aria-label="Close">×</button></header>
+  <p class="co"></p><p class="gdzie"></p>
+  <textarea rows="3" placeholder="What should be fixed here?" aria-label="Note text" required></textarea>
+  <pre class="dopiski" hidden></pre>
+  <footer><button type="button" class="usun">Delete</button><button type="button" class="status"></button><button type="submit">Save <kbd>⌘↵</kbd></button></footer>
+</form>
+<div id="komunikat" role="status" hidden></div>
+<div id="ladowanie"><div><strong>Loading track</strong><progress max="1"></progress><p></p></div></div>
+</body>
+</html>
