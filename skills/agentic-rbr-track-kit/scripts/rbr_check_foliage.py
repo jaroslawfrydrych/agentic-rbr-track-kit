@@ -44,21 +44,30 @@ def samples(me):   # points of the mesh where its picture is visible
     return np.vstack(out) if out else np.empty((0, 3))
 
 
-local, hit, wide, side, n = {}, {}, 0, collections.Counter(), 0
+CELL = .25; code = lambda q: np.floor(q[:, 0]/CELL).astype('i8')*10**7+np.floor(q[:, 1]/CELL).astype('i8')
+m = np.arange(-WIDE-1, WIDE+1, CELL); m = np.stack(np.meshgrid(m, m), 2).reshape(-1, 2); m = m[np.hypot(*m.T) < WIDE+.4]; best = {}; cells, first = np.empty(0, 'i8'), np.empty(0, int)
+for i in np.array_split(np.arange(len(P)), len(P)//400+1):   # cell of the plan -> nearest point of the line, once for all plants
+    q = ((np.floor(P[i, None, :2]/CELL)+np.round(m/CELL)[None]+.5)*CELL); e = np.hypot(q[..., 0]-P[i, None, 0], q[..., 1]-P[i, None, 1]).ravel(); c = code(q.reshape(-1, 2)); o = np.lexsort((e, c)); u, f = np.unique(c[o], return_index=True); best[len(best)] = u, np.repeat(i, len(m))[o][f], e[o][f]
+c, i, e = (np.concatenate(x) for x in zip(*best.values())); o = np.lexsort((e, c)); cells, f = np.unique(c[o], return_index=True); first = i[o][f]
+local, hit, wide, side, n, floor = {}, {}, 0, collections.Counter(), 0, {}
 for o in bpy.context.scene.objects:
     if o.type != 'MESH' or o == g or o.name.startswith(tuple(a.ignore)) or o.data.rbr_mesh_settings.mesh_type in ('STATIC_SHAPE_COLLISION', 'FENCE'): continue
     if o.data not in local: local[o.data] = samples(o.data)
     W = local[o.data]
     if not len(W): continue
-    n += 1; M = np.array(o.matrix_world); W = W@M[:3, :3].T+M[:3, 3]; lo, hi = W[:, :2].min(0)-WIDE, W[:, :2].max(0)+WIDE; near = np.flatnonzero(((P[:, :2] >= lo) & (P[:, :2] <= hi)).all(1)); found = []
-    for w in np.array_split(W, len(W)*len(near)//10**7+1) if len(near) else []:
-        q = np.hypot(w[:, None, 0]-P[None, near, 0], w[:, None, 1]-P[None, near, 1]); i = q.argmin(1); q = q.min(1); z = w[:, 2]-P[near[i], 2]; k = (z > LOW) & (z < a.top); wide += int((k & (q < WIDE)).sum()); k &= q < a.half; found.append(np.c_[d[near[i]], q, z][k])
+    n += 1; M = np.array(o.matrix_world); W = W@M[:3, :3].T+M[:3, 3]; lo, hi = W[:, :2].min(0)-WIDE, W[:, :2].max(0)+WIDE; near = np.flatnonzero(((P[:, :2] >= lo) & (P[:, :2] <= hi)).all(1)); found = []; low = W[W[:, 2] < P[near, 2].max()+a.top] if len(near) else W[:0]   # crowns above the car need no distance
+    if len(low):
+        c = code(low); j = np.minimum(np.searchsorted(cells, c), len(cells)-1); k = cells[j] == c; w = low[k]; b = np.clip(first[j[k]][:, None]+np.arange(-2, 3), 0, len(P)-1)   # nearest line point of the cell and its neighbours
+        q = np.hypot(w[:, None, 0]-P[b, 0], w[:, None, 1]-P[b, 1]); i = q.argmin(1); q = q.min(1); i = b[np.arange(len(b)), i]; z = w[:, 2]-P[i, 2]; k = (z > LOW) & (z < a.top); wide += int((k & (q < WIDE)).sum()); k &= q < a.half; found.append(np.c_[d[i], q, z][k])
     found = np.vstack(found) if found else np.empty((0, 3))
     if len(found): hit[o.name] = found
     r, c = np.floor((y1-W[:, 1])*R).astype(int), np.floor((W[:, 0]-x0)*R).astype(int); k = (r >= 0) & (r < road.shape[0]) & (c >= 0) & (c < road.shape[1]); k[k] = road[r[k], c[k]]
-    for x, y, z in W[k].tolist():
-        h = G.ray_cast(Vector((x, y, z+.5)), Vector((0, 0, -1)), a.top+1)[0]
-        if h and LOW < z-h.z < a.top: side[o.name] += 1
+    if k.any():   # ground height once per cell of the road raster, from just above the lowest sample: a ray for every sample took most of an hour on 40,000 plants
+        r, c, z = r[k], c[k], W[k, 2]; cell, i = np.unique(r*road.shape[1]+c, return_inverse=True)
+        for q in cell.tolist():
+            if q not in floor: h = G.ray_cast(Vector((x0+(q % road.shape[1]+.5)/R, y1-(q//road.shape[1]+.5)/R, 9000)), Vector((0, 0, -1)))[0]; floor[q] = h.z if h else np.nan
+        e = z-np.array([floor[q] for q in cell.tolist()])[i]; m = int(((e > LOW) & (e < a.top)).sum())
+        if m: side[o.name] += m
 for k, v in sorted(hit.items(), key=lambda x: -len(x[1]))[:40]: print(f'ERROR {k} at {v[:, 0].min():.0f}-{v[:, 0].max():.0f} m: {len(v)} samples, nearest {v[:, 1].min():.2f} m from the line, height {v[:, 2].min():.2f}-{v[:, 2].max():.2f} m')
 if side: print(f'over a driven surface below {a.top} m, also side roads: {len(side)} objects, most samples', side.most_common(8))
 if n and not wide: print(f'WARNING nothing within {WIDE:g} m either: no plants near the line, or the pictures were not read')

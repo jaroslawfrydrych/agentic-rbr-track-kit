@@ -10,9 +10,11 @@ from scipy.spatial import cKDTree
 def height(V, F, q, tree=None, k=24):
     """Mesh height at points q (x, y) and the face number; NaN and -1 outside the mesh."""
     q = np.asarray(q, float)[:, :2]; tree = tree or cKDTree(V[F][:, :, :2].astype(float).mean(1)); k = min(k, len(F))
-    z = np.full(len(q), np.nan); nr = np.full(len(q), -1); cand = tree.query(q, k=k, workers=-1)[1].reshape(len(q), k)
+    z = np.full(len(q), np.nan); nr = np.full(len(q), -1); cand = tree.query(q, k=k, workers=-1 if len(q) > 5000 else 1)[1].reshape(len(q), k)
     for j in range(k):
-        w = np.nonzero(nr < 0)[0]; t = cand[w, j]; a, b, c = np.moveaxis(V[F[t]].astype(float), 1, 0); d = q[w]-a[:, :2]   # only the faces asked for: callers send many small batches
+        w = np.nonzero(nr < 0)[0]
+        if not len(w): break
+        t = cand[w, j]; a, b, c = np.moveaxis(V[F[t]].astype(float), 1, 0); d = q[w]-a[:, :2]   # only the faces asked for: callers send many small batches
         det = (b[:, 0]-a[:, 0])*(c[:, 1]-a[:, 1])-(c[:, 0]-a[:, 0])*(b[:, 1]-a[:, 1]); det[det == 0] = np.nan
         u = (d[:, 0]*(c[:, 1]-a[:, 1])-(c[:, 0]-a[:, 0])*d[:, 1])/det; v = ((b[:, 0]-a[:, 0])*d[:, 1]-d[:, 0]*(b[:, 1]-a[:, 1]))/det
         ok = (u > -1e-6) & (v > -1e-6) & (u+v < 1+1e-6); z[w[ok]] = (a[:, 2]+u*(b[:, 2]-a[:, 2])+v*(c[:, 2]-a[:, 2]))[ok]; nr[w[ok]] = t[ok]
