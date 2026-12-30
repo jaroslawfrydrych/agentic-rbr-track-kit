@@ -60,7 +60,7 @@ What each script does, which files connect them, and how to write a script for o
 | `rbr_check_export` | check a finished export: pacenotes the same as in the saved file, soft collisions at their objects | newest `track-*_O.dls` and `.trk`, newest `pacenotes/*.ini` or `--notes` | text, exit code | Python |
 | `rbr_brake_wall` | check the brake wall of an exported stage; `rbr_scene` and `rbr_export` use it too | `*_O.col` | text, exit code | Python or Blender |
 | `rbr_view` | driver views along the line, or given cameras | `stage.blend` | `model/views/` | Blender |
-| `rbr_film_frames` | frames of an onboard film with their metre on the line, and the commands for the same views of the model | film, table `t_s,m`, `line.npz` | `model/views/film_*.png` | Python, ffmpeg |
+| `rbr_film_frames` | frames of an onboard film with their metre on the line, and the commands for the same views of the model | film, table `t_s,m` | `model/views/film_*.png` | Python, ffmpeg |
 | `rbr_contact_sheet` | model and photos side by side | pictures | one sheet | Python |
 | `rbr_check_mesh` | holes, slivers, heights against LiDAR | `mesh.npz`, `ground.npy` | text, `check_heights.csv` | Python |
 | `rbr_mesh_stats` | density by distance, for any scene | `.blend` or `mesh.npz` | text | Blender or Python |
@@ -117,7 +117,7 @@ Keep the subfolders as they are in the pack; sounds are not needed. Start the pr
 
 ### Build panel and `tools/build.json`
 
-The buttons are the tasks of `tools/build.json`. `rbr_init` and `rbr_demo` write the default file; in an older project run `rbr_build.py --init`. Without the file the panel has only Refresh.
+The buttons are the tasks of `tools/build.json`. `rbr_init` and `rbr_demo` write the default file; in an older project run `rbr_build.py --init`. Without the file the panel has only Refresh. A file made before `rbr_check_export` existed does not have that step: after every `rbr_pacenotes` step add `"python rbr_check_export"`, with the same export folder if that step names one.
 
 - **Add the site scripts of the project** in the right place, for example `"python tools/posts.py"` before `"python rbr_collision_objects"`. The default tasks do not know them. Compare the list with what you really ran, before the user presses a button.
 - A step is `python NAME OPTIONS` or `blender NAME OPTIONS`. NAME is a script of the kit without `.py`, or a path in the project. No shell.
