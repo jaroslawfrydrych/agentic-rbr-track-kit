@@ -152,7 +152,7 @@ To compare the model with an onboard film, `rbr_film_frames.py` cuts out frames 
 **Goal:** a complete horizon.
 **Inputs:** coarse terrain, building or forest masses.
 
-1. Run `rbr_backdrop`. Anything the car can never reach belongs to the Super Bowl; see "Super Bowl" in [mesh.md](mesh.md). Then run `rbr_scatter --far` for trees past about 100 m.
+1. Run `rbr_backdrop`. Anything the car can never reach belongs to the Super Bowl; see "Super Bowl" in [mesh.md](mesh.md). Then run `rbr_scatter` again with the same options plus `--far` for trees past about 100 m: each run writes all plants and tufts anew, so an option you leave out removes its result. Add `--far` to the `rbr_scatter` step in `tools/build.json` too, or the next full rebuild deletes the far trees.
 2. A closed venue needs its whole boundary, including what is seen past the finish.
 
 **Exit check:** views in all directions from several points on the route show no void and no hard end of the world.
