@@ -74,6 +74,7 @@ From the [FIA regional rally regulations 2023](https://www.fia.com/sites/default
 - Compute every pair from the driven line: take the point at the wanted distance, its direction, and the line at a right angle to it. Both boards lie on that line. Placing them by eye gives crooked pairs.
 - Start, finish-warning, finish, STOP and end boards stand on the asphalt at its edge, with the **whole** stand on the asphalt. Other signs stand on the verge or pavement. This differs between events: on a second stage the user wanted the finish boards on both sides **off** the asphalt [user decision, one site]. Follow the onboard video of your event.
 - Test the complete foot, not its centre, against road, kerb, wall and other objects.
+- Beside a hedge, test the whole outline of the board against the **visible** mesh, not the collision shape: branches stuck out about 0.3 m beyond it [measured, one site].
 - Build: tube frame with a crossbar about .15 m above the ground; the sheet is tied in the corners and leaves a small gap to the frame. A plain floating rectangle looks wrong.
 - Front and back are different. Do not mirror text on the back.
 - A sheet is one face with backface culling off, or two faces with a real gap. Two faces at the same place flicker.

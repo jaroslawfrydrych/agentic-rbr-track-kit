@@ -62,6 +62,25 @@ What each script does, which files connect them, and how to write a script for o
 | `rbr_check_overlap` | objects that cut into the road, float or are sunk | `stage.blend` | text, exit code | Blender |
 | `rbr_check_foliage` | leaves, branches and other visible parts in the space of the car, along the line | `stage.blend` | text, exit code | Blender |
 | `rbr_weather` | checks that every weather has light values, a sky and daylight; `--fill` and `--daylight` repair a file | exported `TrackSettings*.ini` | the same file, only with an option | Python |
+| `rbr_preview` | 3D preview in the web browser, with notes; see below | `stage.json`, a copy of `stage.blend`, exported `TrackSettings*.ini` | `notes/*.md`, `tools/preview/` | Python, Node.js 20+, Blender |
+
+## 3D preview and notes
+
+`python SKILL/scripts/rbr_preview.py [PROJECT] [--port 5180] [--open]` serves the stage on `http://localhost:5180`, on this computer only. It runs until Ctrl+C, so start it in the background. Keys and views: `README.md` of the kit's repository, or the Help button.
+
+- It copies `assets/preview/` to `tools/preview/` and replaces it on every start. Do not edit it there.
+- It never writes the `.blend`. After `rbr_scene` the page shows a button that loads the new scene.
+- The fog list needs an export with noon weathers. After `rbr_export --trial` alone it can be empty: run `rbr_weather FILE --fill` [measured on the demo].
+- The brake wall is drawn above the ground to be visible. In the export it is flat at height 0, see [exporter.md](exporter.md), section 5.
+- It has no editing of grip or pacenotes and no build buttons.
+- Run on macOS only so far; Windows and Linux are unverified.
+
+**Notes.** One file per session, `notes/<date>_<n>.md`. Each note has a heading `## <n> · open` or `· done`, the place in local coordinates and in the project CRS, metres from the start, the side of the driveline, the object under the click, and the text after `>`. When the user asks you to do the notes:
+
+1. Read every note marked `open` and look at the place before you change anything. The object name is what the click hit, not always what the user means.
+2. Make the change in the source data or script, not in the `.blend`: the next `rbr_scene` would remove it.
+3. Change `open` to `done` in the heading and add `- Done: what and in which file`. Leave the user's text as it is.
+4. A note you cannot do stays `open`, with your question to the user.
 
 ## Try it without data
 
@@ -77,7 +96,7 @@ python SKILL/scripts/rbr_check_mesh.py
 
 The last command must end with exit code 0 and show 0 for every defect. If not, solve that first.
 
-`SKILL` is the skill folder. Ground points are already in the demo. Then run, in this order: `rbr_textures`, `rbr_grip`, `rbr_surface`, `rbr_scatter --tufts`, `rbr_backdrop`, `rbr_line`, `rbr_collision_objects`, `rbr_check_walls`, and in Blender `rbr_scene`, `rbr_check_drive`, `rbr_check_overlap`, `rbr_check_foliage`, `rbr_export --trial`, `rbr_shadows`, `rbr_export --trial`, `rbr_view`; last in Python `rbr_weather FILE --fill` on the exported `TrackSettings` file. This chain was run on a new demo folder on 2026-12-29, with all bundled objects, with 0 export errors and 0 warnings; the project folder grew to about 160 MB [measured]. With `rbr_grip` in the chain it was run again on 2026-12-30, without the bundled objects: 0 errors, 0 warnings, and the maps are in the exported `.mat` file [measured]. The same day it was run with the soft brake wall: 0 errors, 0 warnings, all 477 pairs of the wall right [measured]. The whole chain was also run that day with all bundled objects, including the countdown boards: 0 errors, 0 warnings [measured]. To see all bundled objects there, write `import rbr_assets as A; A.demo(lib, ground)` into `tools/scene_extra.py` before `rbr_scene`, and run `rbr_check_overlap` with `--ignore banner_`.
+`SKILL` is the skill folder. Ground points are already in the demo. Then run, in this order: `rbr_textures`, `rbr_grip`, `rbr_surface`, `rbr_scatter --tufts`, `rbr_backdrop`, `rbr_line`, `rbr_collision_objects`, `rbr_check_walls`, and in Blender `rbr_scene`, `rbr_check_drive`, `rbr_check_overlap`, `rbr_check_foliage`, `rbr_export --trial`, `rbr_shadows`, `rbr_export --trial`, `rbr_view`; last in Python `rbr_weather FILE --fill` on the exported `TrackSettings` file. This chain was run on a new demo folder on 2026-12-29, with all bundled objects, with 0 export errors and 0 warnings; the project folder grew to about 160 MB [measured]. With `rbr_grip` in the chain it was run again on 2026-12-30, without the bundled objects: 0 errors, 0 warnings, and the maps are in the exported `.mat` file [measured]. The same day it was run with the soft brake wall: 0 errors, 0 warnings, all 477 pairs of the wall right [measured]. The whole chain was also run that day with all bundled objects, including the countdown boards: 0 errors, 0 warnings [measured]. On 2026-12-30 the 3D preview was opened on such a demo on macOS: views, layers, brake wall and notes worked [measured]. The demo has no buildings, tapes, spectators or replay cameras, so those layers were not tried there. To see all bundled objects there, write `import rbr_assets as A; A.demo(lib, ground)` into `tools/scene_extra.py` before `rbr_scene`, and run `rbr_check_overlap` with `--ignore banner_`.
 
 `--trial` exports with the temporary id 9999 to `model/export/trial`. Never publish that package.
 
@@ -121,6 +140,8 @@ Default surface classes: `grass`, `asphalt`, `concrete`, `paving`, `pavement`, `
 | the same, optional | `sway` (n,3): amplitude, frequency, phase per vertex, for `OBJECT_BLOCK` materials; without it the object stands still |
 | the same, for copies | `inst` (k,6): index in `protos`, x, y, z, rotation, scale; `protos`: names of the copied objects |
 | `model/collision_objects.npz` | `boxes` (k,8): x, y, z of the bottom, length, width, height, rotation, kind; `soft` (j,5): x, y, z, radius, height; `bushes` (i,5): x, y, z of the ground, half side of the soft box, height; `rbr_scene` makes a trunk and a soft box from each; `kinds`: optional physics names, `kind` is the index. Written anew on every run: put your own shapes in `collision_manual.csv` |
+
+`rbr_preview` writes no arrays: only `notes/*.md` and its own copy in `tools/preview/`.
 
 - `m` is the number of triangles. Arrays with (m,3,...) hold one value for each triangle corner.
 - Rotations are in radians about Z.

@@ -27,7 +27,7 @@ def check(root):
         except (OSError, subprocess.TimeoutExpired) as e: out = ''; print(f'        Blender did not answer: {e}')
         v = re.search(r'KIT (\S+)', out); good = bool(v and v[1].startswith('5.3')); line(good, f'Blender version {v[1] if v else "unknown"}', 'the kit was tested with 5.3.x'); ok &= good
         good = 'KIT_ADDON' in out; line(good, 'RBR Track Exporter add-on', 'add the extension repository; see references/exporter.md'); ok &= good
-    for x, why in (('ffmpeg', 'only for onboard video'), ('7z', 'only to unpack the official samples')): line(shutil.which(x), f'{x} (optional)', why)
+    for x, why in (('ffmpeg', 'only for onboard video'), ('7z', 'only to unpack the official samples'), ('node', 'only for the 3D preview, rbr_preview.py')): line(shutil.which(x), f'{x} (optional)', why)
     print(f'        free disk: {shutil.disk_usage(root).free/1e9:.0f} GB'); return ok
 
 def put(path, text):
@@ -40,7 +40,7 @@ def init(root, name):
     put(root/'stage.json', json.dumps({'name': name, 'track_id': None, 'country': None, 'epsg': None, 'origin': None, 'bounds': None, 'raster_res': 10, 'stage': {'start_m': None, 'finish_m': None, 'end_m': None}}, indent=2)+'\n')
     for t in sorted((SKILL/'assets/templates').glob('*.md')):
         if t.name != 'AGENTS-block.md': put(root/'docs'/t.name, t.read_text(encoding='utf-8').replace('{{NAME}}', name))
-    put(root/'.gitignore', '.venv/\n__pycache__/\n# large or third-party files: keep them local, list them in docs/SOURCES.md\nsources/*\n!sources/route/\nmodel/\n')
+    put(root/'.gitignore', '.venv/\n__pycache__/\n# large or third-party files: keep them local, list them in docs/SOURCES.md\nsources/*\n!sources/route/\nmodel/\n# 3D preview: copied from the kit by rbr_preview.py\ntools/preview/\n')
     try: rel = SKILL.relative_to(root.resolve()).as_posix()
     except ValueError: rel = str(SKILL)
     block = f'{START}\n'+(SKILL/'assets/templates/AGENTS-block.md').read_text(encoding='utf-8').replace('{{SKILL}}', rel).strip()+f'\n{END}\n'

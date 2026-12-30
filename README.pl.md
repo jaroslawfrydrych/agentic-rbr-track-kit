@@ -68,8 +68,31 @@ W kicie są też gotowe obiekty: rajdowe E46 Compact, sześć innych pojazdów l
 
 ![Obiekty przy trasie: opony, słupki, tablice, pachołek, barierka, płot tymczasowy z czarną folią](docs/images/example-course.jpg)
 
-Potrzebujesz Blendera 5.3.x, dodatku RBR Track Exporter 1.0.0-rc.8 i Pythona 3.10+. Sama gra (Windows) jest konieczna tylko do testu.
+Potrzebujesz Blendera 5.3.x, dodatku RBR Track Exporter 1.0.0-rc.8 i Pythona 3.10+. Do podglądu 3D także Node.js 20+ z npm. Sama gra (Windows) jest konieczna tylko do testu.
 
 Instrukcje dla agentów są po angielsku, ale agent rozmawia z Tobą w Twoim języku. Pełny opis: [README.md](README.md).
+
+## Podgląd 3D w przeglądarce
+
+Szybki sposób, żeby obejrzeć trasę i wskazać poprawki, bez Blendera i bez gry. Działa tylko na Twoim komputerze.
+
+**Co potrzeba:** Node.js 20 lub nowszy z npm ([nodejs.org](https://nodejs.org)), Blender 5.3.x z dodatkiem RBR Track Exporter oraz projekt ze `stage.json` i zbudowaną sceną `model/stage.blend`. Pierwsze uruchomienie pobiera three.js i trzy czcionki, więc raz potrzebny jest internet.
+
+**Jak uruchomić:** powiedz agentowi *„Otwórz podgląd 3D”* albo wpisz w folderze projektu:
+
+```bash
+python3 .claude/skills/agentic-rbr-track-kit/scripts/rbr_preview.py --open
+```
+
+Jeśli agent trzyma skille w `.agents/skills/`, podaj w poleceniu ten folder. W Windows wpisz `python` zamiast `python3`. Strona ma adres `http://localhost:5180`, inny port ustawia `--port 5190`. Ctrl+C w terminalu kończy pracę. Gdy skrypt nie znajdzie Blendera, wpisz pełną ścieżkę programu do zmiennej `BLENDER`. Podgląd był uruchamiany tylko na macOS; Windows i Linux są niesprawdzone.
+
+**Co jest w środku** (ekran jest po angielsku):
+
+- widok z góry, swobodny lot i przejazd po trasie: klawisze 1, 2, 3; ruch strzałkami, z Shift pięć razy szybciej; Space rusza i zatrzymuje,
+- warstwy (L): kolizje, brake wall, driveline, taśmy, rośliny, kamery powtórek i inne,
+- uwagi (U): klikasz miejsce i piszesz, co poprawić. Uwaga trafia do `notes/*.md` ze współrzędnymi i metrem trasy. Potem mówisz agentowi: *„Wykonaj otwarte uwagi”*,
+- mgła z pogód południowych ostatniego eksportu, kompas, mapka.
+
+Podgląd czyta kopię sceny i nie zmienia pliku `.blend` ani eksportu. Zapisuje tylko `notes/` i własny folder `tools/preview/`, który przy każdym starcie jest zastępowany. Nie edytuje przyczepności ani opisu pilota i nie uruchamia budowania.
 
 Licencja: [GPL-3.0-or-later](LICENSE). Logotypy i znaki firmowe w `assets/objects/` należą do ich właścicieli.

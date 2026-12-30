@@ -36,13 +36,14 @@ Also:
 - Let the **grass overlap the outermost slabs**: grass is Texture 2 on the slab side, and its alpha rises to 1 at the shared edge. The triangles on the grass side stay pure grass.
 - Rejected: a separate atlas of slab edges (a bright row and a straight line) and half-transparent slabs over blades of grass (an odd mixture of both).
 - The fade is as wide as the triangles at the edge. Add a row of vertices about 0.6 m inside. The fade was then 0.24-0.66 m wide, and up to 4.7 m without the row [measured].
+- Another way, also seen in renders only: on the **grass side** take the slab texture as Texture 2, continue its UVs from the neighbouring slab, and let the alpha fall from 1 to 0 over one triangle. It needs a row of vertices about 0.6 m from the edge, on the grass. Use one of the two ways, not both.
 - One triangle has room for only one second texture. Decide which transition wins where three surfaces meet.
 
 **Triangular teeth on a border** appear when the two sides of a shared edge have a different mixture. Give both sides the same look there, and alpha 1 at a border with clean asphalt. As a check, add up the length of the edges whose sides differ.
 
 **Dirt road.** Use a tile as wide as the road, V along the direction of travel, with two dark wheel strips and lighter gravel on the middle hump and the edges [renders].
 
-**Wavy streaks along a road** come from the UVs. Take U from the signed perpendicular distance to a line with a point every 5 cm and an interpolated direction. The 99th percentile of the stretch fell from 2.53 to 1.62 [measured]. Do not clip UVs to the edge of a patch: clipping stretched 344 m² of triangles around the patches, and 0.1 m² was left without it [measured].
+**Wavy streaks along a road** come from the UVs. Take U from the signed perpendicular distance to a line with a point every 5 cm and an interpolated direction. The 99th percentile of the stretch fell from 2.53 to 1.62 [measured]. Do not clip UVs to the edge of a patch: clipping stretched 344 m² of triangles around the patches, and 0.1 m² was left without it [measured]. If streaks stay at a joint of two surfaces in a bend, compute U at a right angle to the direction in which V grows.
 
 `scripts/rbr_surface.py` computes UVs, edge blend and colour.
 
@@ -75,6 +76,7 @@ Textures that shimmer, bleed, repeat or show streaks at a distance: [lod.md](lod
 - **Measure:** take the Jacobian of the UV map, in metres, in the plane of each triangle. The ratio of its singular values is 1.0 when nothing is stretched. Report vertical, sloped and flat faces separately.
 - **Wrong UV:** compute V of the side per vertex, as the 3D distance along the face from its top edge. The reference project required a 99th percentile below 1.5.
 - **Streaks in the texture itself:** plaster with vertical stains looks stretched on a low step even with perfect UVs. Use a texture without direction on low and flat concrete.
+- **Windows and plinths that step along a curved wall:** each piece took its own ground level. Give the whole wall one common level.
 - **Kerb side darker than its top:** wanted. Together with the band in the shadow map it makes the kerb readable, see [shadows.md](shadows.md).
 
 ## Plants

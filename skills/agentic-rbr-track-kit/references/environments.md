@@ -32,7 +32,7 @@ Matching a real surface to a name is a judgement: mark it unverified until drive
 ### Tips for surfaces
 From one urban site, unless marked.
 
-- Good asphalt changed from `TARMAC_FINE_CLEAN` to `TARMAC_MEDIUM_CLEAN`, and the user then called the stage too slippery [game, one site]. It went back to FINE; that version is not yet confirmed. FINE is now the default, varied by 16 x 16 maps. If asphalt feels slippery, first check for a loose Texture 2 on the lane ([exporter.md](exporter.md), section 3).
+- Good asphalt changed from `TARMAC_FINE_CLEAN` to `TARMAC_MEDIUM_CLEAN`, and the user then called the stage too slippery [game, one site]. It went back to FINE, and the user then confirmed that the grip is good in general [game, one site]. FINE is now the default, varied by 16 x 16 maps. If asphalt feels slippery, first check for a loose Texture 2 on the lane ([exporter.md](exporter.md), section 3).
 - **Grip follows what is really there.** Setts, slabs and pavement are slippery when damp, which also discourages cutting. Choices made: `COBBLE_WET` for pavement, `SETT_DRY` for setts on the route [exported, not tested in the game]. The old exporter manual calls sett slightly grippier than cobble, without numbers.
 - A strip of dirt needs both the look and the physics of gravel or dirt. A changed texture alone does not change grip: run `rbr_grip` after it.
 - Old asphalt laid on concrete slabs may be smoother than the rest. Give it its own class if a source shows it.
@@ -117,10 +117,14 @@ Look for changes of asphalt, patches, broken edges and dirt at corner cuts. Rule
 ## Rain and wet roads — *unproven*
 - Tick only the surface states you will finish. Each needs an image for every texture ([scene settings](https://richardburnsrally.github.io/blender-track-exporter/scene-settings.html)).
 - The exporter can derive damp and wet physical maps from the dry ones.
+- The state of the road is separate from the weather: it does not come from the World [exporter code, not tested in the game].
+- How much darker one official sample is [measured in its textures]: asphalt × 0.76 when damp and × 0.45 when wet; most other textures about 20 and 40 lower per channel, banners about 15 and 25. Wear changes little in the grip of two finished asphalt stages: about 6 of 32 maps, where the edge of the road goes CLEAN, SPRINKLED, COVERED and the driven lane stays clean [measured].
+- All states with three ages make the package large, see "Size" in [exporter.md](exporter.md), section 10.
 - Puddles: use evidence or low points of the mesh. Water Splash quads can be limited to wet weather ([mesh types](https://richardburnsrally.github.io/blender-track-exporter/objects-mesh.html)); a ford is active in all weathers.
 - Rain, snow and fog are weather settings of the World ([world settings](https://richardburnsrally.github.io/blender-track-exporter/world-settings.html)).
 
 ## Night — *unproven, may not be possible as expected*
 - The tint sets are Morning, Noon, Evening and Overcast; the exporter documentation we read has **no night set**.
+- Two finished stages have night sections in one `TrackSettings` file, named `[<ID>o_e_<weather>_night]`, for all eight weathers [read from their files]. That the community launcher finds the night by this name is a [guess], not tested in the game. `rbr_weather.py` knows only the 24 day sections.
 - Do not promise a night stage. Ask what the user expects, then export a short dark sample and let them judge headlights, lamps and fog.
 - In the reference project the car lights came on in daylight and changed only with sun direction and atmosphere settings together; the threshold is unknown. The opposite also happened: a daytime stage looked like night because sun and extinction were set too low, see [exporter.md](exporter.md), section 9.

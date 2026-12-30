@@ -1,0 +1,12 @@
+{
+  "name": "rbr-stage-preview",
+  "private": true,
+  "type": "module",
+  "scripts": { "start": "node server.mjs --open", "test": "node --test" },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.2.8",
+    "@fontsource-variable/jetbrains-mono": "^5.2.8",
+    "@fontsource-variable/space-grotesk": "^5.2.8",
+    "three": "^0.188.0"
+  }
+}
