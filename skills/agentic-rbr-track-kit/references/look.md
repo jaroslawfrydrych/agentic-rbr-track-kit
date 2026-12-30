@@ -99,6 +99,7 @@ Textures that shimmer, bleed, repeat or show streaks at a distance: [lod.md](lod
 - Take the season from the target date: leaves, grass colour, fallen leaves, bare branches, wet patches. Do not mix photos of different seasons without noticing.
 - Orthophotos are often from spring or summer. Use them for position, not for winter colours.
 - Overcast light needs no strong directional shadows; sunny light must match date and hour.
+- **Plant colours from a video:** exposure changes from frame to frame. Divide the colour of trees and grass by the brightness of the road in the same frame, take the median of 20 or more frames, and do the same with renders that have the baked shadows [used on one stage, 22 frames].
 - Start with **one** tint set and one weather while building; before you hand the stage over, fill all day weathers ([exporter.md](exporter.md), section 9). Each further tint set needs its own shadows. Each ticked surface state (Dry, Damp, Wet) needs an image for every texture.
 
 ## Blender renders and the game

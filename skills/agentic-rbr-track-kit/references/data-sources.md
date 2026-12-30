@@ -37,6 +37,7 @@ What to collect, where to look, and what you may do with it. Record every file i
 - **City tree lists can end before the edge of your terrain.** `scripts/rbr_lidar_trees.py` finds the missing trees in LiDAR. The height is measured; the position is the top of the crown, not the trunk.
 - **Trees on paved ground:** a filter that removed trunks from paved areas deleted 10, and only one rightly [measured]. Crowns hang over yards. Look at the orthophoto before you delete.
 - **An object seems to stand on the road:** compare the surface class with the orthophoto before you move it. A verge may be classed as asphalt [one site].
+- **Road width from an orthophoto:** "green or not green" counts a dry brown verge as road and made one stage 0.5 m too wide; gravel painted in the verge texture added as much again [measured, one stage]. Take the edge where the brightness is half way between road and verge, then measure a render from above with the same rule every 5 m. The median difference should be under 0.1 m.
 - An automatic 3D model from LiDAR and orthophoto is good for looking and measuring. It is not a game mesh.
 - List the places where the chosen flight has no points. Compare them with a second flight, after correcting the measured height difference, and record which places were filled that way.
 
