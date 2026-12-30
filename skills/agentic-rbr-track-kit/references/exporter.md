@@ -148,7 +148,7 @@ Page: [objects-mesh](https://richardburnsrally.github.io/blender-track-exporter/
 |---|---|---|
 | Stops the car: wall, tree, post | separate simple mesh, type `STATIC_SHAPE_COLLISION`, plus `collision_physics.physics` such as `METAL_BARRIER`, `TREE`, `METAL_POLE`, `TREE_STUMP` | exported |
 | Moves when hit: cone, sign, block | visible mesh `INTERACTIVE_OBJECT`, a separate shape in `interactive_object_colmesh`, a preset in `interactive_object_physics` | exported |
-| Slows the car but lets it through: hedge | row of thin `BENDABLE_TREE` trunks about 0.5 m apart, plus soft boxes | strength not confirmed |
+| Slows the car but lets it through: hedge, bush | thin fixed `BENDABLE_TREE` trunks plus soft `BENDABLE_TREE` boxes | exported; strength not confirmed, see "Hedges and bushes" below |
 | Ends the stage: spectator, blocked short cut | **only** a soft Empty `SPECTATOR`, child of a plain Empty; no static shape | see "Spectators" below |
 | Smooth ride over low steps | invisible ramp: Geom Block Near with `is_geom_block_collision` and `is_geom_block_invisible` | exported |
 
@@ -161,7 +161,18 @@ Movable objects:
 
 Soft collision Empties ([object-settings](https://richardburnsrally.github.io/blender-track-exporter/object-settings.html)):
 - Set `soft_collision=True` and a physics type. Display type CUBE or SPHERE, display size 1. The scale is then **half** the size of the box. For anything tall use CUBE: a SPHERE with scale 0.25, 0.25, 0.9 was exported as a ball of radius 0.25 m, the height was lost [measured in the `.trk`].
-- Split a long hedge into short parts along the curve. Trunks too close together may act like a wall [guess]: test in game.
+
+Hedges and bushes:
+- **Every bush or hedge that the car can reach needs collision.** Driving through a bush without any effect is a defect [user decision, one site]. `rbr_collision_objects` adds it to every bush within `--reach` of the line that is an instance with `bush` or `shrub` in its name: all bushes of `rbr_scatter`, so also a hedge made as a row of them. `rbr_scene` builds the shapes.
+- **By hand:** a hedge or bush that is one mesh, and every name with `hedge` but without `bush` or `shrub`. The script prints them as "no collision"; `rbr_check_walls` lists them as "not checked by name" and still passes. Add their shapes in `tools/scene_extra.py` with `lib.static_box` and `lib.soft_collision`, sizes as below.
+- Use two parts together, both `BENDABLE_TREE`: a thin fixed trunk and a soft box around it. Do not use a solid `METAL_BARRIER` or `TREE` box: the car would stop as at a wall. Do not use a soft `BUSH` shape alone: it had no effect in the game on one site [game], though its place in the file was probably wrong.
+- **Single bush:** one trunk in the middle, about 0.2 × 0.2 m, from 0.2 m below the ground to the top of the bush, at most 1.2 m. One soft box of the same height.
+- **Size of the soft box:** smaller than the picture, because the leaves are thin at the edge. Half the side = half the radius of the picture; for the bushes of `rbr_scatter` that is height / 4. On their pictures 80% of the leaves at bumper height are within 0.50–0.72 of the half width [measured]; the corners of this box reach 0.71.
+- **Hedge as one mesh:** a trunk every 0.5 m along its centre line and a soft box about 1.1 m wide at every second trunk, with heights as for a single bush [spacing and width from one site; not run on the demo, not confirmed in the game]. The boxes overlap, so there is no gap.
+- **Group of bushes:** the largest comes first. A bush whose trunk would be closer than 0.5 m to a kept one gets no shape: trunks too close together may act like a wall [guess].
+- The shapes must stay out of the driven lane. If `rbr_collision_objects` or `rbr_check_drive` reports one, move the bush, not only its shape. Bushes behind a solid wall or outside the brake wall need no shape.
+
+After a change, run `rbr_collision_objects`, `rbr_check_walls`, `rbr_scene`, `rbr_check_drive`, `rbr_shadows` and the export. In `rbr_check_drive` the static and the soft `BENDABLE_TREE` counts must both include the number of bushes that `rbr_collision_objects` printed. On the demo with 26 test bushes, 24 got collision (one stood 0.3 m from a larger one, one was out of reach), the checks were clean, and all 24 soft boxes were in the `.trk` with physics 121, type 1 and centre 0, 0, 0 [measured]. **How strongly the car slows is not confirmed in the game**: ask the user to drive through one bush and one hedge before you use this on the whole stage.
 
 Spectators:
 - The game reacts when the car enters the Empty, even without touching the figure [game]. The Empty must not reach past the fence or tape onto the road. At a slanted fence, use more, smaller Empties.

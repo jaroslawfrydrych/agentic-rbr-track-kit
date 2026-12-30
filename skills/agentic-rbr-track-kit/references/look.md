@@ -86,7 +86,7 @@ Textures that shimmer, bleed, repeat or show streaks at a distance: [lod.md](lod
 - Grass is clumps of 2–3 crossed planes with alpha. Turn crossed bushes so that they miss trunks and posts.
 - Grass clumps left out of the shadow bake can glow against darkened ground. Copy the ground tone under the clump to it after baking.
 - The same holds for every plant without a shadow map. One site used the ground's shadow times its light, plus darker copies of the plant material for half shade (×.76) and deep shade (×.55) [eyeballed].
-- **Hedges:** a box with a leaf texture looks like a flat fence and was rejected in the game. Use rows of separate bushes with different sizes and turns; keep the box only as hidden collision.
+- **Hedges:** a box with a leaf texture looks like a flat fence and was rejected in the game. Use rows of separate bushes with different sizes and turns. Their collision is separate: [exporter.md](exporter.md), section 6, "Hedges and bushes".
 - **Shrubs growing through a fence:** let some branches pass to the road side, but only where the fence stands far enough back. One site kept every shrub at least 2.5 m from the driven line. Crossing the fence is intended here; crossing the car's space is not, so run `rbr_check_foliage` and `rbr_check_drive`.
 - **Crossed planes seen edge-on** are thin bright streaks. Near the road turn them so that no plane points at the driver.
 - Planes near the road overlap the car's space with their transparent parts. `rbr_check_foliage` counts only visible pixels; `rbr_check_drive` counts the whole plane.

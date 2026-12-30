@@ -89,14 +89,15 @@ for f in sorted(glob.glob(cfg.path('model/objects_*.npz'))):
     print(f'objects {g}: {len(on)-len(protos)} objects, {len(inst)} instances of {len(protos)}')
 
 # --- collisions: `kind` is an index into the optional array `kinds` of exporter physics names
-d = npz('model/collision_objects.npz'); B = S = ()
+d = npz('model/collision_objects.npz'); B = S = P = ()
 if d is not None:
-    kinds = [str(x) for x in d['kinds']] if 'kinds' in d.files else ['METAL_BARRIER', 'TREE', 'METAL_POLE', 'SPECTATOR']; B = d['boxes'] if 'boxes' in d.files else []; S = d['soft'] if 'soft' in d.files else []
+    kinds = [str(x) for x in d['kinds']] if 'kinds' in d.files else ['METAL_BARRIER', 'TREE', 'METAL_POLE', 'SPECTATOR']; B = d['boxes'] if 'boxes' in d.files else []; S = d['soft'] if 'soft' in d.files else []; P = d['bushes'] if 'bushes' in d.files else []
     for i, b in enumerate(B):
         if not 0 <= int(b[7]) < len(kinds): sys.exit(f'collision_objects.npz: box {i} has kind {b[7]:g}, only {len(kinds)} kinds: {kinds}')
         lib.static_box(str(i), *b[:7], kinds[int(b[7])])
     for i, s in enumerate(S): lib.soft_collision(str(i), *s)
-    print(f'collisions: {len(B)} boxes, {len(S)} soft')
+    for i, (x, y, z, r, h) in enumerate(P): h = max(.1, round(h, 1)); lib.static_box(f'bush_{i}', x, y, z-.2, .2, .2, h+.2, physics='BENDABLE_TREE'); lib.soft_collision(f'bush_{i}', x, y, z, r, h)   # equal trunks share a mesh
+    print(f'collisions: {len(B)} boxes, {len(S)} soft, {len(P)} bushes (trunk and soft box)')
 
 # --- stage
 line = ln['P'] if ln is not None else None

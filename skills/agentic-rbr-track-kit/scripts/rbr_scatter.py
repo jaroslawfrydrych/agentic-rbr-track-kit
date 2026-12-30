@@ -5,7 +5,7 @@ Reads sources/route/plants.csv with the columns E,N,kind,height_m,source: one ro
 This script never invents a tree. No row = no tree. A plant on a driven surface is an error in the data and stops the script.
 --tufts: random grass on class grass only, dense beside the road and thin further away; DENSITY 1 = 3.2 per m2 at the edge (eyeballed on one site). About 2 triangles each.
 --sway: amplitude at the top of a plant, 0 at its foot, 0 = still. .2 is the most in the official examples; one site found that hard to see in the game. Copies of one picture move together.
-Season: --season, else "season" in stage.json, else summer. A plant is three crossed planes, instanced; tufts are single planes baked into 80 m pieces. No collision: see rbr_scene.py."""
+Season: --season, else "season" in stage.json, else summer. A plant is three crossed planes, instanced; tufts are single planes baked into 80 m pieces. Bushes near the line get collision from rbr_collision_objects.py, tufts get none."""
 import argparse, collections, csv, json, math, os, sys, cv2, numpy as np
 from rbr_check_mesh import height, height_or_stop
 from rbr_classes import grid
