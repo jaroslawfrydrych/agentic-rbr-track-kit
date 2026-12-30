@@ -91,7 +91,7 @@ def main(reach, tol):
         if off: sys.exit(f'{w}: {len(off)} of {len(line)} points of the driven line are outside this brake wall, first at E{off[0][0]+cfg.origin[0]:.1f} N{off[0][1]+cfg.origin[1]:.1f}; wrong coordinates or an open curve')
     out = check(objects, ground, line, c['boxes'], c['soft'], reach, tol, wall, cfg.path('model/check_walls.png'))
     names = sorted({n for n, *_ in objects if skipped(n)})
-    if names: print('not checked, no collision by name:', ', '.join(names))
+    if names: print('not checked by name (no collision, or only soft as for bushes):', ', '.join(names))
     for n, q in sorted(out, key=lambda x: -np.hypot(*np.ptp(x[1], 0))): a, b = q.min(0)+cfg.origin, q.max(0)+cfg.origin; print(f'NO COLLISION {n}: E{a[0]:.1f}-{b[0]:.1f} N{a[1]:.1f}-{b[1]:.1f}, {near.query(q)[0].min():.1f} m from the line')
     print(f'{len(objects)} objects and instances, {len(out)} reachable walls without collision'); sys.exit(len(out) > 0)
 

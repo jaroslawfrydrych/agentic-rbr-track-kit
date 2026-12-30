@@ -1,15 +1,16 @@
 """Collision boxes behind the walls, fences, trees and poles of model/objects_*.npz.
 Usage: rbr_collision_objects.py [--reach M] [--trunk M]     (after rbr_mesh.py, rbr_line.py and the object scripts, before rbr_scene.py)
        rbr_collision_objects.py --self-check                synthetic objects, no project needed
-Input: model/objects_*.npz, model/mesh.npz, model/line.npz; sources/route/collision_manual.csv if present. Output: model/collision_objects.npz (boxes, soft, kinds, names), model/collision_objects.png (plan).
+Input: model/objects_*.npz, model/mesh.npz, model/line.npz; sources/route/collision_manual.csv if present. Output: model/collision_objects.npz (boxes, soft, bushes, kinds, names), model/collision_objects.png (plan).
 --reach: only objects this close to the driving line, default 40 m; what is further needs a barrier in front of it.
 --trunk: box width for trees whose crown reaches the ground in the model, default 0.3 m (eyeballed).
 A box stands behind the visible wall (outward normals); a thin fence lines up with it on the road side and the extra thickness goes away from the road.
 Every separate trunk or post of one object gets its own box. Steep faces that are not vertical (rocks, heaps) get boxes around their outline at car height.
+Bushes slow the car and let it through: every instance (inst, as rbr_scatter.py writes them) with bush or shrub in its name gets a thin trunk and a soft box. A bush or hedge that is one mesh gets nothing: see "Hedges and bushes" in references/exporter.md.
 No collision by design, decided by a word in the object name: see SKIP; a word from SOLID in the same name overrules it (grass_bank_wall gets boxes). Group names starting with "building" get boxes 1 m deep instead of thin ones.
 Your own shapes go into collision_manual.csv, not into the npz, which every run writes anew. Columns: E,N,length,width,height,rotation,kind
-(metres, degrees counter-clockwise from east, height above the ground up to 4 m; kind METAL_BARRIER, TREE, METAL_POLE or SOFT; SOFT is a cylinder, width is its diameter)."""
-import argparse, csv, glob, os, re, sys, numpy as np, cv2
+(metres, degrees counter-clockwise from east, height above the ground up to 4 m; kind METAL_BARRIER, TREE, METAL_POLE or SOFT; SOFT is an unrotated box, width is its side)."""
+import argparse, csv, glob, os, re, sys, tempfile, numpy as np, cv2
 from scipy.spatial import cKDTree
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
@@ -19,8 +20,10 @@ BAND = .25, 1.2         # a wall counts when it reaches into this band above the
 PIECE, BELOW = 5., .5   # longest box: a 50 m box let the car through in a game test of the reference project; depth under the ground
 THIN, SHORT = .3, .3    # least thickness, shortest wall
 CLEAR = .95             # least distance from the driving line: half a car plus 5 cm
-SKIP = {'hedge', 'bush', 'shrub', 'grass', 'tuft', 'tufts', 'line', 'lines', 'marking', 'markings', 'tape', 'decal', 'leaves', 'people', 'person', 'spectator', 'spectators', 'crowd'}
+SKIP = {'hedge', 'hedges', 'bush', 'bushes', 'shrub', 'shrubs', 'grass', 'tuft', 'tufts', 'line', 'lines', 'marking', 'markings', 'tape', 'decal', 'leaves', 'people', 'person', 'spectator', 'spectators', 'crowd'}
 SOLID = {'wall', 'walls', 'bank', 'fence', 'barrier', 'rail', 'guardrail', 'rock', 'rocks', 'stone', 'boulder', 'building', 'house'}
+BUSH = {'bush', 'bushes', 'shrub', 'shrubs'}
+BUSH_TOP, BUSH_GAP = 1.2, .5   # highest bush shape; trunks closer together may act like a wall (guess)
 STEEP = .7              # |normal z| under this is an obstacle, above it a slope to drive on: 45 degrees (guess)
 LEVELS = .26, .6, 1.15  # heights above the ground where the outline of steep faces is taken
 TREE_GAP, TREE_MAX = 1., 6.   # parts of one tree are closer than this; a wider group is several trees that cannot be told apart
@@ -167,8 +170,26 @@ def load_objects(files, line, reach):
             if near.query((x, y))[0] < reach+20 and len(t): c, n = np.cos(rot), np.sin(rot); objects.append((protos[int(k)], t@np.array([[c, n, 0], [-n, c, 0], [0, 0, 1]])*s+(x, y, z), b))
     return objects
 
+def bushes(files, line, reach, ground):
+    """Bushes placed as instances: rows (x, y, z of the ground, half side of the soft box, height), names that got a shape, number left out beside a larger one. Half side = half the radius of the picture: the leaves are thin at the edge."""
+    near, found, out, plain = cKDTree(line), [], [], set()   # plain: names of single meshes, they stay in the list without collision
+    for f in files:
+        d = np.load(f); names = [str(x) for x in d['names']]; protos = [str(x) for x in d['protos']] if 'protos' in d.files else []; size = {}; plain |= set(names)-set(protos)
+        if not protos: continue
+        for i, p in enumerate(protos):
+            v = d['V'][d['F'][d['obj'] == names.index(p)]].reshape(-1, 3)
+            if words(p) & BUSH and skipped(p) and len(v): size[i] = np.hypot(v[:, 0], v[:, 1]).max(), v[:, 2].max()
+        I = np.array([r for r in d['inst'] if int(r[0]) in size], float).reshape(-1, 6); I = I[near.query(I[:, 1:3])[0] <= reach] if len(I) else I
+        if not len(I): continue
+        for (k, x, y, z, _, s), g in zip(I, ground(I[:, 1:3])):
+            r, top = size[int(k)]; h = z+top*s-g
+            if h > .1: found.append((h, x, y, g, r*s/2, protos[int(k)]))   # not outside the ground mesh (NaN), not under the ground
+    for h, x, y, g, half, name in sorted(found, key=lambda b: -b[0]):   # largest first
+        if all(np.hypot(x-b[0], y-b[1]) >= BUSH_GAP for b in out): out.append((x, y, g, half, min(h, BUSH_TOP)))
+    return np.array(out, float).reshape(-1, 5), {b[5] for b in found}-plain, len(found)-len(out)
+
 def load_manual(path, origin, ground):
-    """Rows of collision_manual.csv: boxes for build() and soft cylinders (x, y, z, radius, height)."""
+    """Rows of collision_manual.csv: boxes for build() and soft boxes (x, y, z, half side, height)."""
     boxes, soft = [], []
     if not os.path.isfile(path): return boxes, np.zeros((0, 5))
     for i, r in enumerate(csv.DictReader(open(path, encoding='utf-8-sig')), 2):
@@ -192,21 +213,24 @@ def main(reach, trunk):
     objects = load_objects(files, line, reach)
     manual, soft = load_manual(cfg.path('sources/route/collision_manual.csv'), cfg.origin, ground)
     B, names, none = build(objects, ground, line, reach, trunk, manual)
-    np.savez_compressed(cfg.path('model/collision_objects.npz'), boxes=B, soft=soft, kinds=np.array(KINDS), names=names)
+    P, done, beside = bushes(files, line, reach, ground); none = {n: why for n, why in none.items() if n not in done}
+    np.savez_compressed(cfg.path('model/collision_objects.npz'), boxes=B, soft=soft, bushes=P, kinds=np.array(KINDS), names=names)
     print(f'{len(objects)} objects and instances -> {len(B)} boxes ('+', '.join(f'{(B[:, 7] == i).sum()} {k}' for i, k in enumerate(KINDS))+f'), {len(np.unique(B[:, 3:6].round(2), axis=0))} different sizes (exporter limit 8192); from collision_manual.csv: {(names == "manual").sum()} boxes, {len(soft)} soft')
-    for n, why in sorted(none.items()): print(f'  no collision: {n} ({why})')
+    print(f'{len(P)} bushes with a trunk and a soft box, {beside} without: closer than {BUSH_GAP} m to a larger one')
+    for n, why in sorted(none.items()): print(f'  no collision: {n} ({why})'+(': a hedge or bush the car can reach needs shapes, see references/exporter.md' if words(n) & (BUSH | {'hedge', 'hedges'}) else ''))
 
     # --- check against the line and the road, plan picture
     used = np.isin(m['cls'], [s['code'] for s in cfg.surfaces.values() if s.get('driven')]) & (m['dist'] == 0) & (m['kerb'] == 0); kd = cKDTree(line); x = np.arange(0, 1, .2); fine = np.concatenate([line[:-1]+(line[1:]-line[:-1])*t for t in x]); kd = cKDTree(fine); bad = 0
-    for b, n in zip(B, names):
+    for b, n in zip([*B, *(np.array([x, y, z, 2*r, 2*r, h, 0, 0]) for x, y, z, r, h in P)], [*names, *['bush']*len(P)]):
         q = outline(b[[0, 1, 3, 4, 6]], .5); r = kd.query(q)[0].min(); face = height(V, F, q, tree)[1]; road = used[face[face >= 0]].mean() if (face >= 0).any() else 0
         if r < CLEAR: bad += 1
         if r < CLEAR or road > 0: print(f'WARNING {n} at E{b[0]+cfg.origin[0]:.1f} N{b[1]+cfg.origin[1]:.1f}: '+(f'{r:.2f} m from the driving line' if r < CLEAR else f'{100*road:.0f}% of the box is on a used road, {r:.1f} m from the line'))
     lo, hi = line.min(0)-reach, line.max(0)+reach; s = min(8, 6000/max(hi-lo)); px = lambda p: np.round((np.asarray(p)-(lo[0], hi[1]))*(s, -s)*16).astype('int32'); im = np.full((*np.ceil((hi-lo)*s).astype(int)[::-1], 3), 255, 'uint8')
     for t in V[F[used]][:, :, :2]: cv2.fillConvexPoly(im, px(t), (215, 215, 215), shift=4)
     for b in B: cv2.fillPoly(im, [px(outline(b[[0, 1, 3, 4, 6]]))], [(170, 90, 20), (40, 130, 40), (0, 140, 255)][int(b[7])], shift=4)
+    for x, y, _, r, _ in P: cv2.fillPoly(im, [px(outline((x, y, 2*r, 2*r, 0)))], (90, 200, 90), shift=4)
     cv2.polylines(im, [px(line)], False, (200, 0, 200), 1, cv2.LINE_AA, 4); cv2.imwrite(cfg.path('model/collision_objects.png'), im)
-    if bad: sys.exit(f'{bad} boxes are under {CLEAR} m from the driving line: move the objects or the line')
+    if bad: sys.exit(f'{bad} boxes or bushes are under {CLEAR} m from the driving line: move the objects or the line')
 
 def self_check():
     """Line along y = 0 on ground that climbs 2 cm per metre."""
@@ -237,6 +261,13 @@ def self_check():
     b, _ = one('eave', prism(0, 40, 4, 4.3, 2, 3), lambda q: np.maximum(0, np.asarray(q)[:, 0]-30)*.12); assert len(b) and b[:, 0].min() > 30, b
     assert one('step', prism(20, 24, 4, 4.3, -1, .26), lambda q: abs(np.asarray(q)[:, 0]-20)*.02)[0].shape[0], 'high enough at one end only'
     b = build([], flat, line, manual=[(10, 5, 12, .5, 0, 1, 0)])[0]; assert len(b) == 3 and np.allclose(b[:, 2]+b[:, 5], 1), b
+    # bushes: a file with one picture 1 m high and two 2 m high; the second is too close to the first, the third out of reach, the last is not a bush
+    with tempfile.TemporaryDirectory() as t:
+        f = os.path.join(t, 'objects_plants.npz'); T = np.concatenate([prism(-r, r, 0, 0, 0, h, (0,)) for r, h in ((.5, 1), (.8, 2), (.8, 2))])
+        np.savez(f, V=T.reshape(-1, 3), F=np.arange(18).reshape(-1, 3), obj=np.repeat(range(3), 2), names=['bush', 'bush_evergreen', 'conifer'], protos=['bush', 'bush_evergreen', 'conifer'],
+                 inst=[(0, 0, 5, -.05, 1, 1), (1, 0, 5.3, -.05, 0, 1), (0, 0, 60, 0, 0, 2), (1, 9, 5, -.05, 0, .5), (2, 20, 5, 0, 0, 9)])
+        g = os.path.join(t, 'objects_mesh.npz'); np.savez(g, names=['bush']); assert bushes([f, g], line, 40, flat)[1] == {'bush_evergreen'}, 'a single mesh with the same name must stay listed'
+        P, done, beside = bushes([f], line, 40, flat); assert np.allclose(P, [(0, 5.3, 0, .4, 1.2), (9, 5, 0, .2, .95)]) and done == {'bush', 'bush_evergreen'} and beside == 1, P
     print(f'self-check OK: {len(B)} boxes')
 
 if __name__ == '__main__':
