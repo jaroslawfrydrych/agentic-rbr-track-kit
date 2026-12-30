@@ -126,14 +126,19 @@ Official Bisanne sample [measured]: a point every 5-6 m, Start about 38 m from t
 Page: [objects-fences](https://richardburnsrally.github.io/blender-track-exporter/objects-fences.html)
 
 - One closed poly curve per stage, 3 to 8191 points.
+- **The wall has two edges.** The points of the curve are the OUTER edge, where the car stops hard. The INNER edge is where the resistance starts. It must lie **inside** the loop, towards the road. The distance between them makes the wall soft.
+- **Direction and thickness.** At tilt 0 the inner point lies to the right of the curve, at the distance `radius`. So the curve must run **clockwise** seen from above, with twist mode Z Up. A curve the other way round, with radius 1, had all inner points outside the loop [measured in the `.col`]; the driver met hard hits in empty places all over the stage [game]. After the change to the wall described here the user confirmed that it works right [game, one site].
+- **Thickness of finished stages**, min / median / max [measured in six `.col` files]: 2.1 / 6.3 / 11.3 and 5.6 / 9.9 / 12.6 m in the two official samples, 2.6–11.1 / 10.9–19.6 / 17.9–31.7 m in four original stages. From the inner edge to the driveline the two samples have a median of 5–6 m and at least 1.9–2.5 m.
+- `rbr_scene` does this for you with `rbr_brake_wall`. It takes the outline in any direction, adds a point at least every 4 m and moves the inner edge 10 m inwards. The inner edge starts 2 m in front of a fixed object that stands in the way, at most 25 m from the outer edge. It stops before the middle of a narrow loop and 6 m before the driven line, and it does not fold in corners [values work on one site].
+- `rbr_export` reads the wall back from the `_O.col` file and stops with an error when an inner point is outside the loop or a pair is folded. For any other file: `python scripts/rbr_brake_wall.py STAGE_O.col`. The layout of the file was read from finished stages [eyeballed]; it is described in `read` of that script. The exporter moves the origin, so coordinates in the file differ from `model/` by one constant shift [measured on the demo].
+- **Ticket offices, entrances and gates:** no brake wall, no invisible wall and no spectator zone there. Only the fence, gate or building itself is hard, exactly where the driver sees it [user decision, one site].
 - All of it must lie above ground that has collision. Otherwise the car can fall off the world.
 - Keep it a few metres inside the edge of the collision mesh.
 - There is only one, and it surrounds the whole driven area. Block short cuts inside it with objects; find them with the "Leak check" in [pitfalls.md](pitfalls.md).
 - To close an area to the car, or to follow a line the user drew, change the outline only there. Then compare the old and new outline: the rest of it and the driveline must be the same.
 - The wall cannot go beyond the collision mesh. If the wanted line runs further out, extend collision first: give the ground triangles under a small polygon around that line the Near material with collision. The mesh itself does not change; in the reference project this took 166 triangles [measured].
-- After any change to the wall or to the surface blocks, test the whole wall, also **between** its points: take a point every 0.25 m and find the ground triangle under it. `rbr_scene` tests only the points of the curve.
+- After any change to the wall or to the surface blocks, test the whole wall, also **between** its points: take a point every 0.25 m and find the ground triangle under it. `rbr_scene` tests a point at least every 4 m.
 - Do not trust a raster of the collision area for this test. A narrow wedge of ground without collision disappears in 0.5 m cells: the raster showed no gap, the exact test found one [measured]. Repair such a wedge by giving its triangle collision, not by moving the wall.
-- How the car behaves at a wall moved this way is not tested in the game.
 
 ## 6. Collision: choose by effect
 
@@ -243,6 +248,7 @@ Page: [troubleshooting](https://richardburnsrally.github.io/blender-track-export
 | Car falls through or off the world | gap in the collision mesh, or brake wall outside it |
 | Car drives through a wall | visual mesh without a collision shape, or a very long shape |
 | Car stops on nothing | shape sticks out past the visible wall, or a second collision surface |
+| Hard hits in empty places, all over the stage | brake wall turned inside out or too thin: section 5, `rbr_brake_wall` |
 | Wrong grip | Fallback not set, or UVs cross a region border |
 | Distant buildings disappear | they are Near only |
 | Horizontal streaks above far trees | the texture wraps: use V Clamp, see [lod.md](lod.md) |

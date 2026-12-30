@@ -51,7 +51,8 @@ What each script does, which files connect them, and how to write a script for o
 | `rbr_scene_lib` | helpers for materials, collision, fences, line, weather | - | - | Blender, import only |
 | `rbr_assets` | ready vehicles, rally boards, advertising stands, banners, tyre stacks, posts, arrow boards, time control boards, photocells, marshal tent and other course objects, see [course-objects.md](course-objects.md) | `assets/objects/` | copies in `model/textures/` | Blender, import only |
 | `rbr_shadows` | bake shadows, last; dark band at kerbs (`--kerb`, `--kerb-width`) | `stage.blend` | `stage.blend` | Blender |
-| `rbr_export` | export and print errors; `--trial` for a quick test | `stage.blend` | `model/export/` | Blender |
+| `rbr_export` | export, print errors, check the brake wall in the result; `--trial` for a quick test | `stage.blend` | `model/export/` | Blender |
+| `rbr_brake_wall` | check the brake wall of an exported stage; `rbr_scene` and `rbr_export` use it too | `*_O.col` | text, exit code | Python or Blender |
 | `rbr_view` | driver views along the line, or given cameras | `stage.blend` | `model/views/` | Blender |
 | `rbr_contact_sheet` | model and photos side by side | pictures | one sheet | Python |
 | `rbr_check_mesh` | holes, slivers, heights against LiDAR | `mesh.npz`, `ground.npy` | text, `check_heights.csv` | Python |
@@ -76,7 +77,7 @@ python SKILL/scripts/rbr_check_mesh.py
 
 The last command must end with exit code 0 and show 0 for every defect. If not, solve that first.
 
-`SKILL` is the skill folder. Ground points are already in the demo. Then run, in this order: `rbr_textures`, `rbr_grip`, `rbr_surface`, `rbr_scatter --tufts`, `rbr_backdrop`, `rbr_line`, `rbr_collision_objects`, `rbr_check_walls`, and in Blender `rbr_scene`, `rbr_check_drive`, `rbr_check_overlap`, `rbr_check_foliage`, `rbr_export --trial`, `rbr_shadows`, `rbr_export --trial`, `rbr_view`; last in Python `rbr_weather FILE --fill` on the exported `TrackSettings` file. This chain was run on a new demo folder on 2026-12-29, with all bundled objects, with 0 export errors and 0 warnings; the project folder grew to about 160 MB [measured]. With `rbr_grip` in the chain it was run again on 2026-12-30, without the bundled objects: 0 errors, 0 warnings, and the maps are in the exported `.mat` file [measured]. To see all bundled objects there, write `import rbr_assets as A; A.demo(lib, ground)` into `tools/scene_extra.py` before `rbr_scene`, and run `rbr_check_overlap` with `--ignore banner_`.
+`SKILL` is the skill folder. Ground points are already in the demo. Then run, in this order: `rbr_textures`, `rbr_grip`, `rbr_surface`, `rbr_scatter --tufts`, `rbr_backdrop`, `rbr_line`, `rbr_collision_objects`, `rbr_check_walls`, and in Blender `rbr_scene`, `rbr_check_drive`, `rbr_check_overlap`, `rbr_check_foliage`, `rbr_export --trial`, `rbr_shadows`, `rbr_export --trial`, `rbr_view`; last in Python `rbr_weather FILE --fill` on the exported `TrackSettings` file. This chain was run on a new demo folder on 2026-12-29, with all bundled objects, with 0 export errors and 0 warnings; the project folder grew to about 160 MB [measured]. With `rbr_grip` in the chain it was run again on 2026-12-30, without the bundled objects: 0 errors, 0 warnings, and the maps are in the exported `.mat` file [measured]. The same day it was run with the soft brake wall: 0 errors, 0 warnings, all 477 pairs of the wall right [measured]. To see all bundled objects there, write `import rbr_assets as A; A.demo(lib, ground)` into `tools/scene_extra.py` before `rbr_scene`, and run `rbr_check_overlap` with `--ignore banner_`.
 
 `--trial` exports with the temporary id 9999 to `model/export/trial`. Never publish that package.
 
@@ -94,7 +95,7 @@ Local coordinates: X = E - origin E, Y = N - origin N, Z = height, in metres. Fi
 | `sources/route/surfaces.geojson` | polygons with `class`, `certainty`, `source`; later ones win, uncovered ground is grass |
 | `sources/route/line.csv` | header `E,N`; the driven line from start to finish |
 | `sources/route/bumps.csv` | optional; `E,N,height_m,length_m,width_m,source` |
-| `sources/route/walls.csv` | optional; `E,N`, the brake wall; it must enclose the whole driven line, or `rbr_check_walls` stops |
+| `sources/route/walls.csv` | optional; `E,N`, the hard outer edge of the brake wall, in any direction; it must enclose the whole driven line, or `rbr_check_walls` stops |
 | `sources/route/collision_manual.csv` | optional; `E,N,length,width,height,rotation,kind`: your own collision shapes. Metres, degrees counter-clockwise from east, height above the ground up to 4 m. `kind`: `METAL_BARRIER`, `TREE`, `METAL_POLE`, or `SOFT` (an unrotated box, `width` is its side) |
 | `sources/route/plants.csv` | optional; `E,N,kind,height_m,source`; kinds are listed in `rbr_scatter.py` |
 | `model/grip_masks/NAME.png` | for your own ground picture that shows two surfaces: black = first, green = dirty middle, red = second. Save it after the texture. `rbr_textures` writes the masks of its own textures. The three names go to `stage.json`: `"grip": {"NAME": [first, middle, second]}` |

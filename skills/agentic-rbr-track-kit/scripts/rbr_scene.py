@@ -89,7 +89,7 @@ for f in sorted(glob.glob(cfg.path('model/objects_*.npz'))):
     print(f'objects {g}: {len(on)-len(protos)} objects, {len(inst)} instances of {len(protos)}')
 
 # --- collisions: `kind` is an index into the optional array `kinds` of exporter physics names
-d = npz('model/collision_objects.npz')
+d = npz('model/collision_objects.npz'); B = S = ()
 if d is not None:
     kinds = [str(x) for x in d['kinds']] if 'kinds' in d.files else ['METAL_BARRIER', 'TREE', 'METAL_POLE', 'SPECTATOR']; B = d['boxes'] if 'boxes' in d.files else []; S = d['soft'] if 'soft' in d.files else []
     for i, b in enumerate(B):
@@ -104,7 +104,7 @@ if stage:
     hard = lib.Ground(ob, True); o, car = lib.driveline(ln['P'], ln['d'], float(ln['start']), float(ln['finish']), float(ln['stop'])); w = cfg.path('sources/route/walls.csv')
     if os.path.isfile(w): W = np.array([(float(r['E']), float(r['N'])) for r in csv.DictReader(open(w, encoding='utf-8-sig'))])-cfg.origin
     else: W = lib.brake_wall_from_line(ln['P'], hard)
-    lib.brake_wall(W, hard)
+    lib.brake_wall(W, hard, ln['P'], B, S)
     if a.clock:   # right-hand side of the start line, 3.6 m from the axis (one site)
         p = np.array([np.interp(float(ln['start']), ln['d'], ln['P'][:, i]) for i in range(3)]); r = car.rotation_euler.z; x, y = p[:2]+3.6*np.array([np.cos(r), np.sin(r)]); z = ground.z(x, y); lib.start_clock(a.clock, x, y, p[2] if z is None else z, r)
 x = cfg.path('tools/scene_extra.py')

@@ -14,6 +14,7 @@ Method: make the **whole list of differences** first, in `docs/REVIEW.md`; then 
 | Plants in the way | `rbr_check_foliage` | visible leaves in the space of the car; transparent parts are ignored |
 | Missing collision | `rbr_check_walls` | visible walls, trunks, posts and rocks the car can reach that have no collision |
 | Ways off the route | own top-view plan, see "Leak check" below | openings to the brake wall or to another part of the route |
+| Brake wall | `rbr_export`, or `rbr_brake_wall STAGE_O.col` | inner edge inside the loop, no folded pairs, thickness ([exporter.md](exporter.md), section 5) |
 | Export | `rbr_export --trial` | 0 errors, warnings understood |
 | Game | the user | the list in [workflow.md](workflow.md), phase 11 |
 

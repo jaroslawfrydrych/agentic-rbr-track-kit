@@ -6,6 +6,7 @@ import bpy, numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from mathutils.geometry import interpolate_bezier
+import rbr_brake_wall
 try:
     from bl_ext.rbr.rbr_track_exporter.shaders.texture import setup_texture_node_tree
     from bl_ext.rbr.rbr_track_exporter.types import MaterialId
@@ -313,14 +314,18 @@ def brake_wall_from_line(P, ground, reach=30., inset=3., cell=1.):
     W = _simplify(np.r_[W, W[:1]], 1.)[:-1]*cell+lo; return W
 
 
-def brake_wall(W, ground):
-    """One closed outline (k,2) around the driven area; every vertex must lie over the drivable collision."""
+def brake_wall(W, ground, line, boxes=(), soft=()):
+    """One closed outline (k,2) around the driven area, in any direction: the hard edge. Every point must lie over the drivable collision. rbr_brake_wall adds the soft zone on the inside."""
     W = np.asarray(W, float)[:, :2]; W = W[np.hypot(*(W-np.roll(W, 1, 0)).T) > 1e-3]; k = len(W)
     a, b = W-np.roll(W, 1, 0), np.roll(W, -1, 0)-W; W = W[(a*b).sum(1) > -.999*np.hypot(*a.T)*np.hypot(*b.T)]   # no turning straight back
     if len(W) < k: print(f'brake wall: {k-len(W)} spike points dropped')
-    if not 3 <= len(W) <= 8191: sys.exit(f'brake wall: {len(W)} points, the exporter takes 3 to 8191')
+    if len(W) < 3: sys.exit(f'brake wall: {len(W)} points, the exporter needs 3')
+    W, I = rbr_brake_wall.pairs(W, line, boxes, soft)
+    if len(W) > rbr_brake_wall.LIMIT: sys.exit(f'brake wall: {len(W)} points, the exporter takes {rbr_brake_wall.LIMIT}')
+    if not rbr_brake_wall.check(W, I, 'brake wall'): sys.exit('brake wall: the soft zone does not fit into the outline; it may cross itself or be very narrow')
     out = [i for i, (x, y) in enumerate(W) if ground.hit(x, y)[0] is None]
     if out: sys.exit(f'brake wall: {len(out)} of {len(W)} points are not above the drivable collision, first {W[out[0]].round(1)}; correct sources/route/walls.csv')
-    cu = bpy.data.curves.new('Brake Wall', 'CURVE'); cu.dimensions = '3D'; sp = cu.splines.new('POLY'); sp.points.add(len(W)-1); sp.use_cyclic_u = True
-    for p, (x, y) in zip(sp.points, W): p.co = (x, y, 0, 1); p.radius = 1
-    o = add_object('Brake Wall', cu); bpy.context.scene.rbr_scene_settings.brake_wall = o; print(f'brake wall: {len(W)} points'); return o
+    cu = bpy.data.curves.new('Brake Wall', 'CURVE'); cu.dimensions = '3D'; cu.twist_mode = 'Z_UP'; sp = cu.splines.new('POLY'); sp.points.add(len(W)-1); sp.use_cyclic_u = True
+    for p, a, o, b, i in zip(sp.points, np.roll(W, 1, 0), W, np.roll(W, -1, 0), I):   # radius = thickness; tilt turns the inner point away from the right-hand normal
+        t = (Vector(o-a).normalized()+Vector(b-o).normalized()).normalized(); d = Vector(i-o); p.co = (*o, 0, 1); p.radius = d.length; p.tilt = Vector((t.y, -t.x)).angle_signed(d, 0.)
+    o = add_object('Brake Wall', cu); bpy.context.scene.rbr_scene_settings.brake_wall = o; return o
