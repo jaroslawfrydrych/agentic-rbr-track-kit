@@ -31,6 +31,7 @@ for c in a.cam:
     shots.append((n, *pts, mm))
 sc.render.engine = 'BLENDER_EEVEE'; sc.eevee.taa_render_samples = 16; sc.render.resolution_x, sc.render.resolution_y = map(int, a.size.lower().split('x')); sc.render.resolution_percentage = 100; sc.view_settings.view_transform = 'Standard'
 cam = bpy.data.objects.new('view', bpy.data.cameras.new('view')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.clip_end = 12000; os.makedirs(cfg.path('model/views'), exist_ok=True)
+lib.drop_far()   # the Far version stands in the same place as the Near one
 sc.timeline_markers.clear()   # replay cameras bound to markers would take over every picture (the scene is not saved)
 for n, p, q, mm in shots:
     cam.location = p; cam.rotation_euler = (q-p).to_track_quat('-Z', 'Y').to_euler(); cam.data.lens = mm; sc.render.filepath = cfg.path(f'model/views/{n}.png'); bpy.ops.render.render(write_still=True); print('view', sc.render.filepath)

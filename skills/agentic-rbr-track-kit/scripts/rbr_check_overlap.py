@@ -10,9 +10,10 @@ import bpy, numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from rbr_config import load
+from rbr_scene_lib import drop_far
 
 ap = argparse.ArgumentParser(prog='rbr_check_overlap.py'); ap.add_argument('--gap', type=float, default=.08); ap.add_argument('--deep', type=float, default=.12); ap.add_argument('--ignore', nargs='*', default=[]); a = ap.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
-cfg = load(); g = bpy.data.objects.get('ground'); bpy.context.view_layer.update()
+cfg = load(); g = bpy.data.objects.get('ground'); drop_far(); bpy.context.view_layer.update()
 if not g or 'cls' not in g.data.attributes: sys.exit('no object "ground" from rbr_scene.py: open model/stage.blend')
 driven = {s['code']: k for k, s in cfg.surfaces.items() if s['driven']}; cls = np.zeros(len(g.data.polygons), 'int32'); g.data.attributes['cls'].data.foreach_get('value', cls)
 GV = [g.matrix_world @ v.co for v in g.data.vertices]; GF = [tuple(p.vertices) for p in g.data.polygons]; road = [i for i, c in enumerate(cls) if int(c) in driven]

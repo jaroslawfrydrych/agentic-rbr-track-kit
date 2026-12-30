@@ -9,11 +9,11 @@ import bpy, numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from rbr_config import load
-from rbr_scene_lib import shader
+from rbr_scene_lib import drop_far, shader
 
 LOW, WIDE = .15, 6.
 ap = argparse.ArgumentParser(prog='rbr_check_foliage.py'); ap.add_argument('--half', type=float, default=1.); ap.add_argument('--top', type=float, default=1.4); ap.add_argument('--ignore', nargs='*', default=[])
-a = ap.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []); cfg = load(); g = bpy.data.objects.get('ground'); bpy.context.view_layer.update()
+a = ap.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []); cfg = load(); g = bpy.data.objects.get('ground'); drop_far(); bpy.context.view_layer.update()
 if not g: sys.exit('no object "ground": open model/stage.blend')
 for f in ('model/line.npz', 'model/classes.npz'):
     if not os.path.isfile(cfg.path(f)): sys.exit(f'{f} not found')

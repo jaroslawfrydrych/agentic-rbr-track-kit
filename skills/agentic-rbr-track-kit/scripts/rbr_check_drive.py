@@ -8,9 +8,10 @@ import bpy, numpy as np
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 from rbr_config import load
+from rbr_scene_lib import drop_far
 
 ap = argparse.ArgumentParser(prog='rbr_check_drive.py'); ap.add_argument('--width', type=float, default=1.8); ap.add_argument('--ignore', nargs='*', default=[]); a = ap.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
-cfg = load(); g = bpy.data.objects.get('ground'); f = cfg.path('model/line.npz'); bad = 0; bpy.context.view_layer.update()
+cfg = load(); g = bpy.data.objects.get('ground'); f = cfg.path('model/line.npz'); bad = 0; drop_far(); bpy.context.view_layer.update()
 if not g: sys.exit('no object "ground": open model/stage.blend')
 if not os.path.isfile(f): sys.exit('model/line.npz not found')
 CUBE = [(-1, -1, -1), (1, -1, -1), (1, 1, -1), (-1, 1, -1), (-1, -1, 1), (1, -1, 1), (1, 1, 1), (-1, 1, 1)]; SIDES = [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]

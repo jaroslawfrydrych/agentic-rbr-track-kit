@@ -129,6 +129,15 @@ def shader(m): return next((n for n in m.node_tree.nodes if n.bl_idname == 'Shad
 
 
 # --- meshes
+def drop_far():
+    """Takes the faces that the game shows only from a distance (Object Block FAR) out of all meshes. For checks only: never save the scene after it."""
+    import bmesh
+    for me in bpy.data.meshes:
+        far = {i for i, m in enumerate(me.materials) for s in [shader(m)] if s and s.mesh_type == 'OBJECT_BLOCK' and s.object_block_type == 'FAR'}
+        if not far: continue
+        b = bmesh.new(); b.from_mesh(me); bmesh.ops.delete(b, geom=[f for f in b.faces if f.material_index in far], context='FACES'); b.to_mesh(me); b.free()
+
+
 def normals(V, F):
     T = np.asarray(V, float)[F]; n = np.cross(T[:, 1]-T[:, 0], T[:, 2]-T[:, 0]); return n/np.maximum(np.linalg.norm(n, axis=1), 1e-12)[:, None]
 
