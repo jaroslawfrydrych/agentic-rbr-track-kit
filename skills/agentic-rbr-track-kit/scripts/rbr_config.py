@@ -5,8 +5,8 @@ import json, os, pathlib, sys
 from types import SimpleNamespace
 
 DEFAULT_SURFACES = {  # class -> code stored in rasters/meshes, physical material (exporter MaterialId), driven = car is meant to use it
-    'grass':    {'code': 0, 'physical': 'GRASS_MEDIUM_DRY', 'driven': False},
-    'asphalt':  {'code': 1, 'physical': 'TARMAC_MEDIUM_CLEAN_DRY', 'driven': True},
+    'grass':    {'code': 0, 'physical': 'GRASS_HARD_DRY', 'driven': False},
+    'asphalt':  {'code': 1, 'physical': 'TARMAC_FINE_CLEAN_DRY', 'driven': True},
     'concrete': {'code': 2, 'physical': 'TARMAC_FINE_CLEAN_DRY', 'driven': True},
     'paving':   {'code': 3, 'physical': 'TARMAC_COARSE_CLEAN_DRY', 'driven': True},
     'pavement': {'code': 4, 'physical': 'TARMAC_FINE_CLEAN_DRY', 'driven': False},

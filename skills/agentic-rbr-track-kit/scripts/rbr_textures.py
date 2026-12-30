@@ -3,6 +3,7 @@ Usage: rbr_textures.py [--season summer|autumn|winter|snow] [--only NAME,NAME] [
 Season: argument, else "season" in stage.json, else summer. Each texture has its own seed (its name), so changing one never changes another.
 Sizes are powers of two. TILE = metres covered by one repeat (U, V); rbr_surface.py, rbr_scatter.py and rbr_backdrop.py import it and the atlas layouts from here.
 Colours and pattern sizes are eyeballed: compare with photos of your place and edit, or put your own file under the same name (then use --only for the rest).
+Textures that show more than one surface also get model/grip_masks/NAME.png for rbr_grip.py (red = second surface, green = the dirty middle, black = first).
 --sheet writes a contact sheet; tiled textures are repeated there so that seams and obvious repetition show."""
 import argparse, os, sys, zlib
 import cv2, numpy as np
@@ -63,18 +64,18 @@ def asphalt(b, S, tile=8, patches=3, wear=.5):
     px = b.w/tile; img = b.flat((142, 141, 142), .88+b.mix((256, .07), (64, .06), (16, .04), (2, .26))+.2*b.specks(90000, 1, 2.6))
     k = b.specks(14000, 1.5, 3); img = over(img, ramp((126, 120, 114), (206, 196, 188), k), np.clip((k-.45)*3, 0, .7)*np.clip(1.1+b.mix((256, 2.4), (64, 1.2)), 0, 1))   # pale aggregate, in areas
     wx, wy = b.mix((256, .3), (64, .1), (8, .03)), b.mix((256, .3), (64, .1), (8, .03))   # crooked patch edges, metres
-    cols = int(np.ceil(np.sqrt(patches))); spots = b.r.permutation(cols*cols)[:patches]
+    patched = np.zeros((b.h, b.w), 'float32'); cols = int(np.ceil(np.sqrt(patches))); spots = b.r.permutation(cols*cols)[:patches]
     for i, q in enumerate(spots):   # repaired patches: longer than wide, close in shade, partly weathered away
         cx, cy = ((q % cols+b.r.uniform(.3, .7))/cols*tile, (q//cols+b.r.uniform(.3, .7))/cols*tile); hw, hl = b.r.uniform(.35, .8), b.r.uniform(.9, 1.9); a = np.radians(b.r.uniform(-6, 6)+90*(i % 3 == 2)); tone = (.9, 1.05, .93)[i % 3]
         dx, dy = (b.X/px-cx+tile/2) % tile-tile/2, (b.Y/px-cy+tile/2) % tile-tile/2; u, v = dx*np.cos(a)+dy*np.sin(a)+wx, -dx*np.sin(a)+dy*np.cos(a)+wy; q = .25*hw; qx, qy = abs(u)-hw+q, abs(v)-hl+q
         d = np.hypot(np.maximum(qx, 0), np.maximum(qy, 0))+np.minimum(np.maximum(qx, qy), 0)-q
-        img = over(img, b.flat((131, 130, 130), tone*(.96+b.mix((64, .1), (4, .12), (2, .36)))), np.clip(.5-d*px/5, 0, 1)*np.clip(1.45-1.2*b.noise(64), .35, 1)*.85)
+        patched = np.maximum(patched, d < 0); img = over(img, b.flat((131, 130, 130), tone*(.96+b.mix((64, .1), (4, .12), (2, .36)))), np.clip(.5-d*px/5, 0, 1)*np.clip(1.45-1.2*b.noise(64), .35, 1)*.85)
         img = over(img, (56, 54, 52), .4*np.clip(1-abs(d)*px/3, 0, 1)*np.clip(2.6*b.noise(32)-.7, 0, 1))   # broken joint line
     img = over(img, (60, 58, 56), .62*np.maximum(b.cracks(int(9*wear)+2, 60), .6*b.cracks(int(40*wear), 16))); img = over(img, (168, 158, 144), .45*b.cracks(int(20*wear), 18))   # open and sand-filled cracks
-    m = np.clip((b.mix((256, 1.), (64, .7), (16, .5), (4, .15))-.62+.25*wear)*4, 0, .75); return over(img, b.flat((150, 145, 134), .88+b.mix((8, .3), (4, .4), (2, .5))), m)   # ravelled surface with grit
+    m = np.clip((b.mix((256, 1.), (64, .7), (16, .5), (4, .15))-.62+.25*wear)*4, 0, .75); b.grip = patched, m > .35; return over(img, b.flat((150, 145, 134), .88+b.mix((8, .3), (4, .4), (2, .5))), m)   # ravelled surface with grit
 def asphalt_worn(b, S): return asphalt(b, S, 12, 5, 1.)
 def asphalt_sand(b, S):
-    a = b.flat((138, 137, 138), .9+b.mix((32, .07), (2, .26))+.2*b.specks(20000, 1, 2.6)); img = over(a, b.flat(SAND, .9+b.mix((64, .2), (8, .16), (2, .22))), .72+b.mix((128, .7), (32, .5), (8, .2))); return snowed(b, litter(b, img, SEASONS[S]['litter'], 140), S, .55)
+    a = b.flat((138, 137, 138), .9+b.mix((32, .07), (2, .26))+.2*b.specks(20000, 1, 2.6)); img = b.flat(SAND, .9+b.mix((64, .2), (8, .16), (2, .22))); m = .72+b.mix((128, .7), (32, .5), (8, .2)); b.grip = m > .75, m > .4; img = over(a, img, m); return snowed(b, litter(b, img, SEASONS[S]['litter'], 140), S, .55)
 def concrete(b, S):
     img = b.flat((168, 167, 163), .92+b.mix((256, .07), (64, .08), (16, .06), (4, .08), (2, .14))); img = over(img, (92, 88, 82), .55*np.maximum(b.cracks(7, 40), .5*b.cracks(16, 14))); j = np.minimum((b.X+256) % 512, (b.Y+256) % 512)
     return over(over(img, b.flat((112, 104, 92)), np.clip(b.mix((128, .8), (32, .9), (8, .4))-.3, 0, .4)), (74, 70, 64), .5*(j < 4))   # stains, joints every 2 m
@@ -109,16 +110,16 @@ def verge(b, S, a, c, G):
     W, H = b.w, b.h//VERGE_N; q = Brush.__new__(Brush); q.r, q.h, q.w = b.r, H, W; q.Y, q.X = np.mgrid[:H, :W].astype('float32')
     def lay(name, k):   # the surface's own texture at strip scale, another part of it for each strip
         t = G(name); rep = 1 if TILE[name][0] >= VERGE_U else 2; t = cv2.resize(t, (W//rep, max(H, H*2//rep)), interpolation=cv2.INTER_AREA); return np.tile(np.roll(t, -k*H//2, 0)[:H], (1, rep, 1))
-    d = (.5-(np.arange(H)+.5)/H)[:, None]*VERGE_W; u = np.minimum(np.arange(W), W-np.arange(W))/W*VERGE_U; same = np.clip((u-.1)/.8, 0, 1)[None, :, None]; soil = q.flat(SOIL, 1+q.mix((64, .3), (8, .3), (2, .35))); sand = q.flat(SAND, .92+q.mix((8, .3), (2, .3))); out = []; soft = .5 if c == 'gravel' else 1.; s = SEASONS[S]
+    d = (.5-(np.arange(H)+.5)/H)[:, None]*VERGE_W; u = np.minimum(np.arange(W), W-np.arange(W))/W*VERGE_U; same = np.clip((u-.1)/.8, 0, 1)[None, :, None]; soil = q.flat(SOIL, 1+q.mix((64, .3), (8, .3), (2, .35))); sand = q.flat(SAND, .92+q.mix((8, .3), (2, .3))); out = []; grip = []; soft = .5 if c == 'gravel' else 1.; s = SEASONS[S]
     for k, (wave, dirty, leaves, sandy) in enumerate(((.05, .14, .4, .2), (.09, .38, .5, .5), (.07, .22, 1.4, .3), (.2, .6, .7, .8))):   # clean, earthy, leafy, broken
         e = d+q.mix((256, 2.4*wave), (128, 2.4*wave), (32, 1.2*wave), (8, .03)); img = over(lay(a, k), soil if soft == 1 else .5*soil+.5*sand, np.clip(e*22+.5, 0, 1)); t = np.clip((e-dirty*soft*(.3+1.4*q.noise(128))+q.mix((32, .2), (16, .2), (4, .22)))*7, 0, 1); img = over(img, lay(c, k), t)
-        p = np.clip(1-abs(e+.12)/(.25+.6*sandy), 0, 1)*np.clip(1.5*q.noise(64)+q.mix((8, .6))-.45+.3*sandy, 0, .7)*(.4+sandy); img = over(img, sand*.92, p); img = over(img, img*.6, np.clip(1-abs(e)*26, 0, 1)*np.clip(1.4*q.noise(64)-.55, 0, .35))
+        p = np.clip(1-abs(e+.12)/(.25+.6*sandy), 0, 1)*np.clip(1.5*q.noise(64)+q.mix((8, .6))-.45+.3*sandy, 0, .7)*(.4+sandy); grip.append(np.dstack([t > .5, (e > 0) | (p > .3)]).astype('float32')); img = over(img, sand*.92, p); img = over(img, img*.6, np.clip(1-abs(e)*26, 0, 1)*np.clip(1.4*q.noise(64)-.55, 0, .35))
         if k == 3: g = q.specks(2600, 1.5, 4)*((abs(e) < .5) & (q.noise(32) > .3+abs(e))); img = np.where(g[..., None] > .1, ramp((78, 76, 74), (166, 162, 158), g), img)   # crumbs
         n = int(1500*leaves*s['litter'])
         if n: g = q.specks(n, 3, 6)*(np.clip(1.1-abs(e-.45)/.9, 0, 1)*q.noise(64) > .32); img = np.where(g[..., None] > .1, ramp(LEAF_DARK, LEAF_LIGHT, g), img)
         if S == 'snow': img = over(img, q.flat(SNOW, .93+q.mix((64, .08), (4, .06))), np.clip((e-.25+q.mix((128, .7), (32, .35), (8, .15)))*5, 0, 1))
         out.append(img)
-    return np.vstack([out[0]*(1-same)+o*same for o in out][::-1])
+    b.grip = np.moveaxis(np.vstack([np.where(same > .5, o, grip[0]) for o in grip][::-1]), 2, 0); return np.vstack([out[0]*(1-same)+o*same for o in out][::-1])
 
 # --- walls, fences, paint, tyres
 def grey(b, base, m): return b.flat((base,)*3, m)
@@ -230,12 +231,14 @@ ONCE_V = {'kerb', 'marking_white', 'marking_yellow', 'fence_panel', 'fence_board
 
 def seam(img, axis):   # step across the wrap / usual step between neighbours; about 1 = no seam
     q = np.moveaxis(img.astype('float32'), axis, 0); q = q[..., :3]*q[..., 3:]/255 if q.shape[-1] == 4 else q; return float(abs(q[0]-q[-1]).mean()/max(np.percentile(abs(np.diff(q, axis=0)).mean(tuple(range(1, q.ndim))), 95), 1e-6))
+GRIP = {}   # texture -> (second surface, middle surface), 0..1 per pixel, filled while drawing; rbr_grip.py reads it as model/grip_masks/*.png
 def build(season, only=None, save=None):
     done = {}
     def get(name):
         if name not in done:
             b = Brush(name, *SIZES.get(name, (1024, 1024))); pair = next((k for k, v in VERGES.items() if v == name), None)
             img = verge(b, season, *pair, get) if pair else treeline(b, season, get) if name == 'treeline' else globals()[name](b, season); done[name] = np.clip(img, 0, 255).astype('uint8').astype('float32')
+            if hasattr(b, 'grip'): GRIP[name] = b.grip
         return done[name]
     for n in only or NAMES:
         if save: save(n, get(n).astype('uint8'))
@@ -257,6 +260,7 @@ def main():
     out = cfg.path('model/textures'); os.makedirs(out, exist_ok=True); worst = []
     def save(n, t):
         if not cv2.imwrite(f'{out}/{n}.png', cv2.cvtColor(t, cv2.COLOR_RGBA2BGRA if t.shape[2] == 4 else cv2.COLOR_RGB2BGR)): sys.exit(f'cannot write {out}/{n}.png')
+        if n in GRIP: os.makedirs(cfg.path('model/grip_masks'), exist_ok=True); s, m = GRIP[n]; cv2.imwrite(cfg.path(f'model/grip_masks/{n}.png'), np.uint8(np.dstack([m*0, m, s])*255.))   # BGR: red second, green middle
         if n not in ATLAS: worst.append((max(seam(t, 1), 0 if n in ONCE_V else seam(t, 0)), n))
         print(f'{n:22}{t.shape[1]}x{t.shape[0]}  {"alpha" if t.shape[2] == 4 else "opaque"}')
     T = build(season, only, save); print(f'season {season}, {len(T)} textures; worst edge step (1 = like any neighbouring pixels):', ', '.join(f'{n} {v:.2f}' for v, n in sorted(worst)[::-1][:3]))

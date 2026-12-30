@@ -81,9 +81,19 @@ def texture_tree(im, physical, alpha):
 SWAY = ('sway_amplitude', 'Amplitude'), ('sway_frequency', 'Frequency'), ('sway_phase', 'Phase Offset')
 
 
-def material(name, tex, tex2=None, type='GEOM_BLOCK', block='ANY', collision=False, physical='TARMAC_FINE_CLEAN_DRY', alpha=False, invisible=False, sway=False):
+def paint_grip(i, im, maps):
+    """16 x 16 grip regions of rbr_grip.py on the node tree of one image; before auto_wetness.sync(), which derives damp and wet from dry."""
+    i.material_maps.clear()
+    for r in maps.get(os.path.splitext(os.path.basename(im.filepath))[0], ()):
+        q = i.material_maps.add(); q._init(); q.position_1, q.position_2, q.repeat_x, q.repeat_y = r['box'][:2], r['box'][2:], r['repeat_x'], r['repeat_y']
+        for k, age in enumerate(('new', 'normal', 'worn')):
+            for row, names in zip(q.maps[k].rows, r[age]):   # row 0 = lowest V
+                for cell, n in zip(row.cols, names): cell.material_id = physical_id(n)
+
+
+def material(name, tex, tex2=None, type='GEOM_BLOCK', block='ANY', collision=False, physical='TARMAC_FINE_CLEAN_DRY', alpha=False, invisible=False, sway=False, grip={}):
     """RBR Shader material. tex, tex2: Blender images. type: GEOM_BLOCK (block NEAR|ANY|FAR), OBJECT_BLOCK (NEAR|FAR|BOTH), INTERACTIVE_OBJECT_VISUAL, SUPER_BOWL...
-    collision: drivable surface (NEAR Geom Block only). physical: fallback for the whole texture; paint exceptions in the add-on's physical material editor.
+    collision: drivable surface (NEAR Geom Block only). physical: fallback for the whole texture. grip: content of model/grip.json, 16 x 16 maps by texture name.
     sway: OBJECT_BLOCK only; reads the attributes SWAY, which mesh() writes on every mesh with such a material (a missing one is an export error)."""
     if collision and (type, block) != ('GEOM_BLOCK', 'NEAR'): sys.exit(f'material {name}: a drivable collision needs GEOM_BLOCK and NEAR')
     m = bpy.data.materials.new(name); m.use_nodes = True; m.use_backface_culling = False; nt = m.node_tree; nt.nodes.clear(); N, L = nt.nodes.new, nt.links.new
@@ -95,7 +105,9 @@ def material(name, tex, tex2=None, type='GEOM_BLOCK', block='ANY', collision=Fal
         to = next((s.inputs[x] for x in sockets if x in s.inputs), None)
         if not to: sys.exit(f'material {name}: {type} has no input {sockets[0]}')
         q, uv = N('ShaderNodeRBRTexture'), N('ShaderNodeUVMap'); uv.uv_map = uv_name; q.node_tree = texture_tree(im, physical, alpha); i = q.get_internal()
-        i.auto_wetness.set_all(True); i.fallback_materials.dry_new.material_id = physical_id(physical); i.auto_wetness.sync(); L(uv.outputs[0], q.inputs['UV']); L(q.outputs[0], to)
+        i.auto_wetness.set_all(True); paint_grip(i, im, grip if collision else {})
+        for age in ('new', 'normal', 'worn'): getattr(i.fallback_materials, 'dry_'+age).material_id = physical_id(physical)
+        i.auto_wetness.sync(); L(uv.outputs[0], q.inputs['UV']); L(q.outputs[0], to)
     if 'Color' in s.inputs: L(c.outputs['Color'], s.inputs['Color'])
     if tex2: L(c.outputs['Alpha'], s.inputs['Blend'])
     if sway:

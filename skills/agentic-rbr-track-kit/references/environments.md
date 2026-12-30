@@ -16,13 +16,13 @@ The names below are from exporter 1.0.0-rc.8. `{A,B}` means choose one. List all
 
 | Ground | Starting material |
 |---|---|
-| Good / rough asphalt | `TARMAC_MEDIUM_CLEAN_DRY` / `TARMAC_COARSE_CLEAN_DRY` |
+| Good / patched / ravelled asphalt | `TARMAC_{FINE,MEDIUM,COARSE}_CLEAN_DRY` |
 | Smooth concrete | `TARMAC_FINE_CLEAN_DRY` |
 | Asphalt with sand or gravel on it | `TARMAC_{FINE,MEDIUM,COARSE}_{SPRINKLED,COVERED}_DRY` |
 | Setts, cobbles | `SETT_DRY`, `COBBLE_DRY` |
 | Gravel | `GRAVEL_{FINE,MEDIUM,COARSE}_{SHALLOW,DEEP,DEEPER}_DRY`, `US_` variants |
 | Soil, field, forest track | `DIRT_{HARD,MEDIUM,SOFT}_DRY` |
-| Grass | `GRASS_{HARD,MEDIUM,SOFT}_DRY` |
+| Grass | `GRASS_HARD_DRY`; one grip for the whole stage ([exporter.md](exporter.md), "Grass") |
 | Rough ground, rock | `ROUGH_{ROUGH,VERYROUGH}_DRY` |
 | Snow | `SNOWONGRAVEL_{SHALLOW,MEDIUM,DEEP}`, `SNOWONICE_{SHALLOW,MEDIUM,DEEP}` |
 | Snow bank, ice on asphalt | `SNOWWALL`, `SNOWWALL_BOTTOM`, `BLACK_ICE` |
@@ -32,9 +32,9 @@ Matching a real surface to a name is a judgement: mark it unverified until drive
 ### Tips for surfaces
 From one urban site, unless marked.
 
-- Good asphalt changed from `TARMAC_FINE_CLEAN` to `TARMAC_MEDIUM_CLEAN`, and the user then called the stage too slippery [game, one site]. It went back to FINE; that version is not yet confirmed. If asphalt feels slippery, try FINE, and first check for a loose Texture 2 on the lane ([exporter.md](exporter.md), section 3).
+- Good asphalt changed from `TARMAC_FINE_CLEAN` to `TARMAC_MEDIUM_CLEAN`, and the user then called the stage too slippery [game, one site]. It went back to FINE; that version is not yet confirmed. FINE is now the default, varied by 16 x 16 maps. If asphalt feels slippery, first check for a loose Texture 2 on the lane ([exporter.md](exporter.md), section 3).
 - **Grip follows what is really there.** Setts, slabs and pavement are slippery when damp, which also discourages cutting. Choices made: `COBBLE_WET` for pavement, `SETT_DRY` for setts on the route [exported, not tested in the game]. The old exporter manual calls sett slightly grippier than cobble, without numbers.
-- A strip of dirt needs both the look and the physics of gravel or dirt. A changed texture alone does not change grip.
+- A strip of dirt needs both the look and the physics of gravel or dirt. A changed texture alone does not change grip: run `rbr_grip` after it.
 - Old asphalt laid on concrete slabs may be smoother than the rest. Give it its own class if a source shows it.
 - Sand collects along kerbs, up to about 1 m wide [eyeballed]. Use the edge blend.
 - Paving with many joints, such as hexagonal slabs, is an even roughness. Do not model it as single bumps.

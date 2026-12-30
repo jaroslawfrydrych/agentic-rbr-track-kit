@@ -83,6 +83,24 @@ Page: [physical-materials](https://richardburnsrally.github.io/blender-track-exp
 - At most 256 different maps per collision mesh.
 - The docs give no friction numbers. Tune in the game.
 
+### How to fill the 16 x 16 grid
+The map follows the picture: a cell that shows grass gets grass, a cell that shows a patch gets the grip of the patch. One grip for a whole mixed texture is wrong: the car then grips on painted grass as on asphalt. `rbr_grip.py` does this from masks; the same rules hold when you paint by hand.
+
+1. **Ask of every cell what the wheel stands on there.** Give the cell the surface that covers at least half of it [eyeballed limit]. Do not paint a pattern that the picture does not show.
+2. **Verge textures get at least three grips across**: the first surface, a dirty strip of it at the edge, the second surface. Follow the wavy edge cell by cell, not a straight line.
+3. **Most of good asphalt stays `TARMAC_FINE_CLEAN`** [user's choice after a game test, one site]. Vary only what the picture shows: patches MEDIUM, ravelled places COARSE, sand SPRINKLED or COVERED.
+4. **Row 0 is the bottom of the region** (small V) and column 0 is the left. A PNG starts at the top, so flip it. Check with a verge: the soft surface must be on the side where the picture shows it.
+5. **One region per strip of an atlas**, over the full width, with Repeat X, because U runs on along the road. One region over the whole picture for a tile.
+6. **A triangle must fit into one region, or it takes the Fallback.** In an atlas every triangle stays in its strip. On a tile, triangles that cross the tile border take the Fallback: on one site maps covered 39% to 95% of the area, depending on the tile [measured]. So the Fallback must be the main surface of the picture. Smaller triangles or a larger tile help.
+7. **Fill new, normal and worn, and all three dry Fallbacks, before `auto_wetness.sync()`.** It derives damp and wet from dry only. In worn, good clean asphalt goes one step dirtier.
+8. **Texture 2 has its own maps** and blends by the vertex alpha. Fill both textures.
+9. **At most 256 different maps per collision mesh**; damp, wet and wear count too. Four strips per verge texture stay far below it.
+10. **A new picture needs a new map.** An old map on a new picture is worse than none.
+
+**Grass.** Use one grass grip on the whole stage: `GRASS_HARD_DRY` is the default here, in every weather preset [user's choice after comparing with other stages, unverified in the game]. Let the exporter derive damp and wet. Give grass cells the same name in verge textures and on the grass itself, or the grip jumps at an invisible line. Grass tufts are only a picture and need no physics. Trampled or bare ground is dirt, not softer grass.
+
+**Look at the result.** Open `model/grip.html`: every ground texture beside its grip, with a legend, an age switch and the name under the pointer. With `rbr_grip.py --watch` running, the open page follows every change of a texture, mask or `stage.json`. The page shows maps and Fallbacks, not which triangles take the Fallback. Not tested: how the game treats a triangle on the border of a repeated region.
+
 Starting names per surface are in [environments.md](environments.md).
 List all names in Blender: `from bl_ext.rbr.rbr_track_exporter.types import MaterialId; print([m.name for m in MaterialId])`
 
