@@ -1,10 +1,10 @@
-"""Exports model/stage.blend with the RBR Track Exporter and prints its errors and warnings. Exit code 1 = errors. The scene file is not changed.
+"""Exports model/stage.blend with the RBR Track Exporter and prints its errors and warnings, then checks the brake wall in the exported .col. Exit code 1 = errors. The scene file is not changed.
 Usage: Blender -b model/stage.blend --python-exit-code 1 --python scripts/rbr_export.py -- [--trial] [--to FOLDER]
 --trial: quick check with a temporary id and uncompressed textures into model/export/trial; never publish it. Without it: name, track_id and country come from stage.json,
 output goes to model/export/stage, or to --to (for example the game folder)."""
 import argparse, collections, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import bpy
+import bpy, rbr_brake_wall
 from rbr_config import load
 
 TRIAL_ID = 9999   # placeholder, not reserved by anybody
@@ -32,4 +32,8 @@ for title, l in (('ERRORS', s.export_errors), ('WARNINGS', s.export_warnings)):
     for (m, o), n in collections.Counter((e.message, ' / '.join(x.name for x in (e.object, e.material) if x)) for e in l).most_common(40): print(f'{n} x {m} | {o}')
 files = [os.path.join(p, x) for p, _, f in os.walk(out) for x in f]; print(f'{len(files)} files, {sum(map(os.path.getsize, files))/2**20:.1f} MB in {out}')
 if failed or s.export_errors: sys.exit(f'export failed: {failed or "see ERRORS above"}')
+if s.brake_wall:   # read back what the game gets
+    col = [f for f in files if f.endswith(f'track-{s.track_id}_O.col')]
+    if not col: sys.exit('no _O.col file in the export, the brake wall is not checked')
+    if not all([rbr_brake_wall.check(*rbr_brake_wall.read(f), os.path.basename(f)) for f in col]): sys.exit('brake wall is wrong in the exported file, see above')
 print(f'export finished: {s.track_name}, id {s.track_id}'+(' (temporary, do not publish)' if a.trial else ''))
