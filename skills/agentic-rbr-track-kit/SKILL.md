@@ -55,7 +55,7 @@ Read only what the task needs.
 6. **Respect licences.** Use open data and the user's own material, and record the origin in `docs/SOURCES.md`. Do not extract geometry from Google 3D Tiles or other services that forbid it. Do not copy meshes or textures from other people's stages. The bundled objects in `assets/objects/` have their own notes, see [course-objects.md](references/course-objects.md).
 7. **One season, one light, one weather** across ground, plants, sky and shadows.
 8. **Avoid the generated look.** No visible tiling, no rows of identical trees, no uniform clean surfaces, no perfect straight edges where reality has none.
-9. **Physics is separate from looks.** A correct picture with a wrong physical material or missing collision is not finished.
+9. **Physics is separate from looks.** Grip follows the picture in a 16 x 16 map per texture; rules in [exporter.md](references/exporter.md), section 3. A correct picture with a wrong physical material or missing collision is not finished.
 10. **`sources/` is read-only. Results in `model/` must be reproducible** by running scripts again. Site-specific code goes to the project's `tools/`, not into this folder.
 11. **Shadows last.** Any later change of geometry means baking again.
 12. **Report honestly.** "Exported" is not "tested in game". Say which checks ran, with numbers.

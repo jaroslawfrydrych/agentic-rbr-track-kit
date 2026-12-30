@@ -25,6 +25,10 @@ me_, ln, sf = npz('model/mesh.npz', 'VF'), npz('model/line.npz', ('P', 'd', 'sta
 if me_ is None: sys.exit('model/mesh.npz not found: run rbr_mesh.py first')
 if stage and ln is None: sys.exit('model/line.npz not found: run rbr_line.py first, or use --no-stage')
 J = json.load(open(cfg.path('model/materials.json'), encoding='utf-8')) if os.path.isfile(cfg.path('model/materials.json')) else {}
+GRIP = {}
+if os.path.isfile(cfg.path('model/grip.json')):
+    GRIP = json.load(open(cfg.path('model/grip.json'), encoding='utf-8')); late = [n for n in GRIP if os.path.isfile(f := cfg.path(f'model/textures/{n}.png')) and os.path.getmtime(f) > os.path.getmtime(cfg.path('model/grip.json'))]
+    if late: sys.exit(f'model/grip.json is older than the textures {", ".join(late)}: run rbr_grip.py')
 sc = lib.new_scene(cfg.name); plain = set()
 
 
@@ -46,8 +50,8 @@ def make(name, ground):
     j = {**J.get(cls, {}), **J.get(base, {}), **J.get(name, {})}; typ, block = j.get('type', 'GEOM_BLOCK'), j.get('block', blk.upper()); t2 = j.get('texture2')
     if typ == 'OBJECT_BLOCK' and block == 'ANY': block = 'BOTH'
     if ground and not t2 and var and os.path.isfile(cfg.path(f'model/textures/{cls}_{var}.png')): t2 = f'{cls}_{var}.png'
-    im = picture(j.get('texture'), cls if ground else base); phys = j.get('physical') or cfg.surfaces.get(cls, {}).get('physical', 'TARMAC_FINE_CLEAN_DRY')
-    return lib.material(name, im, lib.image(cfg.path('model/textures/'+t2)) if t2 else None, typ, block, ground and block == 'NEAR', phys, j.get('alpha', has_alpha(im)), sway=typ == 'OBJECT_BLOCK')
+    im = picture(j.get('texture'), cls if ground else base); own = cfg.surfaces.get(cls, {}).get('physical', 'TARMAC_FINE_CLEAN_DRY'); phys = j.get('physical') or own
+    return lib.material(name, im, lib.image(cfg.path('model/textures/'+t2)) if t2 else None, typ, block, ground and block == 'NEAR', phys, j.get('alpha', has_alpha(im)), sway=typ == 'OBJECT_BLOCK', grip=GRIP if phys == own else {})   # another "physical" in materials.json means one grip everywhere, no maps
 
 
 # --- ground

@@ -35,7 +35,8 @@ What each script does, which files connect them, and how to write a script for o
 |---|---|---|---|---|
 | `rbr_classes` | raster of surface classes | `surfaces.geojson` | `classes.npz`, preview PNG | Python |
 | `rbr_mesh` | ground mesh | `classes.npz`, `ground.npy`; optional `line.csv`, `bumps.csv`, kerb CSV | `mesh.npz`, `mesh_gaps.csv` | Python, starts Blender itself |
-| `rbr_textures` | draw plain textures, no photos needed | season | `model/textures/` | Python |
+| `rbr_textures` | draw plain textures, no photos needed | season | `model/textures/`, `model/grip_masks/` | Python |
+| `rbr_grip` | which part of a ground texture has which grip (16 x 16 maps), live page with `--watch` | `grip_masks/`, `stage.json` | `grip.json`, `grip.html`, `grip.js` | Python |
 | `rbr_surface` | UVs, blending and colour of the ground | `mesh.npz`, `classes.npz`; optional orthophoto (brightness only) | `surface.npz`, entries in `materials.json` | Python |
 | `rbr_scatter` | place listed trees and bushes, grass tufts along the verge | `mesh.npz`, `sources/route/plants.csv` | `objects_plants.npz` | Python |
 | `rbr_backdrop` | distant surroundings, joined to the mesh border | `mesh.npz`; optional terrain model | `objects_backdrop.npz` | Python |
@@ -75,7 +76,7 @@ python SKILL/scripts/rbr_check_mesh.py
 
 The last command must end with exit code 0 and show 0 for every defect. If not, solve that first.
 
-`SKILL` is the skill folder. Ground points are already in the demo. Then run, in this order: `rbr_textures`, `rbr_surface`, `rbr_scatter --tufts`, `rbr_backdrop`, `rbr_line`, `rbr_collision_objects`, `rbr_check_walls`, and in Blender `rbr_scene`, `rbr_check_drive`, `rbr_check_overlap`, `rbr_check_foliage`, `rbr_export --trial`, `rbr_shadows`, `rbr_export --trial`, `rbr_view`; last in Python `rbr_weather FILE --fill` on the exported `TrackSettings` file. This chain was run on a new demo folder on 2026-12-29, with all bundled objects, with 0 export errors and 0 warnings; the project folder grew to about 160 MB [measured]. To see all bundled objects there, write `import rbr_assets as A; A.demo(lib, ground)` into `tools/scene_extra.py` before `rbr_scene`, and run `rbr_check_overlap` with `--ignore banner_`.
+`SKILL` is the skill folder. Ground points are already in the demo. Then run, in this order: `rbr_textures`, `rbr_grip`, `rbr_surface`, `rbr_scatter --tufts`, `rbr_backdrop`, `rbr_line`, `rbr_collision_objects`, `rbr_check_walls`, and in Blender `rbr_scene`, `rbr_check_drive`, `rbr_check_overlap`, `rbr_check_foliage`, `rbr_export --trial`, `rbr_shadows`, `rbr_export --trial`, `rbr_view`; last in Python `rbr_weather FILE --fill` on the exported `TrackSettings` file. This chain was run on a new demo folder on 2026-12-29, with all bundled objects, with 0 export errors and 0 warnings; the project folder grew to about 160 MB [measured]. With `rbr_grip` in the chain it was run again on 2026-12-30, without the bundled objects: 0 errors, 0 warnings, and the maps are in the exported `.mat` file [measured]. To see all bundled objects there, write `import rbr_assets as A; A.demo(lib, ground)` into `tools/scene_extra.py` before `rbr_scene`, and run `rbr_check_overlap` with `--ignore banner_`.
 
 `--trial` exports with the temporary id 9999 to `model/export/trial`. Never publish that package.
 
@@ -89,13 +90,14 @@ Local coordinates: X = E - origin E, Y = N - origin N, Z = height, in metres. Fi
 
 | File | Content |
 |---|---|
-| `stage.json` | `name`, `epsg`, `origin`, `bounds` [Emin, Nmin, Emax, Nmax]; optional `track_id`, `country`, `raster_res` (pixels per metre, default 10), `surfaces`, `season`, `stage`, `mesh` (settings listed as `OPT` in `rbr_mesh.py`) |
+| `stage.json` | `name`, `epsg`, `origin`, `bounds` [Emin, Nmin, Emax, Nmax]; optional `track_id`, `country`, `raster_res` (pixels per metre, default 10), `surfaces`, `grip`, `season`, `stage`, `mesh` (settings listed as `OPT` in `rbr_mesh.py`) |
 | `sources/route/surfaces.geojson` | polygons with `class`, `certainty`, `source`; later ones win, uncovered ground is grass |
 | `sources/route/line.csv` | header `E,N`; the driven line from start to finish |
 | `sources/route/bumps.csv` | optional; `E,N,height_m,length_m,width_m,source` |
 | `sources/route/walls.csv` | optional; `E,N`, the brake wall; it must enclose the whole driven line, or `rbr_check_walls` stops |
 | `sources/route/collision_manual.csv` | optional; `E,N,length,width,height,rotation,kind`: your own collision shapes. Metres, degrees counter-clockwise from east, height above the ground up to 4 m. `kind`: `METAL_BARRIER`, `TREE`, `METAL_POLE`, or `SOFT` (an unrotated box, `width` is its side) |
 | `sources/route/plants.csv` | optional; `E,N,kind,height_m,source`; kinds are listed in `rbr_scatter.py` |
+| `model/grip_masks/NAME.png` | for your own ground picture that shows two surfaces: black = first, green = dirty middle, red = second. Save it after the texture. `rbr_textures` writes the masks of its own textures. The three names go to `stage.json`: `"grip": {"NAME": [first, middle, second]}` |
 | `model/materials.json` | exceptions for materials, see below; `rbr_surface` adds entries for the ground |
 
 Default surface classes: `grass`, `asphalt`, `concrete`, `paving`, `pavement`, `gravel`, `dirt`. Add or change one in `stage.json`. An entry replaces the whole class, so always give all three keys, with a code that no other class uses:
@@ -111,6 +113,7 @@ Default surface classes: `grass`, `asphalt`, `concrete`, `paving`, `pavement`, `
 | `model/ground.npy` | float32, N×3 ground points |
 | `model/classes.npz` | `cls` uint8 raster: row 0 is north, a cell is 1/`raster_res` m, the corner is Emin, Nmax |
 | `model/mesh.npz` | `V` (n,3), `F` (m,3) counter-clockwise from above, `cls` (m), `dist` (m) = metres from the driven area, `kerb` (m): 0 no, 1 side, 2 top; `names`, `codes` of the classes |
+| `model/grip.json` | texture name -> regions: `box` [u0, v0, u1, v1], `repeat_x`, `repeat_y`, and `new`, `normal`, `worn`: 16 rows of 16 dry material names, row 0 at the bottom |
 | `model/line.npz` | `P` (k,3), `d` (k) distance, `start`, `finish`, `stop` |
 | `model/surface.npz` | `uv` (m,3,2), `uv2` (m,3,2), `color` (m,3,4) linear, alpha = share of Texture 2, `mat` (m), `materials` |
 | `model/objects_<group>.npz` | `V`, `F`, `uv` (m,3,2), `color` (m,3,3), `mat` (m), `materials`, `obj` (m), `names` |
@@ -132,7 +135,7 @@ Default surface classes: `grass`, `asphalt`, `concrete`, `paving`, `pavement`, `
  "hedge": {"texture": "hedge.png", "alpha": true, "type": "OBJECT_BLOCK", "block": "NEAR"}}
 ```
 
-`type`: a mesh type of the RBR Shader. `block`: `NEAR`, `ANY`, `FAR` or `BOTH`. `texture2` is the blended second texture. What is missing gets a default: ground uses `<class>.png`, and `<class>_<variant>.png` as Texture 2 if it exists; objects use the material name without `_near`, `_any` or `_far`, so `post_near` uses `post.png`. If that file does not exist you get a plain colour, and `rbr_scene` prints its name. A file that `materials.json` names must exist, or `rbr_scene` stops. `rbr_surface` writes such entries, so run `rbr_textures` too.
+`physical` different from the class in `stage.json` gives one grip everywhere on that material and switches its 16 x 16 maps off. `type`: a mesh type of the RBR Shader. `block`: `NEAR`, `ANY`, `FAR` or `BOTH`. `texture2` is the blended second texture. What is missing gets a default: ground uses `<class>.png`, and `<class>_<variant>.png` as Texture 2 if it exists; objects use the material name without `_near`, `_any` or `_far`, so `post_near` uses `post.png`. If that file does not exist you get a plain colour, and `rbr_scene` prints its name. A file that `materials.json` names must exist, or `rbr_scene` stops. `rbr_surface` writes such entries, so run `rbr_textures` too.
 
 ## Site scripts in `tools/`
 
@@ -190,5 +193,7 @@ Heavy work with OpenCV or SciPy belongs in a normal Python script that writes a 
 | `line.csv` | everything from `rbr_mesh`: the line decides which roads count as used, and so the mesh density |
 | one object group | its script, collision, scene, overlap and drive checks, shadows |
 | `materials.json` | scene, shadows |
-| only the picture of a texture | export; the scene too if transparency was added or removed |
+| the picture of a ground texture | `rbr_grip`, scene, shadows, export |
+| the picture of another texture | export; the scene too if transparency was added or removed |
+| `physical` or `grip` names in `stage.json` | `rbr_grip`, `rbr_surface`, scene, shadows, export |
 | weather in `scene_extra.py` | scene, shadows, export |

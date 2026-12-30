@@ -59,7 +59,7 @@ Core order, once the data is ready:
 ```
 rbr_ground_points -> rbr_classes -> rbr_kerb_steps -> rbr_mesh
   -> your tools/ scripts (write model/objects_*.npz)
-  -> rbr_textures -> rbr_surface -> rbr_scatter -> rbr_backdrop
+  -> rbr_textures -> rbr_grip -> rbr_surface -> rbr_scatter -> rbr_backdrop
   -> rbr_line -> rbr_collision_objects -> rbr_check_walls -> rbr_scene
   -> checks -> rbr_export --trial -> rbr_shadows (last) -> rbr_export
 ```
@@ -139,8 +139,8 @@ To see the pipeline run without any data, use `scripts/rbr_demo.py` with a new f
 **Goal:** correct surfaces that look natural.
 **Inputs:** mesh, photos, own or clearly licensed textures. **Rules:** [look.md](look.md).
 
-1. `rbr_textures` → `rbr_surface` → `rbr_scatter`.
-2. Set exceptions in `model/materials.json`, including `physical`. Every texture needs a fallback physical material ([exporter docs](https://richardburnsrally.github.io/blender-track-exporter/physical-materials.html)).
+1. `rbr_textures` → `rbr_grip` → `rbr_surface` → `rbr_scatter`.
+2. Set exceptions in `model/materials.json`, including `physical`. Look at `model/grip.html`: each part of a texture must have the grip of what it shows ([rules](exporter.md)). Every texture needs a fallback physical material ([exporter docs](https://richardburnsrally.github.io/blender-track-exporter/physical-materials.html)).
 
 **Exit check:** no hard line between road and grass, no visible repetition, no stretched sides; the user has seen it.
 **Update:** `SOURCES.md` (texture licences), `DECISIONS.md` (looks chosen by the user).
