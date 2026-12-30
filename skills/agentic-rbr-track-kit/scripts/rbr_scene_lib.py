@@ -71,22 +71,29 @@ def physical_id(name):
     return MaterialId[name].value
 
 
-def texture_tree(im, physical, alpha):
-    """One texture node tree per (image, physical material): the physics sit in the tree, so a shared tree would share them."""
-    k = im.name, physical, alpha
-    if k not in _trees: _trees[k] = setup_texture_node_tree(bpy.context, f'{im.name}.{physical}', False, mip_levels=0, texture_format='DXT5' if alpha else 'DXT1', images={('dry', 'new'): im})
+AGES = 'new', 'normal', 'worn'
+
+
+def texture_tree(im, physical, alpha, road=False):
+    """One texture node tree per (image, physical material, road): the physics sit in the tree, so a shared tree would share them.
+    road: "Road Surface" of the exporter. Without it only the New maps count. It wants an image for every age: here the same one."""
+    k = im.name, physical, alpha, road
+    if k not in _trees: _trees[k] = setup_texture_node_tree(bpy.context, f'{im.name}.{physical}', road, mip_levels=0, texture_format='DXT5' if alpha else 'DXT1', images={('dry', age): im for age in (AGES if road else AGES[:1])})
     return _trees[k]
 
 
 SWAY = ('sway_amplitude', 'Amplitude'), ('sway_frequency', 'Frequency'), ('sway_phase', 'Phase Offset')
 
 
+def grip_name(im): return os.path.splitext(os.path.basename(im.filepath))[0]
+
+
 def paint_grip(i, im, maps):
     """16 x 16 grip regions of rbr_grip.py on the node tree of one image; before auto_wetness.sync(), which derives damp and wet from dry."""
     i.material_maps.clear()
-    for r in maps.get(os.path.splitext(os.path.basename(im.filepath))[0], ()):
+    for r in maps.get(grip_name(im), ()):
         q = i.material_maps.add(); q._init(); q.position_1, q.position_2, q.repeat_x, q.repeat_y = r['box'][:2], r['box'][2:], r['repeat_x'], r['repeat_y']
-        for k, age in enumerate(('new', 'normal', 'worn')):
+        for k, age in enumerate(AGES):
             for row, names in zip(q.maps[k].rows, r[age]):   # row 0 = lowest V
                 for cell, n in zip(row.cols, names): cell.material_id = physical_id(n)
 
@@ -104,9 +111,9 @@ def material(name, tex, tex2=None, type='GEOM_BLOCK', block='ANY', collision=Fal
         if not im: continue
         to = next((s.inputs[x] for x in sockets if x in s.inputs), None)
         if not to: sys.exit(f'material {name}: {type} has no input {sockets[0]}')
-        q, uv = N('ShaderNodeRBRTexture'), N('ShaderNodeUVMap'); uv.uv_map = uv_name; q.node_tree = texture_tree(im, physical, alpha); i = q.get_internal()
-        i.auto_wetness.set_all(True); paint_grip(i, im, grip if collision else {})
-        for age in ('new', 'normal', 'worn'): getattr(i.fallback_materials, 'dry_'+age).material_id = physical_id(physical)
+        q, uv = N('ShaderNodeRBRTexture'), N('ShaderNodeUVMap'); uv.uv_map = uv_name; road = collision and grip_name(im) in grip; q.node_tree = texture_tree(im, physical, alpha, road); i = q.get_internal()
+        i.auto_wetness.set_all(True); paint_grip(i, im, grip if road else {})
+        for age in AGES: getattr(i.fallback_materials, 'dry_'+age).material_id = physical_id(physical)
         i.auto_wetness.sync(); L(uv.outputs[0], q.inputs['UV']); L(q.outputs[0], to)
     if 'Color' in s.inputs: L(c.outputs['Color'], s.inputs['Color'])
     if tex2: L(c.outputs['Alpha'], s.inputs['Blend'])

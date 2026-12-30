@@ -92,7 +92,7 @@ The map follows the picture: a cell that shows grass gets grass, a cell that sho
 4. **Row 0 is the bottom of the region** (small V) and column 0 is the left. A PNG starts at the top, so flip it. Check with a verge: the soft surface must be on the side where the picture shows it.
 5. **One region per strip of an atlas**, over the full width, with Repeat X, because U runs on along the road. One region over the whole picture for a tile.
 6. **A triangle must fit into one region, or it takes the Fallback.** In an atlas every triangle stays in its strip. On a tile, triangles that cross the tile border take the Fallback: on one site maps covered 39% to 95% of the area, depending on the tile [measured]. So the Fallback must be the main surface of the picture. Smaller triangles or a larger tile help.
-7. **Fill new, normal and worn, and all three dry Fallbacks, before `auto_wetness.sync()`.** It derives damp and wet from dry only. In worn, good clean asphalt goes one step dirtier.
+7. **Fill new, normal and worn, and all three dry Fallbacks, before `auto_wetness.sync()`.** It derives damp and wet from dry only. In worn, good clean asphalt goes one step dirtier. Turn on **Road Surface** on these textures and give every age an image (the same one will do): without it the game gets the New maps for all ages [measured].
 8. **Texture 2 has its own maps** and blends by the vertex alpha. Fill both textures.
 9. **At most 256 different maps per collision mesh**; damp, wet and wear count too. Four strips per verge texture stay far below it.
 10. **A new picture needs a new map.** An old map on a new picture is worse than none.
