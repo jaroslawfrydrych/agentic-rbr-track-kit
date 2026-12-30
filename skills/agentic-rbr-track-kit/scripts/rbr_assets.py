@@ -114,6 +114,11 @@ def _striped(x0, x1, z0, z1, n):   # red and white board, both sides
     X = np.linspace(x0, x1, n+1); return [(q, (RED, WHITE)[k % 2], None) for k, (a, b) in enumerate(zip(X, X[1:])) for q in ([(a, -.015, z0), (b, -.015, z0), (b, -.015, z1), (a, -.015, z1)], [(b, .015, z0), (a, .015, z0), (a, .015, z1), (b, .015, z1)])]
 
 
+def _countdown(n, w=.54, h=.9, z=.22):   # upright white plate on a wooden post, n thin black stripes that fall to the right
+    p = lambda x, y: ((x-.5)*w, -.024, z+(1-y)*h); f = _plate('warning', w, h, z); f = [(f[0][0], WHITE, None), f[1]]+slab(-.035, .035, .005, .06, 0, 1.2, WOOD)
+    return f+[((p(0, y+.055), p(1, y+.315), p(1, y+.26), p(0, y)), BLACK, None) for y in (.41+(i-(n-1)/2)*.155 for i in range(n))]
+
+
 def _delineator(right):   # anti-cut post: white frame with striped plates on both sides, on a 50 cm rubber foot
     P = ((.05, .04), (.18, .04), (.24, .15), (1.28, .15), (1.32, .11), (1.325, .02), (1.4, .02)); d, f, G = .03, [], (.09, .09, .095)   # height, half width
     for (a, u), (b, v) in zip(P, P[1:]):
@@ -234,6 +239,7 @@ COURSE = dict(   # faces, (length, width, height) of the collision or its two en
     hazard_left=(lambda: _plate('hazard', .44, 1.1, .4)+_post(1.5), (.5, .1, 1.5), SIGN), hazard_right=(lambda: _plate('hazard', .44, 1.1, .4, True)+_post(1.5), (.5, .1, 1.5), SIGN),
     warning=(lambda: _plate('warning', .7, .35, 1.5)+_post(1.85), (.1, .1, 1.85), SIGN), bale=(_bale, (.5, .45, .9), SIGN), bench=(_bench, BENCH, SIGN), cone=(_cone, (.3, .3, .48), 'TRAFFIC_CONE'),
     barrier=(lambda: _striped(-1, 1, .55, .9, 8)+[q for x in (-.8, .8) for q in slab(x-.04, x+.04, -.25, .25, 0, .05, STEEL)+slab(x-.03, x+.03, -.012, .012, .05, .56, STEEL)], (2, .3, .9), 'BANNER_FENCE'),
+    **{f'countdown_{n}': (lambda n=n: _countdown(n), (.54, .1, 1.2), 'TRAFFIC_CONE') for n in (3, 2, 1)},
     photocell=(_photocell, (.3, .3, .62), 'TRAFFIC_CONE'), extinguisher=(_extinguisher, (.18, .18, .58), 'TRAFFIC_CONE'),
     table=(lambda: slab(-.8, .8, -.35, .35, .7, .74, WHITE, True)+[q for x in (-.72, .72) for y in (-.3, .3) for q in tube([(x, y, 0), (x, y, .7)], .015, STEEL, 4)], (1.6, .7, .74), 'BANNER_FENCE'),
     tent=(_tent, (2.88, 2.88, 2.12), FIXED), rail=(_rail, (.12, 7.07, 1.05), FIXED), logs=(_logs, (4., 2.5, 1.4), FIXED),

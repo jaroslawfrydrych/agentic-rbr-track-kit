@@ -100,7 +100,7 @@ Look for changes of asphalt, patches, broken edges and dirt at corner cuts. Rule
 - The gravel example in [mesh.md](mesh.md) gives measured densities.
 - **A smooth gravel mesh feels like asphalt.** LiDAR is too coarse to show potholes. The user rejected the smooth version after driving it and accepted the one with bumps [game]; the pattern is in [mesh.md](mesh.md), "Rough gravel".
 - A two-track gravel road needs grass or bare soil in the middle strip, stones at the edges, and worn wheel tracks in a lighter tone, if the video shows them.
-- No tyre marks: rubber leaves none on gravel. On a mixed stage they stay on the asphalt parts ([course-objects.md](course-objects.md)).
+- No tyre marks: rubber leaves none on gravel. On a mixed stage they stay on asphalt, concrete and setts ([course-objects.md](course-objects.md)).
 
 ## Mixed surfaces — *unproven beyond short changes*
 - Split the mesh **exactly at the border** between surfaces, so that sound and grip change where the eye expects.

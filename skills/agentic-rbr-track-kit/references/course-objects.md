@@ -14,10 +14,48 @@ Labels: **[game]** seen in the game, **[measured]**, **[code]** read from a file
 | Along the stage | chicanes, tape, spectators, marshal posts, split |
 | Before the finish | finish warning board |
 | Flying finish | two finish boards on one line, two photocells just before them |
-| STOP | two STOP boards, **then** the marshal table |
+| Between finish and STOP | countdown boards with three, two and one stripe, if the event uses them |
+| STOP | two STOP boards, **then** the marshal table, tent, extinguisher |
 | After STOP | end-of-control boards |
 
 Take the real positions from onboard video and the rules of the event. A rally of another country or year may use other boards.
+
+### Standard event set
+Every stage gets this set, unless the user or the evidence says otherwise. Use the bundled objects.
+
+1. **Boards** for time control, start, finish, STOP and end of control, in the order of the table above. Boards for radio points where the stage has them.
+2. **Three staffed points**: time control, start and STOP. Each has a tent, an extinguisher and a group of marshals; start and STOP also have a table. Photocells stand at the start and at the finish.
+3. **Animated game characters** at these points, added after **every** export: [post-export.md](post-export.md). The kit has no marshal models.
+4. **Advertising banners**, a few, near the start, the finish and the places where spectators stand.
+5. **Tyre marks** on asphalt, concrete and setts, see "Tyre marks".
+6. **A white `e46_compact`** waiting in the queue before the start.
+
+**What decides**, strongest first: evidence from the event; a decision of the user; this set; the distances below. The set is a default, not evidence: write each item you place without evidence into `docs/DECISIONS.md` as "kit default". Show the plan from above before you build it.
+
+**A stage that already exists:** compare it with the set, list what is missing in `docs/REVIEW.md` and propose it to the user. Do not move, replace or remove an accepted object because of this list, also when its distance differs from the regulations.
+
+### Distances in the regulations
+From the [FIA regional rally regulations 2023](https://www.fia.com/sites/default/files/221208_2023_fia_regional_rally_sporting_regulations.pdf), articles 42 and 49 and appendix I. National rules and other years may differ. The regulations want them "as near as practically possible".
+
+| Control | Boards in driving order |
+|---|---|
+| Time control alone | yellow clock, at least 25 m, red clock, 25 m, end of control |
+| Time control and start | yellow clock, at least 25 m, red clock, 50-200 m, red start flag, 25 m, end of control |
+| Finish and STOP | yellow chequered flag, 100 m, red chequered flag (flying finish), at least 200 m, red STOP, 25 m, end of control |
+| Radio or medical point | yellow warning, 100 m, blue sign |
+
+- Yellow means the zone begins, red means the control itself, beige with three diagonal stripes means the zone ends.
+- Barriers stand on both sides, at least 5 m before and after a control.
+- Between flying finish and STOP there are no bends that tighten or surprise, and no obstacles.
+- `rbr_line` puts End of Stage only 100 m after Finish. STOP then stands closer than the 200 m of the regulations. Tell the user; do not shift the boards past End of Stage to reach 200 m.
+- Countdown boards are not in these regulations. On the stage this kit comes from they stood on both verges between finish and STOP, three stripes first, then two, then one [one site]. Take the spacing from evidence or ask the user.
+
+### Queue before the start
+- The E46 stands on the road side of the queue, faces the start and carries no livery. On the source stage its front is about 22 m before the start line [one site, not tested in the game].
+- It is a **fixed** obstacle. It must stand behind the place where the player's car appears (`Car Location`), never between that place and the start line, and never on the part of the line the car drives.
+- `rbr_check_drive` follows the line from its first point, so it reports a car that stands on the line before the start [measured on the demo stage]. Read the metres: hits that end before the player's car are expected. Do not hide them with `--ignore`, because that would also hide a hit on another lap.
+- `rbr_line` starts the stage 10 m along the line by default, which leaves no road behind the player for a queue. Set `start_m` in `stage.json` so that flat road for the whole queue lies before the start, for example 35 for one car [guess], or stand the car on a road or pavement next to the start.
+- If the driven line passes this place again on another lap, keep the car body clear of it, and run `rbr_check_drive`.
 
 ### Start
 - The car starts near one side of the road, usually beside the marshal table, not always in the middle. Look at the onboard video.
@@ -26,7 +64,7 @@ Take the real positions from onboard video and the rules of the event. A rally o
 - Two start boards stand on one line, one on each side.
 
 ### Finish and STOP
-- In the Bisanne sample, End of Stage lies 99.9 m after Finish and the two STOP boards stand about 5 m **after** End of Stage [measured]. So put End of Stage a few metres before the boards. The reference project uses 8 m. In its game test on 2026-12-24 the stop zone did not work [game]; the fix has not been driven yet, so test this early.
+- Order along the line: Finish, STOP boards, End of Stage. In the Bisanne sample End of Stage lies 99.9 m after Finish and the STOP boards stand 4.8 m **before** End of Stage; in the East-West sample the distances are 217 m and 24.6 m [measured]. So put the boards 5-25 m before End of Stage. The reference project had End of Stage 8 m before the boards: the game ended the stage before the car reached STOP [game]. The new order has not been driven there yet, so test this early.
 - STOP boards stand before the finish table, so that the car stops next to the marshals.
 
 ## Boards
@@ -62,7 +100,7 @@ A.site_fence([(x, y, z(x, y)), ...], (0, 1, None))                   # joints of
 | `ad_frame` | `frydrych_racing`, `motodesk` | 3.2 × 1 m stand, printed on both sides, movable, `BANNER_FENCE` |
 | `banner` | same logos | 3.2 × 1 m, printed on the front, no collision of its own: the fence or wall behind has it |
 | `course` | `delineator_left`, `delineator_right`, `arrows_left`, `arrows_right`, `hazard_left`, `hazard_right`, `warning`, `bale`, `bench` | movable, `TRAFFIC_PIG` |
-| `course` | `cone`, `photocell`, `extinguisher` | movable, `TRAFFIC_CONE` |
+| `course` | `cone`, `photocell`, `extinguisher`, `countdown_3`, `countdown_2`, `countdown_1` | movable, `TRAFFIC_CONE` |
 | `course` | `barrier`, `table` | movable, `BANNER_FENCE` |
 | `course` | `tent`, `rail`, `logs`, `pallets` | fixed |
 | `tyres` | `black`, `white`, `red`, `mixed`, `dark`, or a tuple of colours from the bottom, such as `('red', 'white')` | movable, `LOG`; needs `rbr_textures` first |
@@ -72,6 +110,7 @@ A.site_fence([(x, y, z(x, y)), ...], (0, 1, None))                   # joints of
 - `delineator` is the flat red and white post on a black foot that a car can drive over. For `delineator` and `hazard`, left and right is the side of the road the object stands on. For `arrows` it is the direction the arrows point.
 - `photocell` and `extinguisher` are light: the car knocks them over [checked in the settings, not in the game]. The lenses of the photocell look at −Y. Point them across the road: for a driver with heading `h` use `rot = h` on the left side of the road and `rot = h + pi` on the right side. The box is 0.24 × 0.12 × 0.075 m on a tripod, 0.62 m high in total, sizes eyeballed from photos. Its label is blank; the real ones carry the logo of a timing company.
 - `tent` is a navy 3 × 3 m pop-up tent, 3.1 m high. The roof has no collision, the four legs stop a car. Another colour: change `c` in `_tent`. On the stage this kit comes from, a tent and an extinguisher stood at every marshal point: time control, start and stop [one rally].
+- `countdown` is an upright white plate of 0.54 × 0.9 m, its lower edge 0.22 m above the ground, on a wooden post of 1.2 m, with three, two or one thin black stripe falling to the right [drawn after onboard video, sizes eyeballed]. It stands on the verge.
 - `warning` is a blank yellow plate: print your own text on it. `rail` is a yellow bridge railing, 7 m long, on a concrete edge of 8 m: the concrete sticks out 0.5 m past the last post at both ends (user decision; the size is eyeballed). Both have a collision.
 - `arrows` is a white board of 2.4 x 0.6 m with five red chevrons over its whole height, no black frame, as on Polish roads (drawn after photos, sizes eyeballed).
 - `bench` is a park bench with cast-iron sides, 1.65 × 0.6 × 0.75 m and 264 triangles. People sit facing −Y, the back is at +Y. The length is measured on an orthophoto (±0.1 m), the rest is eyeballed from photos. For a picnic table put two of them 0.8 m from its centre, backs outwards [eyeballed].
@@ -134,7 +173,7 @@ A movable object must not stand partly inside a kerb, a step or an invisible ram
 
 Marks show where cars brake and turn. They are flat strips above the road, without collision and without a cast shadow.
 
-**Only on asphalt. Never on gravel, dirt or grass:** tyres leave no rubber marks there. A mark ends where the asphalt ends, also on a short gravel or dirt patch. Test the surface under every point of every mark, not only the first one. Test what the player sees, not only the base surface: gravel or sand blended over asphalt still counts as asphalt in the mesh data. Setts and smooth concrete slabs are an exception to ask the user about; none on rough hexagonal slabs [user decision, one site].
+**On asphalt, concrete and setts. Never on gravel, dirt or grass:** tyres leave no rubber marks there. None on rough hexagonal slabs [user decision, one site]. A mark ends where the hard surface ends, also on a short gravel or dirt patch. Test the surface under every point of every mark, not only the first one. Test what the player sees, not only the base surface: gravel or sand blended over asphalt still counts as asphalt in the mesh data. The surface alone is no reason for a mark: the table below decides where.
 
 **Where** [rules set by the user on one site, approved as top-down pictures, not tested in the game]:
 
@@ -164,14 +203,23 @@ Marks show where cars brake and turn. They are flat strips above the road, witho
 
 ## People
 
-- Spectators stand behind the fence or tape, never in front of it. Marshals stand at posts, table, start and STOP.
+- Spectators stand behind the fence or tape, never in front of it. Marshals stand at the time control, start, STOP and posts, on their feet beside the table and clear of the car. Marshals in orange vests, the chief in another colour [one rally]; the regulations ask for a chief who can be recognised.
 - Turn people towards the road, with a random deviation. Vary pose, height and clothes; no even spacing.
 - Clothes match the season.
 - Static people are an Object Block with sway amplitude 0. Their collision: [exporter.md](exporter.md), section 6.
 - Moving marshals and other animations need a step after the export: [post-export.md](post-export.md).
 
+## Banners
+
+- Few and believable: on the fence or tape near start, finish and spectators, facing the road. Copy real places when photos show them.
+- The upper edge stays below the upper edge of the fence; the lower edge stays at least 4 cm above the cap of a low wall [one site]. No post goes through the sheet.
+- A banner never hides a board, a marshal or the view into a corner.
+- Whose logos you may use: "Bundled objects".
+
 ## Check
 
+- Standard event set: every item is placed, or `docs/DECISIONS.md` says why not.
+- Order along the line: time control, waiting car, player's car, start; then finish, STOP, End of Stage.
 - Drive line against every outline: nothing stands in the way of the car except the obstacles you planned.
 - Pairs of boards: angle to the line 90°, same distance along it.
 - Every foot lies on the ground: no gap, not sunk.
