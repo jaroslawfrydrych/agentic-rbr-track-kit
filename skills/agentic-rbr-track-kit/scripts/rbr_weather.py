@@ -7,6 +7,7 @@ Both change the file in place: run it after every export, because the exporter w
 The daylight set gave normal daylight in one weather on one stage [game]; the copies were not driven.
 --all-weathers: writes 32 weathers, 4 times of day (morning, noon, evening, night) x 8 weathers, each = section BASE x a factor for the time x a factor for the weather. BASE is a section of the file, an OVERCAST NOON
 weather that you have checked in the game. It stays as it is and everything is computed from it, so a second run gives the same file. The factors are assumed values, not tested in the game [guess].
+No weather is brighter than BASE, the clear ones only have thinner clouds and a longer view: the user of one overcast stage wanted no overexposed, sunny versions [user decision, one site].
 Sun: degrees, azimuth clockwise from north, height above the horizon. Compute them for the place and date of the stage; there is no default. Noon and night keep the sun of BASE (at night it stands for the moon).
 Beware of a low sun: with the sun about 15 degrees high the car headlights came on in daylight on one stage [game]; they went out after the sun was raised to about 40 degrees AND made stronger. See exporter.md, section 9.
 Shadows are baked for one sun, that of the scene. They do not follow the other times of day."""
@@ -25,14 +26,15 @@ TIMES = {
     'night': dict(fog=(.06, .07, .09), far=.7, ambient=.2, Sun_Intensity=15/85, Extinction=1.4, Inscattering=.6, Mie_Multiplier=3, Terrain_Reflectance=.18, Car_Ambient_Lighting=.7, Car_Diffuse_Lighting=.8,
                   Car_Deep_Shadow_Alpha=0, Car_Shadow_Alpha=0, Character_Lighting=.2, Particle_Lighting=.2)}
 WEATHERS = {   # sky, fog range in metres (None = of BASE), brightness of the fog, SkyboxSaturation, factors
-    'crisp_clear': ('Us_clear', (-500, 15000), .75, 1, dict(Sun_Intensity=1.35, Extinction=2.2, Inscattering=1.7, Rayleigh_Multiplier=.25, Turbidity=.3, Car_Ambient_Lighting=1.3)),
-    'hazy_partcloud': ('Us_partly_clouded', (-500, 7000), .85, .8, dict(Sun_Intensity=1.2, Extinction=2, Inscattering=1.5, Rayleigh_Multiplier=.5, Turbidity=.8, Car_Ambient_Lighting=1.25)),
-    'norain_lightcloud': ('Us_clouded', (-500, 10000), .9, .6, dict(Sun_Intensity=1.1, Extinction=1.5, Inscattering=1.3, Rayleigh_Multiplier=.7, Car_Ambient_Lighting=1.15)),
-    'lightfog_lightcloud': ('Us_clouded02', (0, 280), .9, .3, dict(Sun_Intensity=.95)),
-    'lightrain_lightcloud': ('Us_precipitation_pc', (-200, 1500), .7, .3, dict(Sun_Intensity=.9, Car_Ambient_Lighting=.95, Car_Diffuse_Lighting=.9, Car_Shadow_Alpha=.5)),
+    'crisp_clear': ('Us_partly_clouded', (-500, 15000), .92, .3, {}),
+    'hazy_partcloud': ('Us_partly_clouded', (-500, 7000), .92, .25, {}),
+    'norain_lightcloud': ('Us_clouded', (-500, 10000), .96, .15, {}),
+    'lightfog_lightcloud': ('Us_clouded02', (0, 280), .9, .1, dict(Sun_Intensity=.95)),
+    'lightrain_lightcloud': ('Us_precipitation_pc', (-200, 1500), .7, .1, dict(Sun_Intensity=.9, Car_Ambient_Lighting=.95, Car_Diffuse_Lighting=.9, Car_Shadow_Alpha=.5)),
     'o_norain_heavycloud': ('Us_overcast', None, 1, 0, {}),
     'o_heavyfog_heavycloud': ('Us_overcast02', (0, 110), .8, 0, dict(Sun_Intensity=.8, Car_Ambient_Lighting=.9)),
     'o_heavyrain_heavycloud': ('Us_precipitation', (-200, 600), .55, 0, dict(Sun_Intensity=.7, Car_Ambient_Lighting=.85, Car_Diffuse_Lighting=.8, Car_Shadow_Alpha=.25, Particle_Lighting=.7))}
+BRIGHT = 'Sun_Intensity', 'Inscattering', 'Terrain_Reflectance', 'Car_Ambient_Lighting', 'Car_Diffuse_Lighting', 'Character_Lighting'   # with the fog and ambient colours: never above BASE
 FOG, AMBIENT = ('FogRed', 'FogGreen', 'FogBlue'), ('AmbientRed', 'AmbientGreen', 'AmbientBlue')
 HEAD = re.compile(r'^\[([^\]\r\n]+)\][^\r\n]*(?:\r?\n|$)', re.M)
 
@@ -118,6 +120,7 @@ def all_weathers(s, name, sun):   # -> new text, remarks
         d = list(map(float, x['SunDir'].split()))
         if len(d) != 3 or abs(math.hypot(*d)-1) > 1e-3: sys.exit(f'[{n}]: SunDir {x["SunDir"]} does not have the length 1')
         if any(not 0 <= float(x[k]) <= 1 for k in FOG+AMBIENT): sys.exit(f'[{n}]: a fog or ambient colour is outside 0-1')
+        if d := [k for k in BRIGHT+FOG+AMBIENT if k in base and float(x[k]) > float(base[k])]: sys.exit(f'[{n}] is brighter than [{name}] in {", ".join(d)}: lower the factors in TIMES or WEATHERS')
     for k in WEATHERS:   # noon brightest, night darkest
         for q in ('Sun_Intensity', 'AmbientRed', 'FogRed', 'Car_Ambient_Lighting'):
             x = {t: float(v[n][q]) for n, (t, w) in out.items() if w == k}
@@ -148,6 +151,11 @@ def self_test():
         try: all_weathers(x, n, q)
         except SystemExit: continue
         raise SystemExit(f'accepted a wrong base or sun: {n} {q}')
+    keep = WEATHERS['crisp_clear']; WEATHERS['crisp_clear'] = (*keep[:4], dict(Sun_Intensity=1.35))
+    try: all_weathers(t, '77O_N_norain_heavycloud', sun)
+    except SystemExit as e: assert 'brighter' in str(e), e
+    else: raise SystemExit('accepted a weather brighter than the base')
+    finally: WEATHERS['crisp_clear'] = keep
     assert check([])[0]; print('self-test passed')
 
 

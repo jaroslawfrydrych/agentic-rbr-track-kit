@@ -1,6 +1,6 @@
 """Checks a finished export: are the pacenotes in the .dls the ones you saved, and do the soft collision shapes lie at their objects? Blender is not needed.
 Usage: rbr_check_export.py [FOLDER] [--notes FILE.ini] | --self-test     (exit code 1 = something is wrong)
-FOLDER: an export; default the newest track-*_O.dls under model/export. --notes: default the newest pacenotes/*.ini; without any file the notes are not compared.
+FOLDER: an export; default the folder of the newest track-*_?.dls under model/export; the letter is the tint set (M, N, E, O) and every one is checked. --notes: default the newest pacenotes/*.ini; without any file the notes are not compared.
 Notes: type, flag and distance must agree (0.02 m; 3 m for the events 21-24; the place of the end of the stage, type 24, may differ on purpose and is only printed).
 Soft shapes: the centre must be within 1 m of its object. A shape without a parent Empty gets its centre in world coordinates and stands somewhere else in the game."""
 import argparse, collections, pathlib, re, struct, sys
@@ -60,15 +60,18 @@ if __name__ == '__main__':
     from rbr_config import load
     from rbr_pacenotes import read_ini, table
     cfg = load(); new = lambda f: max(f, key=lambda p: p.stat().st_mtime, default=None); base = pathlib.Path(a.folder or cfg.path('model/export'))
-    dls = new(base.rglob('track-*_O.dls')); ini = pathlib.Path(a.notes) if a.notes else new(pathlib.Path(cfg.path('pacenotes')).glob('*.ini'))
-    if not dls: sys.exit(f'{base}: no track-*_O.dls, export the stage first')
+    dls = new(base.rglob('track-*_[MNEO].dls')); ini = pathlib.Path(a.notes) if a.notes else new(pathlib.Path(cfg.path('pacenotes')).glob('*.ini'))
+    if not dls: sys.exit(f'{base}: no track-*_?.dls, export the stage first')
     if ini and not ini.is_file(): sys.exit(f'{ini}: no such file')
-    trk = dls.with_suffix('.trk'); print(dls.parent); ok = True
-    if not trk.is_file(): sys.exit(f'{trk.name} is missing beside {dls.name}')
-    try: got = table(dls.read_bytes()); want = read_ini(ini.read_bytes()) if ini else None
-    except (ValueError, struct.error) as e: sys.exit(f'cannot read the notes: {e}')
-    if ini:
-        D = compare(want, got); ok = not D; end = [[m for t, _, m in x if t == 24] for x in (want, got)]; print(f'notes: {ini.name} {len(want)}, export {len(got)}, {len(D)} differences; end of stage {end[0]} in the file, {end[1]} in the export')
-        for d in D[:20]: print('ERROR', d)
-    else: print(f'notes: {len(got)} in the export, no saved file in pacenotes/ to compare')
-    if not check_soft(trk.read_bytes()) or not ok: sys.exit(1)
+    print(dls.parent); ok = True
+    for dls in sorted(dls.parent.glob(dls.stem[:-1]+'[MNEO].dls')):
+        trk = dls.with_suffix('.trk'); print(dls.stem)
+        if not trk.is_file(): sys.exit(f'{trk.name} is missing beside {dls.name}')
+        try: got = table(dls.read_bytes()); want = read_ini(ini.read_bytes()) if ini else None
+        except (ValueError, struct.error) as e: sys.exit(f'cannot read the notes: {e}')
+        if ini:
+            D = compare(want, got); ok &= not D; end = [[m for t, _, m in x if t == 24] for x in (want, got)]; print(f'notes: {ini.name} {len(want)}, export {len(got)}, {len(D)} differences; end of stage {end[0]} in the file, {end[1]} in the export')
+            for d in D[:20]: print('ERROR', d)
+        else: print(f'notes: {len(got)} in the export, no saved file in pacenotes/ to compare')
+        ok &= check_soft(trk.read_bytes())
+    if not ok: sys.exit(1)

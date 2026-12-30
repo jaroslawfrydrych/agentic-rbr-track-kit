@@ -6,9 +6,10 @@ import pathlib, re, sys, tempfile, zipfile
 
 def pack(root, version, src=None):
     if not re.fullmatch(r'(0|[1-9]\d*)(\.(0|[1-9]\d*)){2}', version): raise ValueError('version: three numbers such as 0.19.0')
-    out = pathlib.Path(root)/'model/export'; src = pathlib.Path(src) if src else out/'stage'; trk = list(src.glob('**/track-*_O.trk'))
-    if len(trk) != 1: raise ValueError(f'{len(trk)} finished tracks in {src}, one is needed. Run the full export first'+(' (the trial export has a temporary id and is never packed)' if (out/'trial').is_dir() else ''))
-    d = trk[0].parent; ident = re.fullmatch(r'track-(\d+)_O\.trk', trk[0].name)[1]
+    out = pathlib.Path(root)/'model/export'; src = pathlib.Path(src) if src else out/'stage'; trk = sorted(src.glob('**/track-*_[MNEO].trk'))   # one file for each tint set
+    n = len({(x.parent, x.stem[:-2]) for x in trk})
+    if n != 1: raise ValueError(f'{n} finished tracks in {src}, one is needed. Run the full export first'+(' (the trial export has a temporary id and is never packed)' if (out/'trial').is_dir() else ''))
+    d = trk[0].parent; ident = re.fullmatch(r'track-(\d+)_[MNEO]\.trk', trk[0].name)[1]
     if ident == '9999' or d == src: raise ValueError(f'{d}: not a full export of this kit')
     z = out/f'{d.name}_v{version}.zip'
     if z.exists(): raise ValueError(f'{z.name} already exists, raise the version')
@@ -33,7 +34,9 @@ def self_test():
         bad('1.0.0'); d.mkdir(parents=True); (d/'track-12_O.trk').write_text('x'); (d/'.DS_Store').write_text(''); bad('1.0')
         z = pack(r, '1.0.0'); assert z.name == '12-My Stage_v1.0.0.zip' and zipfile.ZipFile(z).namelist() == ['Maps/12-My Stage/track-12_O.trk']; bad('1.0.0')
         c = r/'model/export/people/12-My Stage'; c.mkdir(parents=True); (c/'track-12_O.trk').write_text('y'); z = pack(r, '1.0.2', c.parent); assert zipfile.ZipFile(z).read('Maps/12-My Stage/track-12_O.trk') == b'y' and z.parent == r/'model/export'
-        (d/'track-12_O.trk').rename(d/'track-9999_O.trk'); bad('1.0.1')
+        (d/'track-12_O.trk').rename(d/'track-12_N.trk'); pack(r, '1.0.3'); (d/'track-12_E.trk').write_text('x'); pack(r, '1.0.4')   # another tint set, two tint sets
+        (d/'track-13_E.trk').write_text('x'); bad('1.0.5'); (d/'track-13_E.trk').unlink(); (d/'track-12_E.trk').unlink()
+        (d/'track-12_N.trk').rename(d/'track-9999_N.trk'); bad('1.0.1')
     print('self-test ok')
 
 if __name__ == '__main__':
