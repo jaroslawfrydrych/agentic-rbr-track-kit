@@ -1,6 +1,6 @@
 """Writes a small invented stage (about 700 m: asphalt with kerb and pavement, then gravel) to try the whole pipeline without any downloads.
 Usage: rbr_demo.py NEW_EMPTY_FOLDER     Everything in it is made up: it proves that the tools run, not that a stage looks right."""
-import json, pathlib, sys, numpy as np
+import json, pathlib, sys, numpy as np, rbr_build
 
 def main(out):
     d = pathlib.Path(out)
@@ -19,6 +19,7 @@ def main(out):
     z = 100+3*np.sin(q[:, 0]/120)+.012*q[:, 1]+.12*((s > 3) & (q[:, 0] < 300))*(s < 40)   # 12 cm kerb on the left side
     z += np.where(abs(s) > 8, .4*np.sin(q[:, 0]/17)*np.sin(q[:, 1]/13)*np.clip((abs(s)-8)/20, 0, 1), 0)+rng.normal(0, .02, len(q))
     np.save(d/'model/ground.npy', np.c_[q, z].astype('float32')); print(f'{d}: stage.json, surfaces.geojson, line.csv, ground.npy ({len(q)} points)')
+    rbr_build.init(d)   # the Build buttons of the 3D preview work on the demo too
 
 if __name__ == '__main__':
     main(sys.argv[1]) if len(sys.argv) == 2 else sys.exit(__doc__)

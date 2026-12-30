@@ -182,11 +182,11 @@ def static_box(name, x, y, z, length, width, height, rot=0., physics='METAL_BARR
     return static_shape(name, _boxes[k], physics, (x, y, z), rot)
 
 
-def soft_collision(name, x, y, z, radius, height, physics='BENDABLE_TREE'):
+def soft_collision(name, x, y, z, radius, height, physics='BENDABLE_TREE', coll='collisions'):
     """Bendable volume (hedge, young tree) standing on z. No soft hedge is confirmed in game: on one site the shapes were misplaced, so only the fixed trunks were surely there.
     The place is on a parent Empty: without one the exporter writes the centre in world coordinates, far from the instance."""
-    p = add_object('soft_place_'+name, None, (x, y, z+height/2), coll='collisions'); p.empty_display_size = .1
-    o = add_object('soft_'+name, None, coll='collisions'); o.parent = p; o.empty_display_type = 'CUBE'; o.empty_display_size = 1; o.scale = (radius, radius, height/2)  # a SPHERE keeps only one radius in the .trk
+    p = add_object('soft_place_'+name, None, (x, y, z+height/2), coll=coll); p.empty_display_size = .1
+    o = add_object('soft_'+name, None, coll=coll); o.parent = p; o.empty_display_type = 'CUBE'; o.empty_display_size = 1; o.scale = (radius, radius, height/2)  # a SPHERE keeps only one radius in the .trk
     o.rbr_object_settings.soft_collision = True; o.rbr_object_settings.collision_physics.physics = physics; return o
 
 

@@ -36,7 +36,7 @@ What each script does, which files connect them, and how to write a script for o
 | `rbr_classes` | raster of surface classes | `surfaces.geojson` | `classes.npz`, preview PNG | Python |
 | `rbr_mesh` | ground mesh | `classes.npz`, `ground.npy`; optional `line.csv`, `bumps.csv`, kerb CSV | `mesh.npz`, `mesh_gaps.csv` | Python, starts Blender itself |
 | `rbr_textures` | draw plain textures, no photos needed | season | `model/textures/`, `model/grip_masks/` | Python |
-| `rbr_grip` | which part of a ground texture has which grip (16 x 16 maps), live page with `--watch` | `grip_masks/`, `stage.json` | `grip.json`, `grip.html`, `grip.js` | Python |
+| `rbr_grip` | which part of a ground texture has which grip (16 x 16 maps), live page with `--watch` | `grip_masks/`, `stage.json`; optional `sources/route/grip_paint.json` | `grip.json`, `grip.html`, `grip.js` | Python |
 | `rbr_surface` | UVs, blending and colour of the ground | `mesh.npz`, `classes.npz`; optional orthophoto (brightness only) | `surface.npz`, entries in `materials.json` | Python |
 | `rbr_scatter` | place listed trees and bushes, grass tufts along the verge | `mesh.npz`, `sources/route/plants.csv` | `objects_plants.npz` | Python |
 | `rbr_backdrop` | distant surroundings, joined to the mesh border | `mesh.npz`; optional terrain model | `objects_backdrop.npz` | Python |
@@ -62,17 +62,20 @@ What each script does, which files connect them, and how to write a script for o
 | `rbr_check_overlap` | objects that cut into the road, float or are sunk | `stage.blend` | text, exit code | Blender |
 | `rbr_check_foliage` | leaves, branches and other visible parts in the space of the car, along the line | `stage.blend` | text, exit code | Blender |
 | `rbr_weather` | checks that every weather has light values, a sky and daylight; `--fill` and `--daylight` repair a file | exported `TrackSettings*.ini` | the same file, only with an option | Python |
-| `rbr_preview` | 3D preview in the web browser, with notes; see below | `stage.json`, a copy of `stage.blend`, exported `TrackSettings*.ini` | `notes/*.md`, `tools/preview/` | Python, Node.js 20+, Blender |
+| `rbr_pacenotes` | put saved pacenotes into a finished export; `--to FOLDER` | newest `pacenotes/*.ini` or a given file | the exported `track-*_O.dls` | Python |
+| `rbr_zip` | pack the full export for the game PC | `model/export/stage` | `model/export/*_v<version>.zip` | Python |
+| `rbr_build` | run a list of steps; `--list`, `--init` | `tools/build.json` | what the steps write, `model/build_logs/` | Python, starts Blender itself |
+| `rbr_preview` | 3D preview in the web browser: notes, grip painting, pacenotes, build buttons; see below | `stage.json`, a copy of `stage.blend`, the last export, `model/grip.json` | `notes/*.md`, `sources/route/grip_paint.json`, `pacenotes/*.ini`, `tools/preview/` | Python, Node.js 20+, Blender |
 
 ## 3D preview and notes
 
 `python SKILL/scripts/rbr_preview.py [PROJECT] [--port 5180] [--open]` serves the stage on `http://localhost:5180`, on this computer only. It runs until Ctrl+C, so start it in the background. Keys and views: `README.md` of the kit's repository, or the Help button.
 
 - It copies `assets/preview/` to `tools/preview/` and replaces it on every start. Do not edit it there.
-- It never writes the `.blend`. After `rbr_scene` the page shows a button that loads the new scene.
+- The page never writes the `.blend`; only a Build task that the user starts does. After `rbr_scene` the page shows a button that loads the new scene.
 - The fog list needs an export with noon weathers. After `rbr_export --trial` alone it can be empty: run `rbr_weather FILE --fill` [measured on the demo].
 - The brake wall is drawn above the ground to be visible. In the export it is flat at height 0, see [exporter.md](exporter.md), section 5.
-- It has no editing of grip or pacenotes and no build buttons.
+- Layers follow the names of collections. Put road markings in `painted_lines` and soft collisions that guard short cuts in `shortcut_zones` (`lib.soft_collision(..., coll='shortcut_zones')`): each gets its own checkbox. Without such objects the checkbox is hidden.
 - Run on macOS only so far; Windows and Linux are unverified.
 
 **Notes.** One file per session, `notes/<date>_<n>.md`. Each note has a heading `## <n> · open` or `· done`, the place in local coordinates and in the project CRS, metres from the start, the side of the driveline, the object under the click, and the text after `>`. When the user asks you to do the notes:
@@ -81,6 +84,35 @@ What each script does, which files connect them, and how to write a script for o
 2. Make the change in the source data or script, not in the `.blend`: the next `rbr_scene` would remove it.
 3. Change `open` to `done` in the heading and add `- Done: what and in which file`. Leave the user's text as it is.
 4. A note you cannot do stays `open`, with your question to the user.
+
+### Surfaces panel
+
+The user paints cells of the 16 x 16 grip maps. The page saves only the painted cells to `sources/route/grip_paint.json`; the format is in the docstring of `rbr_grip.py`. `rbr_grip` puts them on top of the maps, then the scene and the export must run again. The panel needs `model/grip.json`. A painted cell belongs to the texture, so it repeats everywhere that texture is used: for one place on the road use another texture or class.
+
+### Pacenotes panel
+
+- It opens the newest `pacenotes/*.ini` or, without one, the notes of the last export. No export yet: no notes. Each save is a new file in the format of the NGPCarMenu plugin, see [post-export.md](post-export.md).
+- Start, splits, finish and end of stage come from the driveline and cannot be moved here.
+- The next export takes the newest file. For the notes alone use the task *Pacenotes only*.
+- The built-in list knows only the common calls. For all calls of a codriver the **user** copies the text files of the Pacenote plugin pack from their own game. Never add a pack to the kit or to a published project: it belongs to its author. New projects have `pacenotes/codrivers/` in `.gitignore`; add that line in an older one.
+
+```
+pacenotes/codrivers/<any name>/config/packages/     Descriptive.ini, Extended.ini, corners/...
+pacenotes/codrivers/<any name>/language/packages/   strings.ini, corners/strings.ini, ...
+```
+
+Keep the subfolders as they are in the pack; sounds are not needed. Start the preview again and choose the name under Codriver. A number that no list knows is shown as unknown and is kept when you save.
+
+### Build panel and `tools/build.json`
+
+The buttons are the tasks of `tools/build.json`. `rbr_init` and `rbr_demo` write the default file; in an older project run `rbr_build.py --init`. Without the file the panel has only Refresh.
+
+- **Add the site scripts of the project** in the right place, for example `"python tools/posts.py"` before `"python rbr_collision_objects"`. The default tasks do not know them. Compare the list with what you really ran, before the user presses a button.
+- A step is `python NAME OPTIONS` or `blender NAME OPTIONS`. NAME is a script of the kit without `.py`, or a path in the project. No shell.
+- Set `"changes_scene": true` for every task that writes the `.blend`: the page then asks first.
+- A failed step stops the task. A script with `check` in its name only warns. Read the texts in `model/build_logs/<task>/`.
+- `python SKILL/scripts/rbr_build.py TASK` runs the same task without the page. `zip` needs `--version X.Y.Z` and refuses the trial export.
+- The default tasks: `full`, `scene` (without terrain), `export`, `trial`, `pacenotes`, `zip`.
 
 ## Try it without data
 
@@ -96,7 +128,7 @@ python SKILL/scripts/rbr_check_mesh.py
 
 The last command must end with exit code 0 and show 0 for every defect. If not, solve that first.
 
-`SKILL` is the skill folder. Ground points are already in the demo. Then run, in this order: `rbr_textures`, `rbr_grip`, `rbr_surface`, `rbr_scatter --tufts`, `rbr_backdrop`, `rbr_line`, `rbr_collision_objects`, `rbr_check_walls`, and in Blender `rbr_scene`, `rbr_check_drive`, `rbr_check_overlap`, `rbr_check_foliage`, `rbr_export --trial`, `rbr_shadows`, `rbr_export --trial`, `rbr_view`; last in Python `rbr_weather FILE --fill` on the exported `TrackSettings` file. This chain was run on a new demo folder on 2026-12-29, with all bundled objects, with 0 export errors and 0 warnings; the project folder grew to about 160 MB [measured]. With `rbr_grip` in the chain it was run again on 2026-12-30, without the bundled objects: 0 errors, 0 warnings, and the maps are in the exported `.mat` file [measured]. The same day it was run with the soft brake wall: 0 errors, 0 warnings, all 477 pairs of the wall right [measured]. The whole chain was also run that day with all bundled objects, including the countdown boards: 0 errors, 0 warnings [measured]. On 2026-12-30 the 3D preview was opened on such a demo on macOS: views, layers, brake wall and notes worked [measured]. The demo has no buildings, tapes, spectators or replay cameras, so those layers were not tried there. To see all bundled objects there, write `import rbr_assets as A; A.demo(lib, ground)` into `tools/scene_extra.py` before `rbr_scene`, and run `rbr_check_overlap` with `--ignore banner_`.
+`SKILL` is the skill folder. Ground points are already in the demo. Then run, in this order: `rbr_textures`, `rbr_grip`, `rbr_surface`, `rbr_scatter --tufts`, `rbr_backdrop`, `rbr_line`, `rbr_collision_objects`, `rbr_check_walls`, and in Blender `rbr_scene`, `rbr_check_drive`, `rbr_check_overlap`, `rbr_check_foliage`, `rbr_export --trial`, `rbr_shadows`, `rbr_export --trial`, `rbr_view`; last in Python `rbr_weather FILE --fill` on the exported `TrackSettings` file. This chain was run on a new demo folder on 2026-12-29, with all bundled objects, with 0 export errors and 0 warnings; the project folder grew to about 160 MB [measured]. With `rbr_grip` in the chain it was run again on 2026-12-30, without the bundled objects: 0 errors, 0 warnings, and the maps are in the exported `.mat` file [measured]. The same day it was run with the soft brake wall: 0 errors, 0 warnings, all 477 pairs of the wall right [measured]. The whole chain was also run that day with all bundled objects, including the countdown boards: 0 errors, 0 warnings [measured]. On 2026-12-30 the 3D preview was opened on such a demo on macOS: views, layers, brake wall and notes worked [measured]. The demo has no buildings, tapes, spectators or replay cameras, so those layers were not tried there. The same day the tasks `full`, `scene`, `export`, `trial`, `pacenotes` and `zip` ran on demo folders on macOS; a painted cell was in the exported `.mat` and the edited notes were in the `.dls` [measured, not tested in the game]. After `rbr_demo` you can run the whole chain up to the shadows with one command: `rbr_build.py full`. To see all bundled objects there, write `import rbr_assets as A; A.demo(lib, ground)` into `tools/scene_extra.py` before `rbr_scene`, and run `rbr_check_overlap` with `--ignore banner_`.
 
 `--trial` exports with the temporary id 9999 to `model/export/trial`. Never publish that package.
 
@@ -117,6 +149,9 @@ Local coordinates: X = E - origin E, Y = N - origin N, Z = height, in metres. Fi
 | `sources/route/walls.csv` | optional; `E,N`, the hard outer edge of the brake wall, in any direction; it must enclose the whole driven line, or `rbr_check_walls` stops |
 | `sources/route/collision_manual.csv` | optional; `E,N,length,width,height,rotation,kind`: your own collision shapes. Metres, degrees counter-clockwise from east, height above the ground up to 4 m. `kind`: `METAL_BARRIER`, `TREE`, `METAL_POLE`, or `SOFT` (an unrotated box, `width` is its side) |
 | `sources/route/plants.csv` | optional; `E,N,kind,height_m,source`; kinds are listed in `rbr_scatter.py` |
+| `sources/route/grip_paint.json` | optional; grip cells painted by hand, written by the Surfaces panel of `rbr_preview` |
+| `pacenotes/*.ini` | optional; saved pacenotes, the newest one goes into the export |
+| `tools/build.json` | tasks of `rbr_build` and of the Build panel: `label`, `about`, `group` (`scene` or `game`), `changes_scene`, `steps` |
 | `model/grip_masks/NAME.png` | for your own ground picture that shows two surfaces: black = first, green = dirty middle, red = second. Save it after the texture. `rbr_textures` writes the masks of its own textures. The three names go to `stage.json`: `"grip": {"NAME": [first, middle, second]}` |
 | `model/materials.json` | exceptions for materials, see below; `rbr_surface` adds entries for the ground |
 
@@ -140,8 +175,6 @@ Default surface classes: `grass`, `asphalt`, `concrete`, `paving`, `pavement`, `
 | the same, optional | `sway` (n,3): amplitude, frequency, phase per vertex, for `OBJECT_BLOCK` materials; without it the object stands still |
 | the same, for copies | `inst` (k,6): index in `protos`, x, y, z, rotation, scale; `protos`: names of the copied objects |
 | `model/collision_objects.npz` | `boxes` (k,8): x, y, z of the bottom, length, width, height, rotation, kind; `soft` (j,5): x, y, z, radius, height; `bushes` (i,5): x, y, z of the ground, half side of the soft box, height; `rbr_scene` makes a trunk and a soft box from each; `kinds`: optional physics names, `kind` is the index. Written anew on every run: put your own shapes in `collision_manual.csv` |
-
-`rbr_preview` writes no arrays: only `notes/*.md` and its own copy in `tools/preview/`.
 
 - `m` is the number of triangles. Arrays with (m,3,...) hold one value for each triangle corner.
 - Rotations are in radians about Z.
@@ -216,6 +249,8 @@ Heavy work with OpenCV or SciPy belongs in a normal Python script that writes a 
 | one object group | its script, collision, scene, overlap and drive checks, shadows |
 | `materials.json` | scene, shadows |
 | the picture of a ground texture | `rbr_grip`, scene, shadows, export |
+| `grip_paint.json` | `rbr_grip`, scene, shadows, export (tasks `scene`, then `export`) |
+| pacenotes only | `rbr_pacenotes` |
 | the picture of another texture | export; the scene too if transparency was added or removed |
 | `physical` or `grip` names in `stage.json` | `rbr_grip`, `rbr_surface`, scene, shadows, export |
 | weather in `scene_extra.py` | scene, shadows, export |

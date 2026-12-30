@@ -3,9 +3,9 @@ import * as THREE from 'three'
 THREE.Object3D.DEFAULT_UP.set(0, 0, 1)
 
 export const WARSTWY = [
-  ['Stage', [['linia', 'Driveline', '#e8622c'], ['trasa', 'Tyres, signs, equipment'], ['tasmy', 'Tapes'], ['kibice', 'Spectators'], ['kamery', 'Replay cameras', '#6ff3ff']]],
-  ['Surroundings', [['teren', 'Terrain and surfaces'], ['budynki', 'Buildings'], ['zielen', 'Trees and bushes'], ['otoczenie', 'Fences, lamps, stairs'], ['tlo', 'Distant background']]],
-  ['Collisions', [['kol_stale', 'Hard: walls, posts, fences', '#d8352a'], ['kol_ruchome', 'Movable: tyres, signs', '#e79a12'], ['kol_miekkie', 'Soft: bushes, people', '#2f9e5b'], ['kol_niewidoczne', 'Invisible surface', '#2f6fe0'], ['brake_wall', 'Brake wall', '#b02a8f']]],
+  ['Stage', [['linia', 'Driveline', '#e8622c'], ['opis', 'Pacenotes', '#212a3a'], ['trasa', 'Tyres, signs, equipment'], ['tasmy', 'Tapes'], ['kibice', 'Spectators'], ['kamery', 'Replay cameras', '#6ff3ff']]],
+  ['Surroundings', [['teren', 'Terrain and surfaces'], ['linie', 'Painted lines'], ['budynki', 'Buildings'], ['zielen', 'Trees and bushes'], ['otoczenie', 'Fences, lamps, stairs'], ['tlo', 'Distant background']]],
+  ['Collisions', [['kol_stale', 'Hard: walls, posts, fences', '#d8352a'], ['kol_ruchome', 'Movable: tyres, signs', '#e79a12'], ['kol_miekkie', 'Soft: bushes, people', '#2f9e5b'], ['kol_strefy', 'Shortcut zones', '#0f9fb5'], ['kol_niewidoczne', 'Invisible surface', '#2f6fe0'], ['brake_wall', 'Brake wall', '#b02a8f']]],
 ]
 export const NAZWY = Object.fromEntries(WARSTWY.flatMap(([, w]) => w.map(([id, n]) => [id, n])))
 const KOLORY = Object.fromEntries(WARSTWY.flatMap(([, w]) => w.map(([id, , k]) => [id, k])))
@@ -66,6 +66,7 @@ export async function wczytaj(anizotropia, postep, odrysuj) {
       atr('uv', Float32Array, 2); if (g.t2) atr('uv2', Float32Array, 2); atr('kolor', Uint8Array, 4, true)
       const alfa = dane.tekstury[g.t1].alfa
       mat = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: { ...MG, t1: { value: tekstura(g.t1) }, t2: { value: g.t2 ? tekstura(g.t2) : null } }, defines: { ...(g.t2 && { DWIE: 1 }), ...(alfa && { ALFA: 1 }) }, side: THREE.DoubleSide, alphaToCoverage: alfa })
+      if (g.warstwa === 'linie') Object.assign(mat, { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 })
     } else mat = g.warstwa.startsWith('kol_') || g.warstwa === 'brake_wall' ? bryla(KOLORY[g.warstwa], 0.45) : bryla(g.warstwa === 'tasmy' ? '#e2432f' : KOLORY[g.warstwa] ?? '#8a8f96', 1)
     const m = new THREE.Mesh(bg, mat); m.frustumCulled = false; m.matrixAutoUpdate = false; if (mat.transparent) m.renderOrder = 5
     scena.add(m); (siatki[g.warstwa] ??= []).push(m)
@@ -151,7 +152,7 @@ export async function wczytaj(anizotropia, postep, odrysuj) {
   }
   const opis = (ob, p) => { const [nazwa, warstwa, fizyka] = dane.obiekty[ob]; return { ob, nazwa, warstwa, fizyka, p } }
 
-  return { dane, scena, L, traf, podswietl, mgla: (w) => { if (w) MG.mgK.value.copy(w.kolor); MG.mgZ.value.set(...(w ? [w.od, w.do] : [1e9, 2e9])) }, pokazWarstwe: (id, tak) => { for (const m of siatki[id] ?? []) m.visible = tak; odrysuj() }, skala, drzewoObok: (x, y, z) => { const d = drzewoObok(x, y, z); return d && opis(d.ob, d.p) } }
+  return { dane, scena, L, jest: (w) => !!siatki[w], traf, podswietl, mgla: (w) => { if (w) MG.mgK.value.copy(w.kolor); MG.mgZ.value.set(...(w ? [w.od, w.do] : [1e9, 2e9])) }, pokazWarstwe: (id, tak) => { for (const m of siatki[id] ?? []) m.visible = tak; odrysuj() }, skala, drzewoObok: (x, y, z) => { const d = drzewoObok(x, y, z); return d && opis(d.ob, d.p) } }
 }
 
 function linia({ p, m, start, meta, stop }) {

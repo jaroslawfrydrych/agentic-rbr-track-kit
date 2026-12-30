@@ -74,9 +74,9 @@ Instrukcje dla agentów są po angielsku, ale agent rozmawia z Tobą w Twoim ję
 
 ## Podgląd 3D w przeglądarce
 
-Szybki sposób, żeby obejrzeć trasę i wskazać poprawki, bez Blendera i bez gry. Działa tylko na Twoim komputerze.
+Szybki sposób, żeby obejrzeć trasę, wskazać poprawki, namalować przyczepność, poprawić opis pilota i uruchomić budowanie, bez otwierania Blendera i gry. Działa tylko na Twoim komputerze.
 
-Przykładowy projekt Służewiec w podglądzie. Zrzuty pochodzą z własnej wersji narzędzia w tym projekcie: przycisków Surfaces, Pacenotes i Build nie ma w kicie.
+Przykładowy projekt Służewiec w podglądzie.
 
 | ![Widok z góry z trasą i metrami](docs/images/preview-top.jpg) | ![Lot: trylinka i krawężniki](docs/images/preview-fly.jpg) |
 |---|---|
@@ -86,9 +86,9 @@ Przykładowy projekt Służewiec w podglądzie. Zrzuty pochodzą z własnej wers
 
 ![Surfaces: przyczepność jednej tekstury, kratka po kratce](docs/images/preview-surfaces.jpg)
 
-Surfaces, tylko w wersji ze Służewca: przyczepność jednej tekstury, kratka po kratce. Żółty to gruby asfalt, czerwony to szuter w ubytkach.
+Surfaces: przyczepność jednej tekstury, kratka po kratce. Żółty to gruby asfalt, czerwony to szuter w ubytkach.
 
-**Co potrzeba:** Node.js 20 lub nowszy z npm ([nodejs.org](https://nodejs.org)), Blender 5.3.x z dodatkiem RBR Track Exporter oraz projekt ze `stage.json` i zbudowaną sceną `model/stage.blend`. Pierwsze uruchomienie pobiera three.js i trzy czcionki, więc raz potrzebny jest internet.
+**Co potrzeba:** Node.js 20 lub nowszy z npm ([nodejs.org](https://nodejs.org)), Blender 5.3.x z dodatkiem RBR Track Exporter oraz projekt ze `stage.json`. Nie masz jeszcze sceny (`model/stage.blend`)? Zbuduj ją w panelu Build albo poproś agenta o trasę demo. Pierwsze uruchomienie pobiera three.js i trzy czcionki, więc raz potrzebny jest internet.
 
 **Jak uruchomić:** powiedz agentowi *„Otwórz podgląd 3D”* albo wpisz w folderze projektu:
 
@@ -103,8 +103,15 @@ Jeśli agent trzyma skille w `.agents/skills/`, podaj w poleceniu ten folder. W 
 - widok z góry, swobodny lot i przejazd po trasie: klawisze 1, 2, 3; ruch strzałkami, z Shift pięć razy szybciej; Space rusza i zatrzymuje,
 - warstwy (L): kolizje, brake wall, driveline, taśmy, rośliny, kamery powtórek i inne,
 - uwagi (U): klikasz miejsce i piszesz, co poprawić. Uwaga trafia do `notes/*.md` ze współrzędnymi i metrem trasy. Potem mówisz agentowi: *„Wykonaj otwarte uwagi”*,
+- Surfaces (4): malujesz przyczepność tekstury na siatce 16 x 16. Build z tego korzysta: uruchom *Scene without terrain*, potem eksport,
+- Pacenotes (O): opis pilota na trasie i na liście; zmieniasz, dodajesz, zapisujesz. Żeby widzieć nazwy komend swojego pilota, raz skopiuj do projektu pliki tekstowe jego paczki ([jak, po angielsku](skills/agentic-rbr-track-kit/references/scripts.md#pacenotes-panel)). Kit nie zawiera żadnej paczki,
+- Build (B): przyciski do przebudowy sceny, eksportu do gry, podmiany samego opisu w ostatnim eksporcie i spakowania zipa. Widać każdy krok i można go zatrzymać. Zip kopiujesz sam: narzędzie nigdy nie pisze do katalogu gry,
 - mgła z pogód południowych ostatniego eksportu, kompas, mapka.
 
-Podgląd czyta kopię sceny i nie zmienia pliku `.blend` ani eksportu. Zapisuje tylko `notes/` i własny folder `tools/preview/`, który przy każdym starcie jest zastępowany. Nie edytuje przyczepności ani opisu pilota i nie uruchamia budowania.
+Oglądanie, malowanie i pisanie nie zmieniają pliku `.blend` ani eksportu. Robi to dopiero build, który sam uruchomisz. **Przebudowa tworzy scenę od zera**, więc ręczne zmiany z Blendera przepadają; trzymaj je w skryptach projektu. Panel pyta o zgodę, zanim to zrobi.
+
+Zapisy trafiają do `notes/`, `sources/route/grip_paint.json` i `pacenotes/`. Własny folder narzędzia `tools/preview/` jest przy każdym starcie zastępowany.
+
+Kroki budowania są w `tools/build.json`. Nowy projekt dostaje ten plik od razu. W starszym poproś agenta, żeby go dodał razem ze skryptami projektu.
 
 Licencja: [GPL-3.0-or-later](LICENSE). Logotypy i znaki firmowe w `assets/objects/` należą do ich właścicieli.
