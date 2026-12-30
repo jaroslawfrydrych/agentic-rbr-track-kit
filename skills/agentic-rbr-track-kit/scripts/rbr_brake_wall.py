@@ -1,5 +1,5 @@
 """Brake wall: width of its soft zone, and a check of the exported one. Only numpy, so it also runs inside Blender.
-Usage: python scripts/rbr_brake_wall.py STAGE_O.col [...] | --self-check
+Usage: python scripts/rbr_brake_wall.py STAGE_?.col [...] | --self-check
 The game stores the wall as pairs of points. OUTER is the hard stop: the points of the curve. INNER is where the resistance starts; it must lie INSIDE the loop, towards the road.
 Prints for each file: pairs, how many inner points are inside, thickness min/median/max. Exit code 1 = inner points outside the loop, or folded pairs. rbr_scene_lib and rbr_export use this module."""
 import os, sys

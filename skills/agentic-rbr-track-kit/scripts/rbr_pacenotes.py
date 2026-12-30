@@ -1,7 +1,7 @@
 """Puts the newest saved pacenotes (pacenotes/*.ini, written by the Pacenotes panel of rbr_preview.py or by the RallySimFans editor) into a finished export. Blender is not needed.
 Usage: rbr_pacenotes.py [FILE.ini] [--to FOLDER] [--if-saved] | rbr_pacenotes.py --self-test
        rbr_pacenotes.py FILE.ini --move-from OLD_LINE.npz --out NEW.ini [--window 25]
---to: the export folder; without it the newest track-*_O.dls under model/export. --if-saved: no saved notes is not an error (for the steps of an export).
+--to: the export folder; without it the folder of the newest track-*_?.dls under model/export; the letter is the tint set (M, N, E, O) and all of them get the notes. --if-saved: no saved notes is not an error (for the steps of an export).
 Start, finish, split and end of stage (types 21-24) always stay as exported. If those of the notes lie more than 3 m elsewhere, the line was changed after the notes were written: nothing is written, open the notes in the panel and save them again.
 Only a new table at the end of the .dls, its counter and its pointer change; a second run is safe. Calls of a codriver pack that the player does not have stay silent.
 --move-from: the driving line changed after FILE.ini was written. OLD_LINE.npz = a copy of model/line.npz from before the change. Each note goes to the nearest point of the present model/line.npz, so it stays
@@ -118,8 +118,8 @@ if __name__ == '__main__':
     if not ini:
         if a.if_saved: print('no saved pacenotes in pacenotes/, the export keeps its own'); sys.exit()
         sys.exit('no saved pacenotes: save them in the Pacenotes panel first, or copy an .ini into pacenotes/')
-    dls = max((root/(a.to or 'model/export')).glob('**/track-*_O.dls'), key=age, default=None)
-    if not dls: sys.exit('no finished export (track-*_O.dls): run an export first')
-    try: new, n = insert(dls.read_bytes(), read_ini(ini.read_bytes()))
+    dls = max((root/(a.to or 'model/export')).glob('**/track-*_[MNEO].dls'), key=age, default=None)
+    if not dls: sys.exit('no finished export (track-*_?.dls): run an export first')
+    try: new = {f: insert(f.read_bytes(), read_ini(ini.read_bytes())) for f in sorted(dls.parent.glob(dls.stem[:-1]+'[MNEO].dls'))}   # all are computed before the first one is written
     except (ValueError, struct.error) as e: sys.exit(f'{ini.name}: {e}')
-    part = dls.with_suffix('.part'); part.write_bytes(new); part.replace(dls); print(f'{n} pacenotes from {ini.name} are in {dls.relative_to(root) if root in dls.parents else dls}')
+    for dls, (b, n) in new.items(): part = dls.with_suffix('.part'); part.write_bytes(b); part.replace(dls); print(f'{n} pacenotes from {ini.name} are in {dls.relative_to(root) if root in dls.parents else dls}')

@@ -66,7 +66,7 @@ export function opis(projekt, trasa) {
   const lista = (kat, opcje = {}) => (existsSync(kat) ? readdirSync(kat, opcje) : []), czas = (p) => { try { return statSync(p).mtimeMs } catch { return 0 } }
   const najnowsze = (kat, nazwy) => nazwy.map((f) => [f, czas(path.join(kat, f))]).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? 1 : -1))
   const ini = () => najnowsze(katalog, lista(katalog).filter((f) => f.endsWith('.ini'))).map(([f]) => f)
-  const dls = () => najnowsze(eksporty, lista(eksporty, { recursive: true }).filter((f) => /^track-.*_O\.dls$/.test(path.basename(f))))[0]
+  const dls = () => najnowsze(eksporty, lista(eksporty, { recursive: true }).filter((f) => /^track-.*_[MNEO]\.dls$/.test(path.basename(f))))[0]
   const wez = (plik) => { try { return czytajIni(readFileSync(path.join(katalog, plik), 'utf8')) } catch (e) { zle(`${plik}: ${e.message}`, 422) } }
   const zEksportu = () => { const e = dls(); if (!e) return null; try { const l = czytajDls(readFileSync(path.join(eksporty, e[0]))); return pelne(l) ? l : null } catch { return null } }
   function slowniki() {

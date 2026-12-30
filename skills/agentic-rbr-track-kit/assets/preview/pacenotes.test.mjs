@@ -25,7 +25,7 @@ test('ini and .dls: an unchanged file is written byte for byte, a cut one is ref
 
 test('first notes come from the export, then from the newest file', () => projekt(({ o, p, daj }) => {
   assert.equal(o.wersja(), null); assert.throws(() => o.czytaj(), /No pacenotes yet/)
-  daj('model/export/trial/x/track-9999_O.dls', dls(ZD), 1000)
+  daj('model/export/trial/x/track-9999_N.dls', dls(ZD), 1000)
   const a = o.czytaj(); assert.equal(a.plik, EKSPORT); assert.equal(a.doZapisu, true); assert.deepEqual(a.wpisy, ZD)
   const b = o.zapisz({ baza: EKSPORT, wpisy: [...a.wpisy, w(4, 50)] }, potem(1)); assert.equal(b.plik, 'My Stage 20990102_030401.ini'); assert.equal(b.doZapisu, false); assert.deepEqual(b.wpisy, [ZD[0], w(4, 50), ...ZD.slice(1)])
   assert.ok(readFileSync(p(`pacenotes/${b.plik}`), 'utf8').startsWith('; Pacenotes of My Stage'))

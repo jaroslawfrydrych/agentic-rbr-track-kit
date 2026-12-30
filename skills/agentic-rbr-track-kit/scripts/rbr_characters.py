@@ -1,5 +1,5 @@
 """Adds the game's own animated people (marshals, press, start and finish crew) to a copy of a finished export. The exporter cannot do this. Blender is not needed.
-Usage: rbr_characters.py IN OUT [--force]   IN and OUT are stage folders with track-*_O.lbs. IN is only read. --force replaces an earlier result in OUT
+Usage: rbr_characters.py IN OUT [--force]   IN and OUT are stage folders with one track-*_?.lbs (one tint set). IN is only read. --force replaces an earlier result in OUT
        rbr_characters.py --places           before the export: prints and checks the places, and where a table fits the start and finish crew
        rbr_characters.py --self-test        synthetic data, no project needed
 Input: stage.json, model/line.npz, model/mesh.npz; sources/route/characters.csv if present; for the checks model/collision_objects.npz and spectators in
@@ -175,8 +175,8 @@ def verify(lbs, dls, lbs2, dls2, people, move):
     return f'{len(ob)} people, {len(t2)} triggers, on/off entries {len(o0)} -> {len(o2)}, offset {move[0]:.2f} {move[1]:.2f}, segments {[a[2] for a, _ in s2]}'
 
 def files(folder):
-    t = list(pathlib.Path(folder).glob('track-*_O.trk')) if os.path.isdir(folder) else []
-    if len(t) != 1: sys.exit(f'{folder}: needs exactly one track-*_O.trk')
+    t = list(pathlib.Path(folder).glob('track-*_[MNEO].trk')) if os.path.isdir(folder) else []
+    if len(t) != 1: sys.exit(f'{folder}: needs exactly one track-*.trk (one tint set)')
     f = {x: t[0].with_suffix('.'+x) for x in ('lbs', 'dls', 'trk')}; gone = [q.name for q in f.values() if not q.is_file()]
     if gone: sys.exit(f'{folder}: {", ".join(gone)} not found')
     return f
@@ -228,12 +228,13 @@ def self_test():
     Q = np.zeros((153, 8), '<f4'); Q[:, :3] = P[np.linspace(0, len(P)-1, 153).round().astype(int)]+(-350, 20, 0); Q[:, 6] = np.linspace(0, 1200, 153); Q[-1, 0] += 25; Q[-1, 6] = 1225; trk = struct.pack('<5I', 8, 3, 20, 4900, 153)+Q.tobytes()
     with tempfile.TemporaryDirectory() as t:
         t = pathlib.Path(t); src = t/'in'; src.mkdir()
-        for cam in (1, 0):
+        for cam, T in ((1, 'O'), (0, 'N')):   # T = tint set
+            for x in src.glob('track-*'): x.unlink()
             old = {'lbs': seg(11, 3, 6, 18), 'dls': dls(cam), 'trk': trk}
-            for k, v in old.items(): (src/f'track-1_O.{k}').write_bytes(v)
-            (src/'other.ini').write_text('x'); out = t/f'out{cam}'; m = write(src, out, W, line); assert np.allclose(m, (-350, 20), atol=.01) and (out/'other.ini').read_text() == 'x' and {k: (src/f'track-1_O.{k}').read_bytes() for k in old} == old
-            i, o, tr, _ = tables((out/'track-1_O.dls').read_bytes()); assert [x[1] for x in o if x[2] == 1 and x[0] in (2, 3)] == [1190. if cam else 1200.]*2 and [round(x[1]) for x in tr if x[0] == 4] == [186, 786] and o == sorted(o, key=lambda x: x[1])
-        lb = (out/'track-1_O.lbs').read_bytes(); assert [a[2] for a, _ in segments(lb)] == [11, 3, 6, 15, 14, 18]
+            for k, v in old.items(): (src/f'track-1_{T}.{k}').write_bytes(v)
+            (src/'other.ini').write_text('x'); out = t/f'out{cam}'; m = write(src, out, W, line); assert np.allclose(m, (-350, 20), atol=.01) and (out/'other.ini').read_text() == 'x' and {k: (src/f'track-1_{T}.{k}').read_bytes() for k in old} == old
+            i, o, tr, _ = tables((out/f'track-1_{T}.dls').read_bytes()); assert [x[1] for x in o if x[2] == 1 and x[0] in (2, 3)] == [1190. if cam else 1200.]*2 and [round(x[1]) for x in tr if x[0] == 4] == [186, 786] and o == sorted(o, key=lambda x: x[1])
+        lb = (out/f'track-1_{T}.lbs').read_bytes(); assert [a[2] for a, _ in segments(lb)] == [11, 3, 6, 15, 14, 18]
         new = add(old['lbs'], old['dls'], W, m, 1200.)
         try: verify(old['lbs'], old['dls'], new[0][:20]+b'!'+new[0][21:], new[1], W, m); raise AssertionError('a changed segment was not seen')
         except ValueError: pass
