@@ -76,6 +76,18 @@ Instrukcje dla agentów są po angielsku, ale agent rozmawia z Tobą w Twoim ję
 
 Szybki sposób, żeby obejrzeć trasę i wskazać poprawki, bez Blendera i bez gry. Działa tylko na Twoim komputerze.
 
+Przykładowy projekt Służewiec w podglądzie. Zrzuty pochodzą z własnej wersji narzędzia w tym projekcie: przycisków Surfaces, Pacenotes i Build nie ma w kicie.
+
+| ![Widok z góry z trasą i metrami](docs/images/preview-top.jpg) | ![Lot: trylinka i krawężniki](docs/images/preview-fly.jpg) |
+|---|---|
+| Widok z góry z trasą i metrami | Lot: trylinka i krawężniki |
+| ![Przejazd: łatany asfalt obok betonowego placu](docs/images/preview-drive.jpg) | ![Warstwy: kolizje na tle nawierzchni](docs/images/preview-collisions.jpg) |
+| Przejazd: łatany asfalt obok betonowego placu | Warstwy: kolizje na tle nawierzchni |
+
+![Surfaces: przyczepność jednej tekstury, kratka po kratce](docs/images/preview-surfaces.jpg)
+
+Surfaces, tylko w wersji ze Służewca: przyczepność jednej tekstury, kratka po kratce. Żółty to gruby asfalt, czerwony to szuter w ubytkach.
+
 **Co potrzeba:** Node.js 20 lub nowszy z npm ([nodejs.org](https://nodejs.org)), Blender 5.3.x z dodatkiem RBR Track Exporter oraz projekt ze `stage.json` i zbudowaną sceną `model/stage.blend`. Pierwsze uruchomienie pobiera three.js i trzy czcionki, więc raz potrzebny jest internet.
 
 **Jak uruchomić:** powiedz agentowi *„Otwórz podgląd 3D”* albo wpisz w folderze projektu:
