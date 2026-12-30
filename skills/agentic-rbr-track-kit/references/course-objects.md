@@ -51,7 +51,7 @@ From the [FIA regional rally regulations 2023](https://www.fia.com/sites/default
 - Countdown boards are not in these regulations. On the stage this kit comes from they stood on both verges between finish and STOP, three stripes first, then two, then one [one site]. Take the spacing from evidence or ask the user.
 
 ### Queue before the start
-- The E46 stands on the road side of the queue, faces the start and carries no livery. On the source stage its front is about 22 m before the start line [one site, not tested in the game].
+- The E46 stands on the road side of the queue, faces the start. Its bundled texture shows names, a start number, flags and stickers: replace the texture if they do not belong on your stage. On the source stage its front is about 22 m before the start line [one site, not tested in the game].
 - It is a **fixed** obstacle. It must stand behind the place where the player's car appears (`Car Location`), never between that place and the start line, and never on the part of the line the car drives.
 - `rbr_check_drive` follows the line from its first point, so it reports a car that stands on the line before the start [measured on the demo stage]. Read the metres: hits that end before the player's car are expected. Do not hide them with `--ignore`, because that would also hide a hit on another lap.
 - `rbr_line` starts the stage 10 m along the line by default, which leaves no road behind the player for a queue. Set `start_m` in `stage.json` so that flat road for the whole queue lies before the start, for example 35 for one car [guess], or stand the car on a road or pavement next to the start.

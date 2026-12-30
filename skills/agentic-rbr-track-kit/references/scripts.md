@@ -35,6 +35,7 @@ What each script does, which files connect them, and how to write a script for o
 | Script | Purpose | Reads | Writes | Runs in |
 |---|---|---|---|---|
 | `rbr_classes` | raster of surface classes | `surfaces.geojson` | `classes.npz`, preview PNG | Python |
+| `rbr_outlines` | optional: closed areas from a picture of road edges; `--show` draws surfaces over an orthophoto | picture with world file; optional `closures.csv`, `area_classes.csv` in `sources/route/` | `model/outlines.geojson`, `model/outlines.csv` | Python |
 | `rbr_mesh` | ground mesh | `classes.npz`, `ground.npy`; optional `line.csv`, `bumps.csv`, kerb CSV | `mesh.npz`, `mesh_gaps.csv` | Python, starts Blender itself |
 | `rbr_textures` | draw plain textures, no photos needed | season | `model/textures/`, `model/grip_masks/` | Python |
 | `rbr_grip` | which part of a ground texture has which grip (16 x 16 maps), live page with `--watch` | `grip_masks/`, `stage.json`; optional `sources/route/grip_paint.json` | `grip.json`, `grip.html`, `grip.js` | Python |
@@ -53,17 +54,19 @@ What each script does, which files connect them, and how to write a script for o
 | `rbr_scene` | build the scene from zero | all files in `model/` | `model/stage.blend` | Blender |
 | `rbr_scene_lib` | helpers for materials, collision, fences, line, weather | - | - | Blender, import only |
 | `rbr_assets` | ready vehicles, rally boards, advertising stands, banners, tyre stacks, posts, arrow boards, time control boards, photocells, marshal tent and other course objects, see [course-objects.md](course-objects.md) | `assets/objects/` | copies in `model/textures/` | Blender, import only |
-| `rbr_shadows` | bake shadows, last; dark band at kerbs (`--kerb`, `--kerb-width`) | `stage.blend` | `stage.blend` | Blender |
+| `rbr_shadows` | bake shadows, last; dark band at kerbs (`--kerb`, `--kerb-width`) and, if wanted, at the foot of walls (`--wall 0.55`) | `stage.blend` | `stage.blend` | Blender |
 | `rbr_cameras` | optional: replay cameras for the whole line, chosen by free view of the car, or your own from a file; run after `rbr_shadows`; `--off` removes them | `stage.blend`, `sources/route/cameras.csv` if present | cameras and markers in `stage.blend`, `model/cameras.csv` | Blender |
-| `rbr_export` | export, print errors, check the brake wall in the result; `--trial` for a quick test | `stage.blend` | `model/export/` | Blender |
+| `rbr_export` | export, print errors, check the brake wall and the soft collisions in the result; `--trial` for a quick test | `stage.blend` | `model/export/` | Blender |
+| `rbr_check_export` | check a finished export: pacenotes the same as in the saved file, soft collisions at their objects | newest `track-*_O.dls` and `.trk`, newest `pacenotes/*.ini` or `--notes` | text, exit code | Python |
 | `rbr_brake_wall` | check the brake wall of an exported stage; `rbr_scene` and `rbr_export` use it too | `*_O.col` | text, exit code | Python or Blender |
 | `rbr_view` | driver views along the line, or given cameras | `stage.blend` | `model/views/` | Blender |
+| `rbr_film_frames` | frames of an onboard film with their metre on the line, and the commands for the same views of the model | film, table `t_s,m`, `line.npz` | `model/views/film_*.png` | Python, ffmpeg |
 | `rbr_contact_sheet` | model and photos side by side | pictures | one sheet | Python |
 | `rbr_check_mesh` | holes, slivers, heights against LiDAR | `mesh.npz`, `ground.npy` | text, `check_heights.csv` | Python |
 | `rbr_mesh_stats` | density by distance, for any scene | `.blend` or `mesh.npz` | text | Blender or Python |
 | `rbr_check_drive` | move a car-sized box along the line, list what it touches | `stage.blend`, `line.npz` | text, exit code | Blender |
 | `rbr_check_walls` | list visible walls, trunks, posts and rocks the car can reach that have no collision; also prints the objects skipped by name, bushes included | `objects_*.npz`, `mesh.npz`, `line.npz`, `collision_objects.npz`, `sources/route/walls.csv` if present | text, `check_walls.png`, exit code | Python |
-| `rbr_check_overlap` | objects that cut into the road, float or are sunk | `stage.blend` | text, exit code | Blender |
+| `rbr_check_overlap` | objects that cut into the road, float or are sunk; trees and posts inside a solid object or under a roof; `LOOK` = pairs of solid objects that cut into each other, no error | `stage.blend` | text, exit code | Blender |
 | `rbr_check_foliage` | leaves, branches and other visible parts in the space of the car, along the line | `stage.blend` | text, exit code | Blender |
 | `rbr_check_lines` | painted lines: asphalt below, height above the ground, distance from kerbs | `mesh.npz`, `objects_painted_lines.npz` or `--group` | text, exit code | Python |
 | `rbr_leak_check` | places where the car can leave the route; first in Blender on a copy of the scene, then in Python on the file from that step | copy of `stage.blend`, `line.npz` | `model/leak_check/`: `openings.csv`, `plan.png`, `plan.svg`, close-ups | Blender, then Python |

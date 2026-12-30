@@ -133,7 +133,9 @@ To see the pipeline run without any data, use `scripts/rbr_demo.py` with a new f
 2. Set each building on the LiDAR ground. Check footprints near the route against orthophoto and LiDAR before adding steps, ramps or terraces.
 3. Then fences, walls, poles, trees and hedges. Write one small script per group in `tools/`, saving `model/objects_<group>.npz`. Reuse one mesh for repeated things.
 
-**Exit check:** `rbr_check_overlap` hits all looked at; pictures compared with photos.
+To compare the model with an onboard film, `rbr_film_frames.py` cuts out frames and prints the commands for the same places in the model.
+
+**Exit check:** `rbr_check_overlap` errors fixed or explained, `LOOK` lines all looked at; pictures compared with photos.
 **Update:** `REVIEW.md`, `GAPS.md`.
 
 ## Phase 5. Materials and verges

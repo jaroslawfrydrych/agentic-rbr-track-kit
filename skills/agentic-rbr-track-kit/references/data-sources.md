@@ -50,12 +50,14 @@ Two years side by side also show what was rebuilt. Ask the user which state they
 
 ### No vector edges
 
-Draw `sources/route/surfaces.geojson` by hand from the orthophoto:
+If there is only a picture of the edges (a map layer with thin dark lines), `rbr_outlines.py` turns it into closed areas. You give each area its class with one point, and it reports where an outline leaks. It tells nothing about the surface itself: take the class from photos or the orthophoto.
+
+Otherwise draw `sources/route/surfaces.geojson` by hand from the orthophoto:
 - one polygon for each surface, in the project CRS, with `class`, `certainty` and `source`
 - follow the real road, not the driven line
 - order matters: later polygons cover earlier ones
 - mark parts hidden by trees as uncertain, and check them in LiDAR intensity, photos or video
-- draw the result over the orthophoto and show it to the user
+- draw the result over the orthophoto (`rbr_outlines.py --show`) and show it to the user
 
 ## 3. Poland
 

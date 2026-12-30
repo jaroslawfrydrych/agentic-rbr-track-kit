@@ -1,21 +1,24 @@
 """Bakes soft sky shadows onto the ground of model/stage.blend and saves them in it. Always the LAST step before the export: rbr_scene.py builds the scene from zero and drops them.
-Usage: Blender -b model/stage.blend --python-exit-code 1 --python scripts/rbr_shadows.py -- [--px 4] [--samples 64] [--full 15] [--zero 35] [--bounce .3] [--kerb .5] [--kerb-width .6] [--skip PREFIX ...]
+Usage: Blender -b model/stage.blend --python-exit-code 1 --python scripts/rbr_shadows.py -- [--px 4] [--samples 64] [--full 15] [--zero 35] [--bounce .3] [--kerb .5] [--kerb-width .6] [--wall 0] [--skip PREFIX ...]
 --px: pixels per metre; try 1 with --samples 8 first. --full, --zero: metres from the driven area where the shadow is at full strength and gone;
 only NEAR ground has a map, so both shrink when the NEAR zone ends earlier.
 --bounce: light added back for walls and ground, which the bake ignores (0 = black under roofs; .3 eyeballed on one site). --kerb: darkness of the band on the road at the foot of a kerb (0 = none), --kerb-width: its width in metres; a kerb below 4 cm gives a weaker band (all eyeballed on one site).
+--wall: darkness of the band on the ground at the foot of walls, fence bases, steps and other upright solid faces (0 = none, the default; .55 fits the reference stage, eyeballed, not seen in the game). Width .6 to 1.2 m by height, full from 40 cm; mesh and bars (texture with alpha) and movable objects get none.
 --skip: objects that cast no shadow, by name prefix (flat decals, grass tufts)."""
 import argparse, os, shutil, sys, tempfile, time
 import bpy, numpy as np
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 from mathutils.kdtree import KDTree
 
 ap = argparse.ArgumentParser(prog='rbr_shadows.py')
-for n, t, d in (('px', float, 4.), ('samples', int, 64), ('full', float, 15.), ('zero', float, 35.), ('bounce', float, .3), ('kerb', float, .5), ('kerb-width', float, .6)): ap.add_argument('--'+n, type=t, default=d)
+for n, t, d in (('px', float, 4.), ('samples', int, 64), ('full', float, 15.), ('zero', float, 35.), ('bounce', float, .3), ('kerb', float, .5), ('kerb-width', float, .6), ('wall', float, 0.)): ap.add_argument('--'+n, type=t, default=d)
 ap.add_argument('--skip', nargs='*', default=[]); a = ap.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
 sc = bpy.context.scene; ob = bpy.data.objects.get('ground'); t0 = time.time()
 if not hasattr(sc, 'rbr_shadow_bake'): sys.exit('RBR Track Exporter is not enabled in this Blender (install 1.0.0-rc.8; do not run with --factory-startup)')
 if not ob or 'dist_m' not in ob.data.attributes: sys.exit('no object "ground" from rbr_scene.py: open model/stage.blend')
 if any(i.name.startswith('RBR Shadow') for i in bpy.data.images): sys.exit('this scene already has baked shadows: run rbr_scene.py again first')
-if not 0 <= a.full < a.zero or min(a.px, a.samples) <= 0 or not 0 <= a.bounce < 1 or not 0 <= a.kerb <= 1 or a.kerb_width <= 0: sys.exit('need 0 <= full < zero, px, samples and kerb-width above 0, bounce from 0 to below 1, kerb from 0 to 1')
+if not 0 <= a.full < a.zero or min(a.px, a.samples) <= 0 or not 0 <= a.bounce < 1 or not 0 <= a.kerb <= 1 or not 0 <= a.wall <= 1 or a.kerb_width <= 0: sys.exit('need 0 <= full < zero, px, samples and kerb-width above 0, bounce from 0 to below 1, kerb and wall from 0 to 1')
 me, u = ob.data, sc.rbr_shadow_bake; node = lambda m: next((n for n in m.node_tree.nodes if n.bl_idname == 'ShaderNodeRBR'), None) if m and m.node_tree else None
 
 KERB_FULL, MAP_PX, TILE = .04, .1, 300.   # m: height of a kerb that gives the full band; pixel and tile of the band map
@@ -38,9 +41,38 @@ def kerb_foot(V, F, side):
     return P, N, out
 
 
-def band_maps(P, N, s):
+def wall_foot(V, F, objects):
+    """Points every MAP_PX along the foot of upright solid faces that stand on the ground, their direction outwards, strength and width from the height."""
+    G = BVHTree.FromPolygons(V.tolist(), F.tolist()); clear = {}; P, N, S, B = [], [], [], []
+    def opaque(m):
+        if m and m not in clear:
+            n = node(m); t = n and next((i for i in n.inputs if i.name in ('Texture', 'Texture 1') and i.is_linked), None); q = t and t.links[0].from_node; q = q and getattr(q, 'node_tree', None); im = q and next((x.image for x in q.nodes if getattr(x, 'image', None)), None)
+            v = np.ones(4, 'float32')
+            if im and len(im.pixels): v = np.empty(len(im.pixels), 'float32'); im.pixels.foreach_get(v)
+            clear[m] = im is None or im.channels < 4 or v[3::4].min() > .5
+        return not m or clear[m]
+    for o in objects:
+        W = np.array([o.matrix_world @ v.co for v in o.data.vertices]); ms = o.data.materials; faces = []
+        for f in o.data.polygons:
+            q = W[list(f.vertices)]; n = sum(np.cross(q[i]-q[0], q[i+1]-q[0]) for i in range(1, len(q)-1)); l = np.linalg.norm(n)
+            if l < 1e-6 or abs(n[2]) > .05*l or not opaque(ms[f.material_index] if ms else None): continue
+            t = np.array((-n[1], n[0]))/np.hypot(*n[:2]); u_ = q[:, :2]@t; low = q[u_.argmin(), :2]; faces.append((low, low+t*np.ptp(u_), n[:2]/np.hypot(*n[:2]), q[:, 2].min(), q[:, 2].max()))
+        if not faces: continue
+        tree = KDTree(len(faces))   # a wall cut into strips by height counts with its full height
+        for i, (a_, b_, *_) in enumerate(faces): tree.insert((*(a_+b_)/2, 0), i)
+        tree.balance()
+        for a_, b_, n, z0, _ in faces:
+            c = (a_+b_)/2; h = G.ray_cast(Vector((*c, z0+2)), Vector((0, 0, -1)), 10)[0]; l = np.hypot(*(b_-a_))
+            if not h or z0-h.z > .15 or l < .02: continue
+            H = min(max(faces[i][4] for _, i, _ in tree.find_range((*c, 0), .1))-h.z, 2*l)   # a narrow post casts less than its height says
+            if H < .15: continue
+            m = int(np.ceil(l/MAP_PX)); P.append(a_+(b_-a_)*((np.arange(m)+.5)/m)[:, None]); N.append(np.tile(n, (m, 1))); S.append(np.full(m, min(H/.4, 1))); B.append(np.full(m, np.clip(.4+.5*H, .6, 1.2)))
+    return [np.concatenate(x) for x in (P, N, S, B)] if P else [np.zeros((0, 2)), np.zeros((0, 2)), np.zeros(0), np.zeros(0)]
+
+
+def band_maps(P, N, s, width):
     """The band seen from above, in tiles: (corner, size in m, rows from south to north). Drawn from the kerb line and not from triangle corners: road triangles are metres long, so corner values gave wedges and gaps."""
-    tree = KDTree(len(P)); w = int(np.ceil(a.kerb_width/MAP_PX))+1; o = np.stack(np.meshgrid(*[np.arange(-w, w+1)]*2), -1).reshape(-1, 2)
+    tree = KDTree(len(P)); w = int(np.ceil(width.max()/MAP_PX))+1; o = np.stack(np.meshgrid(*[np.arange(-w, w+1)]*2), -1).reshape(-1, 2)
     for q, (x, y) in enumerate(P): tree.insert((x, y, 0), q)
     tree.balance(); tile = np.floor(P/TILE).astype(int)
     for t in np.unique(tile, axis=0):
@@ -49,7 +81,7 @@ def band_maps(P, N, s):
         for i, j in o: use[cell[:, 1]+j, cell[:, 0]+i] = True
         for y, x in np.argwhere(use):
             X = r+(np.array((x, y))+.5)*MAP_PX; _, i, d = tree.find((*X, 0))
-            if d < a.kerb_width and (X-P[i])@N[i] > -.15: M[y, x] = s[i]*.5*(1+np.cos(np.pi*d/a.kerb_width))   # 15 cm behind the foot only feeds the filtering; the kerb itself is masked out
+            if d < width[i] and (X-P[i])@N[i] > -.15: M[y, x] = s[i]*.5*(1+np.cos(np.pi*d/width[i]))   # 15 cm behind the foot only feeds the filtering; the kerb itself is masked out
         yield r, np.array((W, H))*MAP_PX, M
 
 
@@ -70,7 +102,7 @@ def cycles_output(m, ground):
             return n.outputs[0]
         e, g, x, v, q = N('ShaderNodeAttribute'), N('ShaderNodeMath'), N('ShaderNodeTexCoord'), N('ShaderNodeVectorMath'), N('ShaderNodeTexImage'); e.attribute_name = 'kerb_low'; v.operation = 'MULTIPLY_ADD'; q.extension = 'CLIP'; look.append((v, q))
         L(x.outputs['Object'], v.inputs[0]); L(v.outputs[0], q.inputs[0]); g.operation = 'MULTIPLY_ADD'; g.inputs[1].default_value = 0; band.append(g)
-        L(M('POWER', M('MULTIPLY', M('MULTIPLY', q.outputs['Color'], e.outputs['Fac']), a.kerb), 2.2), g.inputs[0]); L(f.outputs[0], g.inputs[2]); L(g.outputs[0], d.inputs['Color'])   # on only for its own bake
+        L(M('POWER', M('MULTIPLY', q.outputs['Color'], e.outputs['Fac']), 2.2), g.inputs[0]); L(f.outputs[0], g.inputs[2]); L(g.outputs[0], d.inputs['Color'])   # on only for its own bake
     elif s.mesh_type in ('OBJECT_BLOCK', 'INTERACTIVE_OBJECT_VISUAL'):
         t = next((i for i in s.inputs if i.name in ('Texture', 'Texture 1') and i.is_linked), None); q = t and t.links[0].from_node; q = q and getattr(q, 'node_tree', None); im = q and next((n.image for n in q.nodes if getattr(n, 'image', None)), None)
         if im:
@@ -91,15 +123,19 @@ d = np.bincount(vi, np.repeat(s, 3), len(me.vertices))/np.maximum(np.bincount(vi
 w = np.clip((a.zero-d)/(a.zero-a.full), 0, 1).astype('float32'); w[vi[np.repeat(far, 3)]] = 0; me.attributes.new(u.strength_attribute, 'FLOAT', 'POINT').data.foreach_set('value', w)
 V = np.zeros(len(me.vertices)*3); me.vertices.foreach_get('co', V); side = np.zeros(len(s), 'int32')
 if 'kerb' in me.attributes: me.attributes['kerb'].data.foreach_get('value', side)
-low = side == 0; side = (side == 1) & (s < a.zero); kerbs = a.kerb > 0 and side.any()
-if kerbs: foot_line = kerb_foot(V.reshape(-1, 3), vi.reshape(-1, 3), side); kerbs = len(foot_line[0]) > 0
-if kerbs: me.attributes.new('kerb_low', 'FLOAT', 'FACE').data.foreach_set('value', low.astype('float32')); print(f'kerb band: {len(foot_line[0])*MAP_PX:.0f} m of kerb foot, mean strength {foot_line[2].mean():.2f}')
+quiet = lambda o: o.type == 'MESH' and (o.data.rbr_mesh_settings.mesh_type in ('STATIC_SHAPE_COLLISION', 'FENCE') or o.name.startswith(('col_', *a.skip)) or any(n and n.mesh_type == 'SUPER_BOWL' for n in map(node, o.data.materials)))
+low = side == 0; side = (side == 1) & (s < a.zero); bands = []
+if a.kerb > 0 and side.any(): f = kerb_foot(V.reshape(-1, 3), vi.reshape(-1, 3), side); bands.append(('kerb', a.kerb, *f, np.full(len(f[0]), a.kerb_width)))
+if a.wall > 0:
+    bpy.context.view_layer.update(); f = wall_foot(V.reshape(-1, 3), vi.reshape(-1, 3)[s < a.zero], [o for o in sc.objects if o.type == 'MESH' and o is not ob and not o.hide_render and not quiet(o) and o.data.rbr_mesh_settings.mesh_type != 'INTERACTIVE_OBJECT']); bands.append(('wall', a.wall, *f))
+bands = [b for b in bands if len(b[2])]
+if bands: me.attributes.new('kerb_low', 'FLOAT', 'FACE').data.foreach_set('value', low.astype('float32'))
+for b in bands: print(f'{b[0]} band: {len(b[2])*MAP_PX:.0f} m of {b[0]} foot, mean strength {b[4].mean():.2f}')
 # the add-on bakes every NEAR material; only the ground needs a map
 own = set(me.materials); other = [n for m in bpy.data.materials if m not in own for n in [node(m)] if n and n.mesh_type == 'GEOM_BLOCK' and n.geom_block_type == 'NEAR']
 for n in other: n.geom_block_type = 'ANY'
 for m in bpy.data.materials:
     if node(m): cycles_output(m, m in own)
-quiet = lambda o: o.type == 'MESH' and (o.data.rbr_mesh_settings.mesh_type in ('STATIC_SHAPE_COLLISION', 'FENCE') or o.name.startswith(('col_', *a.skip)) or any(n and n.mesh_type == 'SUPER_BOWL' for n in map(node, o.data.materials)))
 was = [(o, o.hide_render) for o in bpy.data.objects if quiet(o)]
 for o, _ in was: o.hide_render = True
 world = sc.world; sky = bpy.data.worlds.new('bake_sky'); sky.use_nodes = True; t = sky.node_tree.nodes; t.clear(); b, w = t.new('ShaderNodeBackground'), t.new('ShaderNodeOutputWorld')
@@ -126,17 +162,19 @@ for o, _ in objects: o.hide_render = True
 bare = bake(8)   # the ground alone: the map keeps only what the objects take away, because the light by slope is already in the vertex colours
 for f in flip: f.inputs[1].default_value, f.inputs[2].default_value = 1, 0
 fade = bake(8)
-if kerbs:
+if bands:
     for f, g in zip(flip, band): f.inputs[1].default_value = 0; g.inputs[1].default_value = 1
     foot = {}; tmp = tempfile.mkdtemp()
-    for r, size, M in band_maps(*foot_line):   # one bake per tile, so that a long stage does not need one huge picture
-        im = bpy.data.images.new('kerb_band', M.shape[1], M.shape[0], float_buffer=True, is_data=True); im.pixels.foreach_set(np.repeat(M.ravel(), 4))
-        im.file_format = 'OPEN_EXR'; im.filepath_raw = os.path.join(tmp, f'{r[0]:.0f}_{r[1]:.0f}.exr'); im.save(); im.source = 'FILE'   # the Cycles bake reads a picture that is only in memory as black (Blender 5.3.1, measured)
-        for v, q in look: q.image = im; v.inputs[1].default_value, v.inputs[2].default_value = (*1/size, 0), (*-r/size, 0)
-        for n, p in bake(8).items(): foot[n] = np.maximum(foot[n], p) if n in foot else p
-        bpy.data.images.remove(im)
+    for kind, dark, *line in bands:
+        for r, size, M in band_maps(*line):   # one bake per tile, so that a long stage does not need one huge picture
+            M *= dark
+            im = bpy.data.images.new('kerb_band', M.shape[1], M.shape[0], float_buffer=True, is_data=True); im.pixels.foreach_set(np.repeat(M.ravel(), 4))
+            im.file_format = 'OPEN_EXR'; im.filepath_raw = os.path.join(tmp, f'{kind}_{r[0]:.0f}_{r[1]:.0f}.exr'); im.save(); im.source = 'FILE'   # the Cycles bake reads a picture that is only in memory as black (Blender 5.3.1, measured)
+            for v, q in look: q.image = im; v.inputs[1].default_value, v.inputs[2].default_value = (*1/size, 0), (*-r/size, 0)
+            for n, p in bake(8).items(): foot[n] = np.maximum(foot[n], p) if n in foot else p
+            bpy.data.images.remove(im)
     shutil.rmtree(tmp)
-    if max(p[:, :3].max() for p in foot.values()) == 0: sys.exit('the kerb band did not reach the map')
+    if max(p[:, :3].max() for p in foot.values()) == 0: sys.exit('the band did not reach the map')
 for f, g in zip(flip, band): f.inputs[1].default_value, f.inputs[2].default_value, g.inputs[1].default_value = 0, 1, 0
 for o, h in objects: o.hide_render = h
 full = bake(a.samples)
@@ -148,9 +186,9 @@ for name, p in full.items():
     if not m.any(): sys.exit(f'{name}: the bake is empty')
     b = bare[name][:, :3].max(1); g = np.maximum(b, .05); k = np.clip(fade[name][:, :3].max(1)/g, 0, 1); o = np.where(b > .05, np.clip(p[:, :3].max(1)/g, 0, 1), 1)
     v = 1-k*(1-a.bounce)*(1-o)
-    if kerbs: v *= 1-k*np.clip(foot[name][:, :3].max(1)/g, 0, 1)   # after the division, which cancels what the ground does to itself
+    if bands: v *= 1-k*np.clip(foot[name][:, :3].max(1)/g, 0, 1)   # after the division, which cancels what the ground does to itself
     v[~m] = 1; p[:, :3] = v[:, None]; v = v[m]
     im.pixels.foreach_set(p.ravel()); im.pack(); found += 1; print(name, tuple(im.size), 'brightness p1/p50/p99', np.percentile(v, [1, 50, 99]).round(3), f'| darkened by objects: {(v < .95).mean():.1%} of the map')
 if not found: sys.exit('no baked shadow image')
-if kerbs: me.attributes.remove(me.attributes['kerb_low'])
+if bands: me.attributes.remove(me.attributes['kerb_low'])
 bpy.context.preferences.filepaths.save_version = 0; bpy.ops.wm.save_mainfile(compress=True); print(f'shadows saved in {bpy.data.filepath}, {time.time()-t0:.0f} s')

@@ -106,5 +106,5 @@ for n in material.node_tree.nodes:
 1. Shrink each alpha texture to 1/16 and look at the edges and the top row.
 2. Render the stage at the driver's height at 20, 100, 300 and 600 m from a landmark.
 3. Drive a trial export and watch the horizon and open areas: does anything appear, disappear or change tone?
-4. Search for faces at the same place: `scripts/rbr_check_overlap.py` for the ground, by eye for objects.
+4. Search for faces at the same place: `scripts/rbr_check_overlap.py` for the ground and for pairs of objects (`LOOK` lines). It does not see overlaps inside one merged object: look at those by eye.
 5. Count triangles per level with `scripts/rbr_mesh_stats.py` and compare with [mesh.md](mesh.md).

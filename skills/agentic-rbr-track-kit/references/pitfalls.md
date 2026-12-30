@@ -9,7 +9,7 @@ Method: make the **whole list of differences** first, in `docs/REVIEW.md`; then 
 | Map edges | own overlay | model edges against map edges near the route, both ways |
 | Heights | `rbr_check_mesh` | mesh against LiDAR ground points; places without points separately |
 | Mesh | `rbr_check_mesh`, `rbr_mesh_stats` | holes, edges with more than 2 faces, densities ([mesh.md](mesh.md)) |
-| Overlap | `rbr_check_overlap` | fence on the road, tree in a building, wall in a wall |
+| Overlap | `rbr_check_overlap` | fence on the road, tree in a wall or under a roof; pairs of solid objects that cut into each other are `LOOK` lines, judge them by eye |
 | Drive-through | `rbr_check_drive` | the car body along the whole line against all collision |
 | Plants in the way | `rbr_check_foliage` | visible leaves in the space of the car; transparent parts are ignored |
 | Missing collision | `rbr_check_walls` | visible walls, trunks, posts and rocks the car can reach that have no collision |

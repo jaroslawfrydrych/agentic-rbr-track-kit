@@ -13,14 +13,14 @@ import argparse, json, os, pathlib, re, shlex, subprocess, sys, tempfile, time
 HERE = pathlib.Path(__file__).resolve().parent; sys.path.insert(0, str(HERE))
 RECIPE = 'tools/build.json'
 SCENE = ['python rbr_collision_objects', 'python rbr_check_walls', 'blender rbr_scene', 'blender rbr_check_drive', 'blender rbr_check_overlap', 'blender rbr_check_foliage', 'blender rbr_shadows']
-def export(kind, opt): return [f'blender rbr_export{opt}', 'python rbr_pacenotes --if-saved --to model/export/'+kind, f'python rbr_weather model/export/{kind}/**/TrackSettings*.ini --fill']
+def export(kind, opt): return [f'blender rbr_export{opt}', 'python rbr_pacenotes --if-saved --to model/export/'+kind, 'python rbr_check_export model/export/'+kind, f'python rbr_weather model/export/{kind}/**/TrackSettings*.ini --fill']
 DEFAULT = {   # order = order in the panel; group: scene, game
     'full': dict(label='Full scene rebuild', about='Everything: ground, roads, objects, shadows, checks.', group='scene', changes_scene=True,
                  steps=['python rbr_classes', 'python rbr_mesh', 'python rbr_check_mesh', 'python rbr_textures', 'python rbr_grip', 'python rbr_surface', 'python rbr_scatter --tufts', 'python rbr_backdrop', 'python rbr_line', *SCENE]),
     'scene': dict(label='Scene without terrain', about='Smaller: keeps the ground and roads, rebuilds the rest. Enough after painting surfaces.', group='scene', changes_scene=True, steps=['python rbr_grip', *SCENE]),
     'export': dict(label='Full RBR export', about='The whole track with the latest pacenotes. Needs track_id and country in stage.json.', group='game', steps=export('stage', '')),
     'trial': dict(label='Trial export', about='The same with a temporary id, to test only. Never publish it.', group='game', steps=export('trial', ' --trial')),
-    'pacenotes': dict(label='Pacenotes only', about='Smaller: puts the latest saved pacenotes into the last export. A few seconds.', group='game', steps=['python rbr_pacenotes']),
+    'pacenotes': dict(label='Pacenotes only', about='Smaller: puts the latest saved pacenotes into the last export. A few seconds.', group='game', steps=['python rbr_pacenotes', 'python rbr_check_export']),
     'zip': dict(label='Zip', about='Packs the full export for the PC.', group='game', steps=['python rbr_zip {version}'])}
 
 def init(root):
