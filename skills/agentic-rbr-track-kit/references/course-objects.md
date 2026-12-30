@@ -14,7 +14,7 @@ Labels: **[game]** seen in the game, **[measured]**, **[code]** read from a file
 | Along the stage | chicanes, tape, spectators, marshal posts, split |
 | Before the finish | finish warning board |
 | Flying finish | two finish boards on one line, two photocells just before them |
-| Between finish and STOP | countdown boards with three, two and one stripe, if the event uses them |
+| Between finish and STOP | countdown boards with three, two and one stripe |
 | STOP | two STOP boards, **then** the marshal table, tent, extinguisher |
 | After STOP | end-of-control boards |
 
@@ -23,7 +23,7 @@ Take the real positions from onboard video and the rules of the event. A rally o
 ### Standard event set
 Every stage gets this set, unless the user or the evidence says otherwise. Use the bundled objects.
 
-1. **Boards** for time control, start, finish, STOP and end of control, in the order of the table above. Boards for radio points where the stage has them.
+1. **Boards** for time control, start, finish, countdown 3-2-1, STOP and end of control, in the order of the table above. Boards for radio points where the stage has them.
 2. **Three staffed points**: time control, start and STOP. Each has a tent, an extinguisher and a group of marshals; start and STOP also have a table. Photocells stand at the start and at the finish.
 3. **Animated game characters** at these points, added after **every** export: [post-export.md](post-export.md). The kit has no marshal models.
 4. **Advertising banners**, a few, near the start, the finish and the places where spectators stand.
@@ -219,7 +219,7 @@ Marks show where cars brake and turn. They are flat strips above the road, witho
 ## Check
 
 - Standard event set: every item is placed, or `docs/DECISIONS.md` says why not.
-- Order along the line: time control, waiting car, player's car, start; then finish, STOP, End of Stage.
+- Order along the line: time control, waiting car, player's car, start; then finish, countdown 3-2-1, STOP, End of Stage.
 - Drive line against every outline: nothing stands in the way of the car except the obstacles you planned.
 - Pairs of boards: angle to the line 90°, same distance along it.
 - Every foot lies on the ground: no gap, not sunk.
