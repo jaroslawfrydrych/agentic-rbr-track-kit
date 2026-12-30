@@ -37,7 +37,7 @@ def put(path, text):
 def init(root, name):
     root.mkdir(parents=True, exist_ok=True)
     for d in ('docs', 'model/textures', 'tools', *(f'sources/{x}' for x in ('route', 'maps', 'lidar', 'buildings', 'photos', 'video', 'samples'))): (root/d).mkdir(parents=True, exist_ok=True)
-    put(root/'stage.json', json.dumps({'name': name, 'track_id': None, 'country': None, 'epsg': None, 'origin': None, 'bounds': None, 'raster_res': 10, 'stage': {'start_m': None, 'finish_m': None}}, indent=2)+'\n')
+    put(root/'stage.json', json.dumps({'name': name, 'track_id': None, 'country': None, 'epsg': None, 'origin': None, 'bounds': None, 'raster_res': 10, 'stage': {'start_m': None, 'finish_m': None, 'end_m': None}}, indent=2)+'\n')
     for t in sorted((SKILL/'assets/templates').glob('*.md')):
         if t.name != 'AGENTS-block.md': put(root/'docs'/t.name, t.read_text(encoding='utf-8').replace('{{NAME}}', name))
     put(root/'.gitignore', '.venv/\n__pycache__/\n# large or third-party files: keep them local, list them in docs/SOURCES.md\nsources/*\n!sources/route/\nmodel/\n')

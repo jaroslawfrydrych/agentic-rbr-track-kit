@@ -110,7 +110,7 @@ Page: [objects-driveline](https://richardburnsrally.github.io/blender-track-expo
 
 - One open Bezier curve, scale 1, no modifiers. No turn over 180° between two points: add points in hairpins.
 - Events are distances in metres along the curve. 0 means "not set", so Start must be above 0.
-- The curve must continue past End of Stage.
+- The curve must continue past End of Stage: 21-71 m on four finished stages [measured]. It may run through a closed gate there: [course-objects.md](course-objects.md), "Finish and STOP".
 - Car Location is an Empty and is required.
 - Laps: let the curve run over itself. This gives no errors [exported]. Check splits and pacenotes on the second lap in game.
 
