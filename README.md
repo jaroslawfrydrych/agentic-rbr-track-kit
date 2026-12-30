@@ -103,6 +103,18 @@ Everything is recorded in `docs/`, so a new session or another agent can continu
 
 A fast way to look at the stage and to say what is wrong, without Blender and without the game. It runs only on your computer.
 
+The sample project Służewiec in the preview. These pictures come from that project's own version of the tool: its Surfaces, Pacenotes and Build buttons are not in the kit.
+
+| ![Top view with the driveline and metres](docs/images/preview-top.jpg) | ![Fly: hexagonal paving with kerbs](docs/images/preview-fly.jpg) |
+|---|---|
+| Top view with the driveline and metres | Fly: hexagonal paving with kerbs |
+| ![Drive: patched tarmac beside a concrete yard](docs/images/preview-drive.jpg) | ![Layers: collisions over the surfaces](docs/images/preview-collisions.jpg) |
+| Drive: patched tarmac beside a concrete yard | Layers: collisions over the surfaces |
+
+![Surfaces: the grip of one texture, cell by cell](docs/images/preview-surfaces.jpg)
+
+Surfaces, only in the Służewiec version: the grip of one texture, cell by cell. Yellow is coarse tarmac, red is gravel in the holes.
+
 **What you need**
 
 - Node.js 20 or newer with npm: [nodejs.org](https://nodejs.org). The first run downloads three.js and three fonts, so it needs the internet once.
