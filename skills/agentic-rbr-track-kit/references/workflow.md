@@ -152,7 +152,7 @@ To compare the model with an onboard film, `rbr_film_frames.py` cuts out frames 
 **Goal:** a complete horizon.
 **Inputs:** coarse terrain, building or forest masses.
 
-1. Run `rbr_backdrop`. Anything the car can never reach belongs to the Super Bowl; see "Super Bowl" in [mesh.md](mesh.md). Then run `rbr_scatter` again with the same options plus `--far` for trees past about 100 m: each run writes all plants and tufts anew, so an option you leave out removes its result. Add `--far` to the `rbr_scatter` step in `tools/build.json` too, or the next full rebuild deletes the far trees.
+1. Run `rbr_backdrop`. Anything the car can never reach belongs to the Super Bowl; see "Super Bowl" in [mesh.md](mesh.md). Then run `rbr_scatter` again with the same options plus `--far` for loose trees past about 100 m (a dense wood goes in as strips, see [vegetation.md](vegetation.md)): each run writes all plants and tufts anew, so an option you leave out removes its result. Add `--far` to the `rbr_scatter` step in `tools/build.json` too, or the next full rebuild deletes the far trees.
 2. A closed venue needs its whole boundary, including what is seen past the finish.
 
 **Exit check:** views in all directions from several points on the route show no void and no hard end of the world.
@@ -166,7 +166,7 @@ Start as soon as the first materials exist, not after phase 6. Repeat after ever
 
 1. `rbr_line` → `rbr_collision_objects` → `rbr_check_walls` → `rbr_scene` → `rbr_export --trial`. The line may still be the draft from phase 1.
 2. Read errors and warnings. Files may be written even when there are errors, so their presence proves nothing.
-3. If the user can, load this version in the game now. One early drive shows more than many renders. Do it at least twice: after mesh and surface (light, road width, bumps, grip), and after the first plants, fences and signs (saturation, transparency, collision).
+3. If the user can, load this version in the game now. One early drive shows more than many renders. Do it at least twice: after mesh and surface (light, road width, bumps, grip), and after the first plants, fences and signs (saturation, transparency, collision, and FPS with GPU % and CPU % at one fixed place).
    - On one stage the first drive came at the very end. It showed night light, glaring colours, hedges like flat fences, opaque nets and gravel without bumps. All had looked right in Blender, and each fix cost a new build, bake and export.
 
 **Exit check:** 0 errors; each warning understood.
@@ -224,7 +224,7 @@ Run the methods in [pitfalls.md](pitfalls.md), "Review and checks". List first, 
    - **Other plugins:** append `Tracks<id>.ini` to `Tracks.ini`, and `TrackSettings<id>.ini` to `TrackSettings.ini`.
    - Source: exporter documentation, legacy "Hello World" section ([print.html](https://richardburnsrally.github.io/blender-track-exporter/print.html)).
    - "Split LBS for NGP" is on by default, and a split stage cannot load without NGP. Turn it off for an installation without NGP.
-6. Ask the user to drive and report: grip, every collision type, gates, holes, shadows, fog and sky, car lights, flickering markings, objects popping in, frame rate, start and finish.
+6. Ask the user to drive and report: grip, every collision type, gates, holes, shadows, fog and sky, car lights, flickering markings, objects popping in, start and finish, and the frame rate: usual and lowest, with the place. If it is low, follow [performance.md](performance.md) before you remove anything.
 7. Fix, bake, export, drive again. Until then write **"not tested in the game"**.
 8. Before publishing, check every licence in `SOURCES.md` and write the credits. Publishing is the user's decision.
 

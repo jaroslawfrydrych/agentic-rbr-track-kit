@@ -97,6 +97,12 @@ Method: make the **whole list of differences** first, in `docs/REVIEW.md`; then 
 - "Centre stage" should stay on: physics loses precision far from the origin.
 - The add-on turned a negative fog start into 0 without a message in the reference project. Always read the exported INI, not only the panel.
 
+## Low frame rate
+- Do not guess the cause and do not start by removing collision, movable objects or triangles. Stacked transparent plant cards 40-200 m away were the cause on the reference project [game]. Test packages that each lack one group: [performance.md](performance.md).
+- Do not expect a Clipping Plane behind bare trees to help: the costly cards stand in front of it, and the loss is visible between the trunks: [clipping-planes.md](clipping-planes.md).
+- Do not call a difference below about 10 FPS a gain without the unchanged package in the same session.
+- Do not rely on Object Block Far for plants on a compact stage: it starts at 1500 m.
+
 ## Ground, walls and fences
 - A warning plate, sign or tyre stack stands **before** the object it protects or announces, never on it or inside it. Assert this in the script that places them: distance along the line, sign < start of the object.
 - Lead the top of a wall or fence along **smoothed** ground; on a bridge, along the road.

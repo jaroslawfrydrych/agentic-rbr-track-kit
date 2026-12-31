@@ -58,6 +58,7 @@ What each script does, which files connect them, and how to write a script for o
 | `rbr_cameras` | optional: replay cameras for the whole line, chosen by free view of the car, or your own from a file; run after `rbr_shadows`; `--off` removes them | `stage.blend`, `sources/route/cameras.csv` if present | cameras and markers in `stage.blend`, `model/cameras.csv` | Blender |
 | `rbr_export` | export, print errors, check the brake wall and the soft collisions in the result; `--trial` for a quick test | `stage.blend` | `model/export/` | Blender |
 | `rbr_check_export` | check a finished export: pacenotes the same as in the saved file, soft collisions at their objects | newest `track-*_?.dls` and `.trk` (all tint sets), newest `pacenotes/*.ini` or `--notes` | text, exit code | Python |
+| `rbr_performance` | parts and triangles in view and collision shapes of any exported stage, to compare two stages; no FPS and no card layers, see [performance.md](performance.md) | `track-*_?.trk`, `.lbs`, `.lb2` given as a path | text | Python |
 | `rbr_brake_wall` | check the brake wall of an exported stage; `rbr_scene` and `rbr_export` use it too | `*_?.col` | text, exit code | Python or Blender |
 | `rbr_view` | driver views along the line, or given cameras | `stage.blend` | `model/views/` | Blender |
 | `rbr_film_frames` | frames of an onboard film with their metre on the line, and the commands for the same views of the model | film, table `t_s,m` | `model/views/film_*.png` | Python, ffmpeg |

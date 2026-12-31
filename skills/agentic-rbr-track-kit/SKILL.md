@@ -34,6 +34,9 @@ If `stage.json` exists: read `docs/STAGE.md`, `docs/GAPS.md` and the latest entr
 | Terrain, road, kerbs, small bridges, density, near/any/far split | [mesh.md](references/mesh.md) |
 | Textures, colour, wear, plants, realism | [look.md](references/look.md) |
 | Near, mid and far objects, low poly models, texture problems at a distance | [lod.md](references/lod.md) |
+| Low frame rate, how fast stages are built, how to test for the cause | [performance.md](references/performance.md) |
+| Grass, bushes, hedges, trees, woods, far tree lines: before planting | [vegetation.md](references/vegetation.md) |
+| Invisible walls that hide a part of the stage | [clipping-planes.md](references/clipping-planes.md) |
 | Standard event set, start, finish, boards, movable objects, banners, tyres, tyre marks, people | [course-objects.md](references/course-objects.md) |
 | Animated characters, pacenotes, replay cameras: added after the export | [post-export.md](references/post-export.md) |
 | City, countryside, tarmac, gravel, snow | [environments.md](references/environments.md) |
