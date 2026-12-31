@@ -7,6 +7,13 @@ export const ID_SESJI = /^\d{4}-\d{2}-\d{2}_\d+$/
 const linia = (s) => String(s ?? '').replace(/\s+/g, ' ').trim()
 const cytat = (t) => String(t).replace(/\r/g, '').trim().split('\n').map((l) => `> ${l}`.trimEnd())
 
+// Attached images: files in <notes>/images, one markdown line each in the block of the note.
+const OBRAZ = /^- Image: !\[[^\]]*\]\(images\/([\w.-]+)\)[ \t]*$/
+const wierszObrazu = (f) => `- Image: ![screenshot](images/${f})`
+const SYGNATURY = { png: /^\x89PNG\r\n\x1a\n/, jpg: /^\xff\xd8\xff/, gif: /^GIF8[79]a/, webp: /^RIFF[\s\S]{4}WEBP/ }
+// The type comes from the first bytes, never from the name or the type that the browser sent.
+export const typObrazu = (bajty) => { const s = bajty.subarray(0, 12).toString('latin1'); return Object.keys(SYGNATURY).find((t) => SYGNATURY[t].test(s)) ?? null }
+
 // File = intro + blocks; a block keeps its raw lines, so what an agent adds survives a save from the app.
 export function rozbij(md) {
   const wstep = [], bloki = []
@@ -25,7 +32,8 @@ export function czytaj(md) {
     const xyz = pole('Place').match(/X (-?[\d.]+), Y (-?[\d.]+), Z (-?[\d.]+)/)
     return {
       nr, status, miejsce: xyz ? xyz.slice(1).map(Number) : null, trasa: pole('Stage'), obiekt: pole('Object'), dodano: pole('Added'),
-      dopiski: linie.slice(1).filter((l) => l.trim() && !l.startsWith('>') && !/^- (Place|Stage|Object|Added): /.test(l)).join('\n'),
+      obrazy: linie.flatMap((l) => l.match(OBRAZ)?.[1] ?? []),
+      dopiski: linie.slice(1).filter((l) => l.trim() && !l.startsWith('>') && !/^- (Place|Stage|Object|Added): /.test(l) && !OBRAZ.test(l)).join('\n'),
       tekst: linie.filter((l) => l.startsWith('>')).map((l) => l.replace(/^> ?/, '')).join('\n'),
     }
   })
@@ -40,10 +48,15 @@ export function dodaj(md, { miejsce, trasa, obiekt, tekst }, { origin, epsg }, t
   return { nr, md: `${zloz(plik).trimEnd()}\n\n${linie.join('\n')}\n` }
 }
 
-export function zmien(md, nr, { status, tekst }) {
+export function zmien(md, nr, { status, tekst, dodane = [], zdjete = [] }) {
   const plik = rozbij(md), b = plik.bloki.find((q) => q.nr === nr)
   if (!b) return null
   if (status) b.linie[0] = `## ${nr} · ${status}`
+  if (zdjete.length) b.linie = b.linie.filter((l) => !zdjete.includes(l.match(OBRAZ)?.[1]))
+  if (dodane.length) {   // after the last image, or after the list of the note
+    const i = b.linie.findLastIndex((l) => OBRAZ.test(l) || l.startsWith('- Added: '))
+    b.linie.splice(i < 0 ? 1 : i + 1, 0, ...dodane.map(wierszObrazu))
+  }
   if (tekst != null) {
     const i = b.linie.findIndex((l) => l.startsWith('>'))
     b.linie = b.linie.filter((l) => !l.startsWith('>'))
@@ -77,6 +90,16 @@ X, Y, Z are Blender scene coordinates in metres. Right and left are as seen in t
 When a note is done, change \`open\` to \`done\` in its heading and add a line \`- Done: what and in which file\` under its list.
 `
   const klucz = (id) => id.slice(0, 11) + id.slice(11).padStart(6, '0')
+  const obrazy = path.join(katalog, 'images')
+  const zapiszObrazy = (id, nr, dane) => {
+    if (!dane.length) return []
+    mkdirSync(obrazy, { recursive: true })
+    const teraz = Date.now().toString(36)   // a new name every time, so the browser never shows an old picture
+    return dane.map(({ bajty, typ }, i) => { const f = `${id}_${nr}_${teraz}-${i}.${typ}`; writeFileSync(path.join(obrazy, f), bajty, { flag: 'wx' }); return f })
+  }
+  // Only files that the app named for this note: a line that points elsewhere never deletes anything.
+  const skasujObrazy = (id, nr, pliki) => { for (const f of pliki) if (f.startsWith(`${id}_${nr}_`)) rmSync(path.join(obrazy, f), { force: true }) }
+  const jedna = (md, nr) => czytaj(md).find((q) => q.nr === nr)
   return {
     lista: () => lista().sort((a, b) => klucz(b).localeCompare(klucz(a))).map((id) => {
       const u = czytaj(readFileSync(plik(id), 'utf8'))
@@ -92,15 +115,24 @@ When a note is done, change \`open\` to \`done\` in its heading and add a line \
         md = wstep(id)
       }
       const w = dodaj(md, uwaga, uklad, `${dzien(teraz)} ${dwa(teraz.getHours())}:${dwa(teraz.getMinutes())}`)
-      zapisz(id, w.md)
+      const dodane = zapiszObrazy(id, w.nr, uwaga.obrazy ?? [])
+      zapisz(id, dodane.length ? zmien(w.md, w.nr, { dodane }) : w.md)
       return { id, nr: w.nr }
     },
-    zmien(id, nr, co) { const md = zmien(readFileSync(plik(id), 'utf8'), nr, co); if (md == null) return false; zapisz(id, md); return true },
+    zmien(id, nr, { obrazy: nowe = [], zdjete = [], ...co }) {
+      const md = readFileSync(plik(id), 'utf8'), u = jedna(md, nr)
+      if (!u) return false
+      const stare = u.obrazy.filter((f) => zdjete.includes(f))
+      zapisz(id, zmien(md, nr, { ...co, dodane: zapiszObrazy(id, nr, nowe), zdjete: stare }))
+      skasujObrazy(id, nr, stare)
+      return true
+    },
     // A session without notes goes away with its file, unless somebody added text to the intro.
     usun(id, nr) {
-      const md = usun(readFileSync(plik(id), 'utf8'), nr)
+      const przed = readFileSync(plik(id), 'utf8'), md = usun(przed, nr)
       if (md == null) return false
       if (md === wstep(id)) rmSync(plik(id)); else zapisz(id, md)
+      skasujObrazy(id, nr, jedna(przed, nr).obrazy)
       return true
     },
   }

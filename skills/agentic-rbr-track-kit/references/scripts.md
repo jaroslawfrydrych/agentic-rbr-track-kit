@@ -77,7 +77,7 @@ What each script does, which files connect them, and how to write a script for o
 | `rbr_zip` | pack the full export for the game PC; `--from FOLDER` packs another copy, such as the one with people | `model/export/stage` | `model/export/*_v<version>.zip` | Python |
 | `rbr_install` | replace an installed stage, all or nothing, with rollback; ask the user first | NEW.zip, OLD.zip, stage folder in the game | swapped files; the old version is kept beside them | Python (standard library) |
 | `rbr_build` | run a list of steps; `--list`, `--init` | `tools/build.json` | what the steps write, `model/build_logs/` | Python, starts Blender itself |
-| `rbr_preview` | 3D preview in the web browser: notes, grip painting, pacenotes, build buttons; see below | `stage.json`, a copy of `stage.blend`, the last export, `model/grip.json` | `notes/*.md`, `sources/route/grip_paint.json`, `pacenotes/*.ini`, `tools/preview/` | Python, Node.js 20+, Blender |
+| `rbr_preview` | 3D preview in the web browser: notes, grip painting, pacenotes, build buttons; see below | `stage.json`, a copy of `stage.blend`, the last export, `model/grip.json` | `notes/*.md`, `notes/images/`, `sources/route/grip_paint.json`, `pacenotes/*.ini`, `tools/preview/` | Python, Node.js 20+, Blender |
 
 ## 3D preview and notes
 
@@ -90,9 +90,9 @@ What each script does, which files connect them, and how to write a script for o
 - Layers follow the names of collections. Put road markings in `painted_lines` and soft collisions that guard short cuts in `shortcut_zones` (`lib.soft_collision(..., coll='shortcut_zones')`): each gets its own checkbox. Without such objects the checkbox is hidden.
 - Run on macOS only so far; Windows and Linux are unverified.
 
-**Notes.** One file per session, `notes/<date>_<n>.md`. Each note has a heading `## <n> · open` or `· done`, the place in local coordinates and in the project CRS, metres from the start, the side of the driveline, the object under the click, and the text after `>`. When the user asks you to do the notes:
+**Notes.** One file per session, `notes/<date>_<n>.md`. Each note has a heading `## <n> · open` or `· done`, the place in local coordinates and in the project CRS, metres from the start, the side of the driveline, the object under the click, and the text after `>`. Pictures that the user pasted or attached are files in `notes/images/`, one line `- Image: ![screenshot](images/<file>)` each. When the user asks you to do the notes:
 
-1. Read every note marked `open` and look at the place before you change anything. The object name is what the click hit, not always what the user means.
+1. Read every note marked `open`, open each of its images, and look at the place before you change anything. The object name is what the click hit, not always what the user means.
 2. Make the change in the source data or script, not in the `.blend`: the next `rbr_scene` would remove it.
 3. Change `open` to `done` in the heading and add `- Done: what and in which file`. Leave the user's text as it is.
 4. A note you cannot do stays `open`, with your question to the user.

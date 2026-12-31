@@ -146,7 +146,7 @@ The preview has been run on macOS only. Windows and Linux should work, but nobod
 | L | layers: collisions, brake wall, driveline, tapes, plants, replay cameras and more |
 | U, O, B | notes, pacenotes, build |
 
-- **Notes.** Open Notes, click a place and write what is wrong. The note goes to `notes/*.md` in your project with the coordinates and the metre of the stage. Then tell the agent: *"Do the open notes."* It marks each one as done.
+- **Notes.** Open Notes, click a place and write what is wrong. The note goes to `notes/*.md` in your project with the coordinates and the metre of the stage. Paste a screenshot (Ctrl+V, ⌘V on macOS) or add an image file to show what you mean. Then tell the agent: *"Do the open notes."* It marks each one as done.
 - **Fog.** After an export you can see the fog of its noon weathers.
 - **Surfaces.** Pick a ground texture and paint its 16 x 16 grid: tarmac, gravel, dirt and so on, for every cell. The build uses it: run *Scene without terrain* and then an export.
 - **Pacenotes.** See the calls on the track and in a list, change them, add new ones, and save. To see the calls of your codriver by name, copy the text files of their pack into the project once ([how](skills/agentic-rbr-track-kit/references/scripts.md#pacenotes-panel)). No pack comes with the kit.

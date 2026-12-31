@@ -102,7 +102,7 @@ Jeśli agent trzyma skille w `.agents/skills/`, podaj w poleceniu ten folder. W 
 
 - widok z góry, swobodny lot i przejazd po trasie: klawisze 1, 2, 3; ruch strzałkami, z Shift pięć razy szybciej; Space rusza i zatrzymuje,
 - warstwy (L): kolizje, brake wall, driveline, taśmy, rośliny, kamery powtórek i inne,
-- uwagi (U): klikasz miejsce i piszesz, co poprawić. Uwaga trafia do `notes/*.md` ze współrzędnymi i metrem trasy. Potem mówisz agentowi: *„Wykonaj otwarte uwagi”*,
+- uwagi (U): klikasz miejsce i piszesz, co poprawić. Uwaga trafia do `notes/*.md` ze współrzędnymi i metrem trasy. Możesz wkleić zrzut ekranu (Ctrl+V, na macOS ⌘V) albo dodać plik z obrazem. Potem mówisz agentowi: *„Wykonaj otwarte uwagi”*,
 - Surfaces (4): malujesz przyczepność tekstury na siatce 16 x 16. Build z tego korzysta: uruchom *Scene without terrain*, potem eksport,
 - Pacenotes (O): opis pilota na trasie i na liście; zmieniasz, dodajesz, zapisujesz. Żeby widzieć nazwy komend swojego pilota, raz skopiuj do projektu pliki tekstowe jego paczki ([jak, po angielsku](skills/agentic-rbr-track-kit/references/scripts.md#pacenotes-panel)). Kit nie zawiera żadnej paczki,
 - Build (B): przyciski do przebudowy sceny, eksportu do gry, podmiany samego opisu w ostatnim eksporcie i spakowania zipa. Widać każdy krok i można go zatrzymać. Zip kopiujesz sam: narzędzie nigdy nie pisze do katalogu gry,
