@@ -58,6 +58,11 @@ def files(cmd, root):   # * in an option: only known when the step starts, an ea
     return out
 
 def run(root, steps, logs):
+    lock = root/'model/build_logs/running.pid'; lock.parent.mkdir(parents=True, exist_ok=True); lock.write_text(str(os.getpid()))   # the preview reads it on Windows, where it cannot list the processes of a project
+    try: return run_steps(root, steps, logs)
+    finally: lock.unlink(missing_ok=True)
+
+def run_steps(root, steps, logs):
     logs.mkdir(parents=True, exist_ok=True)
     for f in logs.glob('[0-9][0-9]_*.txt'): f.unlink()
     done, bad, warn = [], [], []; env = {**os.environ, 'RBR_STAGE': str(root/'stage.json'), 'PYTHONUNBUFFERED': '1', 'PYTHONIOENCODING': 'utf-8'}

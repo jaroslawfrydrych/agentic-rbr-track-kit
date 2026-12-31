@@ -11,8 +11,8 @@ For another pack save the table with --print-pack, change it and give it with --
 import argparse, json, os, sys, numpy as np
 from scipy.ndimage import gaussian_filter1d
 
-PACK = {   # EXAMPLE of one pack; the limits in degrees and the 45 m of long are a [guess]
-    'corners': [[22, 'FLAT', 26, 25], [32, 'EASY', 5, 6], [42, 'FAST', 4, 7], [55, 'MEDIUM', 3, 8], [70, 'K', 2, 9], [100, 'SQUARE', 1, 10], [140, 'ACUTE', 2040, 2041], [999, 'HAIRPIN', 0, 11]],
+PACK = {   # EXAMPLE of one pack; the 45 m of long is a [guess]; limits in degrees: smallest mean error against the notes of 355 stages, bends tighter than 60 m [measured]. The angle hardly tells FLAT, EASY and FAST apart
+    'corners': [[14, 'FLAT', 26, 25], [15, 'EASY', 5, 6], [17, 'FAST', 4, 7], [28, 'MEDIUM', 3, 8], [67, 'K', 2, 9], [120, 'SQUARE', 1, 10], [999, 'HAIRPIN', 0, 11]],
     'distances': {'20': 150, '30': 151, '40': 152, '50': 153, '60': 154, '70': 155, '80': 156, '90': 157, '100': 158, '120': 159, '140': 160, '150': 161, '160': 162, '180': 163, '200': 164, '250': 165, '300': 166, '350': 167,
                   '400': 168, '450': 169, '500': 170, '600': 171},
     'long': [45, 263], 'to_finish': 2105, 'places': {'NARROW_GATE': 2214, 'BRIDGE': 27},
@@ -90,7 +90,7 @@ def self_test():
     r = road((120, 0), (24, 90), (100, 0), (24, -90), (150, 0)); n = draft(r, pack); at = {t.split(' (')[0]: m for _, m, t in n}
     assert [x[0] for x in n if x[0] in (1, 10)] == [1, 10] and abs(at['LEFT SQUARE']-120) < 5 and abs(at['RIGHT SQUARE']-244) < 5 and at['100 m from the start'] == 22 and '100 m' in at and '100 m to the finish' in at and 'TO_FINISH' in at, n
     assert [x[:2] for x in read_ini(ini(n))] == [(x[0], 0) for x in n] and sorted(x[0] for x in n if 21 <= x[0] <= 24) == [21, 22, 23, 23, 24]
-    assert [x[2].split(' (')[0] for x in draft(road((80, 0), (30, 45), (8, 5), (30, 45), (150, 0)), pack) if 'LEFT' in x[2]] == ['LEFT MEDIUM']*2   # two corners the same way
+    assert [x[2].split(' (')[0] for x in draft(road((80, 0), (30, 45), (8, 5), (30, 45), (150, 0)), pack) if 'LEFT' in x[2]] == ['LEFT K']*2   # two corners the same way
     n = draft(road((100, 0), (70, -180), (150, 0)), pack); assert any(x[0] == 11 for x in n) and any(x[2] == 'LONG' for x in n), n
     assert len(draft(road((300, 0)), pack)) == 6   # no corner: events and one distance
     lap = [(100, 0), (50, 180), (100, 0), (50, 180)]; r = road(*lap, *lap, (100, 0)); surf = lambda P: ['concrete' if 30 < x < 60 and y < 5 else 'asphalt' for x, y in P]; n = draft(r, pack, surf, [('BRIDGE', 27, 80., 2.)])

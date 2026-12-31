@@ -14,9 +14,9 @@ test('sorts cells and refuses bad ones', () => {
 test('saving: new maps, a foreign change is found, a failed script brings the file back', async () => {
   const kat = mkdtempSync(path.join(tmpdir(), 'mat-')), w = (p) => path.join(kat, p), plik = w('sources/route/grip_paint.json')
   mkdirSync(w('kit')); mkdirSync(w('model')); writeFileSync(w('model/grip.json'), '{}'); const dane = (n) => `data({"palette": {"X": "red"}, "textures": [{"name": "a", "fallback": "X", "maps": [], "t": ${n}}]})`; writeFileSync(w('model/grip.js'), dane(0))
-  // Stand-in for Python: refuses the material BAD, otherwise writes both files like rbr_grip.py.
-  writeFileSync(w('kit/rbr_grip.py'), `if grep -q BAD sources/route/grip_paint.json; then echo "unknown surface" >&2; exit 1; fi; cp sources/route/grip_paint.json model/grip.json; echo '${dane(1)}' > model/grip.js`)
-  const m = materialy(kat, { python: '/bin/sh', scripts: w('kit') }), A = { a: [P(1, 2, 'X')] }
+  // Stand-in for Python (node runs it, so it works on Windows too): refuses the material BAD, otherwise writes both files like rbr_grip.py.
+  writeFileSync(w('kit/rbr_grip.py'), `const f = require('fs'), t = f.readFileSync('sources/route/grip_paint.json', 'utf8'); if (t.includes('BAD')) { console.error('unknown surface'); process.exit(1) } f.writeFileSync('model/grip.json', t); f.writeFileSync('model/grip.js', ${JSON.stringify(dane(1))})`)
+  const m = materialy(kat, { python: process.execPath, scripts: w('kit') }), A = { a: [P(1, 2, 'X')] }
   await assert.rejects(m.zapisz({ malowanie: { a: [P(0, 0, 'BAD')] }, bylo: {} }), /unknown surface/); assert.equal(existsSync(plik), false)
   const o = await m.zapisz({ malowanie: A, bylo: {} }); assert.deepEqual(o.malowanie, A); assert.equal(o.dane.tek[0].t, 1)
   utimesSync(plik, 1000, 1000)

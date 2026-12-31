@@ -10,7 +10,7 @@ Bushes slow the car and let it through: every instance (inst, as rbr_scatter.py 
 No collision by design, decided by a word in the object name: see SKIP; a word from SOLID in the same name overrules it (grass_bank_wall gets boxes). Group names starting with "building" get boxes 1 m deep instead of thin ones.
 Your own shapes go into collision_manual.csv, not into the npz, which every run writes anew. Columns: E,N,length,width,height,rotation,kind
 (metres, degrees counter-clockwise from east, height above the ground up to 4 m; kind METAL_BARRIER, TREE, METAL_POLE or SOFT; SOFT is an unrotated box, width is its side)."""
-import argparse, csv, glob, os, re, sys, tempfile, numpy as np, cv2
+import argparse, csv, glob, json, os, re, sys, tempfile, numpy as np, cv2
 from scipy.spatial import cKDTree
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
@@ -162,9 +162,10 @@ def load_objects(files, line, reach):
     """(name, triangles, is a building) for every object and for every instance near the line."""
     objects, near = [], cKDTree(line)
     for f in files:
-        d = np.load(f); T = d['V'][d['F']].astype(float); names = [str(x) for x in d['names']]; b = os.path.basename(f)[8:].startswith('building'); protos = [str(x) for x in d['protos']] if 'protos' in d.files else []
+        d = np.load(f); T = d['V'][d['F']].astype(float); m = os.path.join(os.path.dirname(f), 'materials.json'); m = json.load(open(m, encoding='utf-8')) if os.path.isfile(m) and 'materials' in d.files else {}; keep = ~np.isin(d['mat'], [i for i, x in enumerate(d['materials']) if m.get(str(x), {}).get('block') == 'FAR']) if m else np.ones(len(T), bool)   # the Far version is never seen from the car next to it
+        names = [str(x) for x in d['names']]; b = os.path.basename(f)[8:].startswith('building'); protos = [str(x) for x in d['protos']] if 'protos' in d.files else []
         if not np.isfinite(T).all(): sys.exit(f'{f}: NaN in V')
-        geo = {n: T[d['obj'] == i] for i, n in enumerate(names)}; objects += [(n, t, b) for n, t in geo.items() if n not in protos and len(t)]
+        geo = {n: T[(d['obj'] == i) & keep] for i, n in enumerate(names)}; objects += [(n, t, b) for n, t in geo.items() if n not in protos and len(t)]
         for k, x, y, z, rot, s in (d['inst'] if protos else []):
             t = geo[protos[int(k)]]
             if near.query((x, y))[0] < reach+20 and len(t): c, n = np.cos(rot), np.sin(rot); objects.append((protos[int(k)], t@np.array([[c, n, 0], [-n, c, 0], [0, 0, 1]])*s+(x, y, z), b))

@@ -104,6 +104,11 @@ if b:   # in the scene the wall is flat at Z = 0, often far below the road: the 
 l = np.load(TRASA['linia']); i0, im, ik = (int(np.searchsorted(l['d'], l[x])) if l[x].dtype.kind == 'f' else int(l[x]) for x in ('start', 'finish', 'stop'))
 ik = min(ik, len(l['d'])-1)
 
+# Every frame_set below evaluates the whole scene. Thousands of plants make that take minutes, and no camera needs them: drop the meshes from this copy (it is never saved).
+print(f'meshes ready after {time.time()-t0:.0f} s', flush=True)
+_cel = {c.target for o in bpy.context.scene.objects for c in o.constraints if getattr(c, 'target', None)} | {o.parent for o in bpy.context.scene.objects if o.type == 'CAMERA'}
+bpy.data.batch_remove([o for o in bpy.context.scene.objects if o.type == 'MESH' and o not in _cel])
+
 # Direction of the replay cameras: a frame = a metre of the driveline, a camera is on from its marker to the next one. Segments are in scene metres.
 sc = bpy.context.scene; sc.render.resolution_x, sc.render.resolution_y, sc.render.pixel_aspect_x, sc.render.pixel_aspect_y = 1920, 1080, 1, 1
 zn = sorted((z for z in sc.timeline_markers if z.camera), key=lambda z: z.frame); zakresy, kamery = {}, []

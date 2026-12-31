@@ -40,6 +40,8 @@ Rules:
 - Sort trees by the outline of the crown, not by the trunk. One crown reached 0.94 m over the border and stopped the build [one site].
 - Never put the same object in Near **and** Any at the same place: the two surfaces flicker.
 - A Near and a Far version may overlap between about 550 and 600 m. Give them the same silhouette and average colour, so that the change is not noticed.
+- **A Far version of plants helps only on a stage with views beyond 1500 m**, because Object Block Far starts there [code]; on a compact stage it changes nothing, see [performance.md](performance.md). On one stage every plant used an Object Block `BOTH`, 1.32 million triangles; with crossed cards as `FAR`, and low grass only as `NEAR`, it came to 0.83 and 0.14 million [measured]. The gain in frame rate was not measured. Leave the Far cards out of the shadow bake.
+- **Watch the size of the `.lb2`.** Denser trees took one from 126 to 232 MB, about 95 bytes per triangle [measured, one stage]. Compare with installed stages before you hand it over.
 - Ground levels must share vertices at the border. A dense edge against a coarse edge leaves T-junctions and visible cracks: stitch them with triangles.
 - Use the same range for the normal fog and the Super Bowl fog, or the backdrop changes brightness at the border ([exporter.md](exporter.md), section 9).
 - The official samples keep the Super Bowl near 1,000-1,400 triangles [measured]. The reference project had about 12,000. A package without its far plants gained little, one without all backdrop objects reached 86 FPS instead of 60-80; after the backdrop was made lighter it was accepted [game], see [performance.md](performance.md).
