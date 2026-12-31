@@ -132,14 +132,18 @@ def marking_yellow(b, S): return marking(b, S, (204, 164, 62))
 def fence_mesh(b, S): d = np.minimum((b.X+b.Y) % 32, (b.X-b.Y) % 32); return np.dstack([b.flat((112, 118, 112)), np.where((d < 3) | (d > 29), 235, 0)])
 def fence_panel(b, S): return np.dstack([b.flat((58, 82, 62)), np.where((b.X % 16 < 3) | (b.Y % 64 < 4) | (b.Y > 250), 245, 0)])
 def fence_boards(b, S): t = b.r.normal(1, .07, 8)[(b.X//32).astype(int)]*np.where(b.X % 32 < 2.5, .5, 1)*(.93+.22*(b.noise(64, 4)-.5)+b.mix((32, .12))); return b.flat((150, 138, 120), t*(1-.3*np.clip((b.Y-205)/50+b.mix((32, .8)), 0, 1)))
-def tyre(b, S):   # 4 strips from the top: rubber, rubber, white paint, red paint. U round the tyre (about 2 m), V across it: side wall, tread, side wall
-    out = []; H = b.h//4; q = Brush.__new__(Brush); q.r, q.h, q.w = b.r, H, b.w; q.Y, q.X = np.mgrid[:H, :b.w].astype('float32'); v = (q.Y+.5)/H; side = abs(v-.5)*2
-    for k, paint in enumerate((None, None, (214, 212, 204), (158, 44, 38))):
-        T = (32, 64)[k % 2]; g = (q.X+abs(q.Y-H/2)*(.9, .8)[k % 2]+(q.Y > H/2)*T/2) % T; block = np.where(side < .74, np.minimum(g, T-g) > (2.4, 4)[k % 2], True) & (np.min([abs(v-c) for c in ((.36, .5, .64), (.42, .58))[k % 2]], 0)*H > 2.2) & (abs(side-.8) > .025)
-        m = cv2.GaussianBlur(block.astype('float32'), (0, 0), .7); img = q.flat((62, 61, 60), (.35+.65*m)*(1+q.mix((32, .25), (4, .2)))); img = over(img, (112, 102, 86), np.clip(q.noise(32, 64)-.45, 0, 1)*(.4+.6*v))
-        if paint: img = over(img, q.flat(paint, .9+q.mix((32, .25), (8, .15))), np.clip((.72*q.noise(16, 32)+.4*q.noise(4)-.3)*9, 0, 1)*np.clip((m-.35)*3, 0, 1))
-        out.append(img)
-    return np.vstack(out)
+def tyre(b, S):   # atlas of 8 strips: u once around the tyre, v from the lower side wall over the tread to the upper one
+    """From the top: 0-2 bare rubber with three treads; 3, 4 white paint, lightly and heavily worn, to be tinted by vertex colours; 5 yellow band on red; 6 worn yellow to orange; 7 remains of white paint."""
+    H = b.h//8; q = Brush.__new__(Brush); q.r, q.h, q.w = b.r, H, b.w; q.Y, q.X = np.mgrid[:H, :b.w].astype('float32'); v = (q.Y+.5)/H; side = abs(v-.5)*2; clip = np.clip; T = 16
+    def tread(k):   # 1 = block, 0 = groove
+        slope, shift, w, lines, lw = ((.9, T/2, 1.8, (.36, .5, .64), 2.2), (-.5, 0, 1.6, (.29, .43, .57, .71), 1.8), (.8, T/2, 1.8, (.3, .43, .57, .7), 1.8))[k]; g = (q.X+abs(q.Y-H/2)*slope+(q.Y > H/2)*shift) % T
+        m = np.where(side < .74, np.minimum(g, T-g) > w, True) & (np.min([abs(v-c) for c in lines], 0)*H > lw) & (abs(side-.8) > .025); return cv2.GaussianBlur(m.astype('float32'), (0, 0), .7)
+    def rubber(m): return over(q.flat((61, 60, 59), (.3+.7*m)*(1+q.mix((32, .25), (4, .22)))), (108, 98, 84), clip((q.noise(32, 64)-.45)*.8, 0, .5)*(.35+.65*v)*(1.55-.55*m))   # dust gathers low and in the grooves
+    def painted(k, share, rgb):   # paint left on `share` of the strip; shoulders and block edges wear first
+        m = tread(k); left = .5*q.noise(16, 32)+.3*q.noise(4, 8)+.2*q.noise(2)+.25*q.noise(64, 128)-.5*m*(1-cv2.GaussianBlur(m, (0, 0), 2.5))-.12*np.exp(-((side-.68)/.1)**2)
+        return over(rubber(m), np.array(rgb, 'float32')*(.86+q.mix((32, .28), (4, .2)))[..., None], clip((left-np.quantile(left, 1-share))*14, 0, 1)*clip((m-.35)*3, 0, 1))
+    white, yellow = (222, 222, 222), (214, 178, 38); band = clip((.13-abs(v-.42+.05*q.mix((16, 1.)))-.03*q.mix((4, 1.)))*40, 0, 1)
+    return np.vstack([rubber(tread(k)) for k in range(3)]+[painted(0, .8, white), painted(2, .56, white), painted(1, .84, ramp((140, 50, 52), yellow, band)), painted(0, .66, ramp(yellow, (196, 104, 40), clip((q.noise(16, 64)-.45)*5, 0, 1))), painted(1, .4, (184, 182, 178))])
 
 # --- plants
 def fit(a, c, h=1024, w=512, gap=6):   # crop to the drawing, trunk in the middle, foot at the bottom, stretched to the cell
@@ -225,7 +229,7 @@ def treeline(b, S, G):   # 64 x 16 m belt of trees, wraps in U; back rows paler
     return bleed(c, a*255)
 
 SIZES = {'asphalt': (2048, 2048), 'asphalt_worn': (2048, 2048), 'kerb': (256, 1024), 'marking_white': (64, 1024), 'marking_yellow': (64, 1024), 'wall_plaster': (512, 512), 'wall_concrete': (512, 512), 'bark': (512, 512),
-         'fence_mesh': (256, 256), 'fence_panel': (256, 256), 'fence_boards': (256, 256), 'tyre': (512, 1024), 'plants': (2048, 2048), 'tufts': (1024, 1024), 'treeline': (512, 2048), **{v: (2048, 2048) for v in VERGES.values()}}
+         'fence_mesh': (256, 256), 'fence_panel': (256, 256), 'fence_boards': (256, 256), 'tyre': (1024, 1024), 'plants': (2048, 2048), 'tufts': (1024, 1024), 'treeline': (512, 2048), **{v: (2048, 2048) for v in VERGES.values()}}
 NAMES = [*TILE, 'plants', 'tufts', *VERGES.values()]
 ONCE_V = {'kerb', 'marking_white', 'marking_yellow', 'fence_panel', 'fence_boards', 'treeline', 'tyre', *VERGES.values()}; ATLAS = {'plants', 'tufts'}   # ONCE_V: repeats along U only
 

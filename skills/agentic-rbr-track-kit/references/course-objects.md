@@ -101,20 +101,22 @@ A.site_fence([(x, y, z(x, y)), ...], (0, 1, None))                   # joints of
 
 | Function | Names | Behaviour |
 |---|---|---|
-| `vehicle` | `e46_compact` (rally car), `estate_white`, `estate_grey`, `estate_navy`, `pickup`, `ambulance`, `fire_engine` | fixed; the e46 has 2,778 triangles, the others 702-796 |
+| `vehicle` | `e46_compact` (rally car), `estate_white`, `estate_grey`, `estate_navy`, `pickup`, `ambulance`, `fire_engine`, `trailer` (farm trailer) | fixed; the e46 has 2,778 triangles, the others 702-796 |
 | `board` | `radio_warning`, `radio_point`, `stop`, `finish_warning`, `finish`, `start`, `end`, `time_control_warning` (yellow clock), `time_control` (red clock) | movable, `TRAFFIC_CONE` |
 | `ad_frame` | `frydrych_racing`, `motodesk` | 3.2 × 1 m stand, printed on both sides, movable, `BANNER_FENCE` |
 | `banner` | same logos | 3.2 × 1 m, printed on the front, no collision of its own: the fence or wall behind has it |
-| `course` | `delineator_left`, `delineator_right`, `arrows_left`, `arrows_right`, `hazard_left`, `hazard_right`, `warning`, `bale`, `bench` | movable, `TRAFFIC_PIG` |
+| `course` | `delineator_left`, `delineator_right`, `arrows_left`, `arrows_right`, `hazard_left`, `hazard_right`, `warning`, `bale`, `bench`, `crowd_barrier` (steel, 2.1 m) | movable, `TRAFFIC_PIG` |
 | `course` | `cone`, `photocell`, `extinguisher`, `countdown_3`, `countdown_2`, `countdown_1` | movable, `TRAFFIC_CONE` |
-| `course` | `barrier`, `table` | movable, `BANNER_FENCE` |
-| `course` | `tent`, `rail`, `logs`, `pallets` | fixed |
-| `tyres` | `black`, `white`, `red`, `mixed`, `dark`, or a tuple of colours from the bottom, such as `('red', 'white')` | movable, `LOG`; needs `rbr_textures` first |
+| `course` | `barrier`, `table`, `whiteboard` | movable, `BANNER_FENCE` |
+| `course` | `tent`, `rail`, `logs`, `pallets`, `toilet`, `bin`, `barrier_arm` | fixed |
+| `tyres` | `mixed`, `dark`, one colour, or a tuple of colours from the bottom, such as `('red', 'white')`. Colours: `black`, `charcoal`, `grey`, `white`, `red_yellow_band`, `yellow_orange`, `yellow`, `red`, `dark_red`, `orange`, `pink`, `rust`, `brown`, `teal` | movable, `LOG`; needs the texture `tyre` from `rbr_textures.py` first |
 | `site_fence` | one row of mesh panels, 3.5 × 2 m; sheet `0`-`5` = black sheet with its own folds, `None` = bare mesh | panels and feet movable, `TRAFFIC_PIG` |
 
 - Coordinates are local (minus the origin in `stage.json`), `rot` in radians. The front of a vehicle is +X and its origin lies under the rear axle. The front of boards, stands and banners is −Y: for a driver with heading `h` use `rot = h - pi/2`.
 - `delineator` is the flat red and white post on a black foot that a car can drive over. For `delineator` and `hazard`, left and right is the side of the road the object stands on. For `arrows` it is the direction the arrows point.
 - `photocell` and `extinguisher` are light: the car knocks them over [checked in the settings, not in the game]. The lenses of the photocell look at −Y. Point them across the road: for a driver with heading `h` use `rot = h` on the left side of the road and `rot = h + pi` on the right side. The box is 0.24 × 0.12 × 0.075 m on a tripod, 0.62 m high in total, sizes eyeballed from photos. Its label is blank; the real ones carry the logo of a timing company.
+- `tyres` also takes `physics='TRAFFIC_PIG'` for heavy stacks and `low=True` for 1 or 2 loose tyres; without `low` it refuses fewer than 3, see "Tyres" below. The texture has 8 strips. A `tyre.png` made by an older kit has 4: `tyres` stops and asks you to draw it again.
+- `whiteboard` and `toilet` face −Y and are blank. `barrier_arm` is a closed gate arm of about 6 m, its cabinet at +X. Their sizes are eyeballed from photos of one stage; the arm does not move and stops a car.
 - `tent` is a navy 3 × 3 m pop-up tent, 3.1 m high. The roof has no collision, the four legs stop a car. Another colour: change `c` in `_tent`. On the stage this kit comes from, a tent and an extinguisher stood at every marshal point: time control, start and stop [one rally].
 - `countdown` is an upright white plate of 0.54 × 0.9 m, its lower edge 0.22 m above the ground, on a wooden post of 1.2 m, with three, two or one thin black stripe falling to the right [drawn after onboard video, sizes eyeballed]. It stands on the verge.
 - `warning` is a blank yellow plate: print your own text on it. `rail` is a yellow bridge railing, 7 m long, on a concrete edge of 8 m: the concrete sticks out 0.5 m past the last post at both ends (user decision; the size is eyeballed). Both have a collision.
