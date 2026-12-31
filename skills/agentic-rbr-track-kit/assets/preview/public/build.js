@@ -1,70 +1,70 @@
 // Build panel: buttons of the build tasks, state and log. The server runs them (build.mjs), the list comes from tools/build.json of the project.
-const ODSWIEZ = { id: 'odswiez', nazwa: 'Refresh preview', opis: 'Shows the current Blender scene here. About 15 s.', grupa: 'view' }
+const REFRESH = { id: 'refresh', name: 'Refresh preview', about: 'Shows the current Blender scene here. About 15 s.', group: 'view' }
 // The group titles say what replaces what: without them the list looked like steps to click one after another.
-const GRUPY = [['scene', 'Scene changed? Pick one'], ['game', 'Files for the game: pick one, then Zip'], ['view', 'This view']]
-const WYNIK = { ok: 'done', testy: 'finished, some checks failed', blad: 'failed', stop: 'stopped, files may be half built' }
+const GROUPS = [['scene', 'Scene changed? Pick one'], ['game', 'Files for the game: pick one, then Zip'], ['view', 'This view']]
+const RESULT = { ok: 'done', checks: 'finished, some checks failed', error: 'failed', stop: 'stopped, files may be half built' }
 
-export function panelBudowy({ el, api, probuj, komunikat, odswiez }) {
-  const P = document.querySelector('#budowa'), guzik = document.querySelector('[data-panel=budowa]')
-  const zmienia = (id) => !!s?.zadania.find((z) => z.id === id)?.zmienia
-  let s = null, bylo = null, czyta = false, wczytuje = false
-  const czas = (ms) => (ms < 6e4 ? `${Math.max(0, Math.round(ms / 1000))} s` : `${Math.round(ms / 6e4)} min`)
+export function buildPanel({ el, api, attempt, toast, refresh }) {
+  const P = document.querySelector('#build'), button = document.querySelector('[data-panel=build]')
+  const overwrites = (id) => !!s?.tasks.find((z) => z.id === id)?.overwrites
+  let s = null, was = null, reading = false, loadingScene = false
+  const duration = (ms) => (ms < 6e4 ? `${Math.max(0, Math.round(ms / 1000))} s` : `${Math.round(ms / 6e4)} min`)
 
   // The second click confirms, as when deleting a note.
-  function pewnie(b, pytanie, f) {
-    const napis = b.textContent; let t
-    const cofnij = () => { clearTimeout(t); b.classList.remove('pewne'); b.textContent = napis }
-    b.onblur = cofnij
-    b.onclick = () => { if (pytanie && !b.classList.contains('pewne')) { b.classList.add('pewne'); b.textContent = pytanie; t = setTimeout(cofnij, 5000); return } cofnij(); f() }
+  function askTwice(b, question, f) {
+    const label = b.textContent; let t
+    const reset = () => { clearTimeout(t); b.classList.remove('sure'); b.textContent = label }
+    b.onblur = reset
+    b.onclick = () => { if (question && !b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = question; t = setTimeout(reset, 5000); return } reset(); f() }
   }
 
-  const info = el('p', { className: 'info', role: 'status', textContent: 'Checking…' }), lista = el('div'); let wiersze = {}, znane = ''
-  function wiersz({ id, nazwa, opis, zmienia, wersja: zWersja }) {
-    const slowo = id === 'odswiez' ? 'Refresh' : 'Run', b = el('button', { className: 'cichy', textContent: slowo, ariaLabel: `${slowo}: ${nazwa}` }), p = el('p', { textContent: opis })
-    const wersja = zWersja && el('input', { type: 'text', placeholder: '0.19.0', ariaLabel: `${nazwa}: version`, autocomplete: 'off', spellcheck: false, size: 7, onkeydown: (e) => { if (e.key === 'Enter') b.click() } })
-    pewnie(b, zmienia && 'Overwrites model/. Sure?', probuj(async () => {
-      if (id === 'odswiez') return odswiez()
-      try { rysuj(await api('budowa', 'POST', { zadanie: id, ...(wersja && { wersja: wersja.value.trim() }) })) } catch (e) { odczyt(); throw e }
+  const info = el('p', { className: 'info', role: 'status', textContent: 'Checking…' }), list = el('div'); let rows = {}, known = ''
+  function row({ id, name, about, overwrites, version: hasVersion }) {
+    const word = id === 'refresh' ? 'Refresh' : 'Run', b = el('button', { className: 'quiet', textContent: word, ariaLabel: `${word}: ${name}` }), p = el('p', { textContent: about })
+    const version = hasVersion && el('input', { type: 'text', placeholder: '0.19.0', ariaLabel: `${name}: version`, autocomplete: 'off', spellcheck: false, size: 7, onkeydown: (e) => { if (e.key === 'Enter') b.click() } })
+    askTwice(b, overwrites && 'Overwrites model/. Sure?', attempt(async () => {
+      if (id === 'refresh') return refresh()
+      try { draw(await api('build', 'POST', { task: id, ...(version && { version: version.value.trim() }) })) } catch (e) { readState(); throw e }
     }))
-    return { w: el('li', {}, el('div', {}, el('strong', { textContent: nazwa }), p), ...(wersja ? [wersja] : []), b), b, p, opis, zWersja }
+    return { w: el('li', {}, el('div', {}, el('strong', { textContent: name }), p), ...(version ? [version] : []), b), b, p, about, hasVersion }
   }
-  function zadania(z) {   // rows are made anew only when the recipe changes, so a typed version stays
-    const klucz = JSON.stringify(z); if (klucz === znane) return
-    znane = klucz; const w = [...z, ODSWIEZ].map((x) => [x, wiersz(x)]); wiersze = Object.fromEntries(w.map(([x, y]) => [x.id, y]))
-    lista.replaceChildren(...GRUPY.map(([g, nazwa]) => [nazwa, w.filter(([x]) => x.grupa === g)]).filter(([, x]) => x.length).map(([nazwa, x]) => el('div', { className: 'grupa' }, el('h3', { textContent: nazwa }), el('ul', { className: 'zadania' }, ...x.map(([, y]) => y.w)))))
+  function tasks(z) {   // rows are made anew only when the recipe changes, so a typed version stays
+    const key = JSON.stringify(z); if (key === known) return
+    known = key; const w = [...z, REFRESH].map((x) => [x, row(x)]); rows = Object.fromEntries(w.map(([x, y]) => [x.id, y]))
+    list.replaceChildren(...GROUPS.map(([g, name]) => [name, w.filter(([x]) => x.group === g)]).filter(([, x]) => x.length).map(([name, x]) => el('div', { className: 'group' }, el('h3', { textContent: name }), el('ul', { className: 'tasks' }, ...x.map(([, y]) => y.w)))))
   }
-  const tytul = el('strong'), stop = el('button', { className: 'cichy', textContent: 'Stop' }), uwagi = el('ul'), krok = el('p', { className: 'krok' }), log = el('pre', { tabIndex: 0, ariaLabel: 'Build log' }), gdzie = el('code')
-  pewnie(stop, 'Stop the build?', probuj(async () => rysuj(await api('budowa', 'DELETE'))))
-  const wynik = el('section', { hidden: true }, el('header', {}, tytul, stop), uwagi, krok, log, gdzie)
-  P.append(info, wynik, lista); zadania([])
+  const title = el('strong'), stop = el('button', { className: 'quiet', textContent: 'Stop' }), notes = el('ul'), step = el('p', { className: 'step' }), log = el('pre', { tabIndex: 0, ariaLabel: 'Build log' }), where = el('code')
+  askTwice(stop, 'Stop the build?', attempt(async () => draw(await api('build', 'DELETE'))))
+  const result = el('section', { hidden: true }, el('header', {}, title, stop), notes, step, log, where)
+  P.append(info, result, list); tasks([])
 
-  function rysuj(n) {
-    s = n; const { teraz, ostatnie, obca } = s, z = teraz ?? ostatnie
-    zadania(s.zadania)
-    info.textContent = s.brak ?? (obca ? `${obca} is running outside the preview. Builds are locked until it ends.` : ''); info.hidden = !info.textContent
-    for (const [id, w] of Object.entries(wiersze)) {
-      w.b.disabled = id === 'odswiez' ? wczytuje || !!teraz && zmienia(teraz.id) : !!(teraz || obca)
-      if (w.zWersja) w.p.textContent = `${w.opis}${s.paczka ? ` Latest: ${s.paczka}.` : ''}`
+  function draw(n) {
+    s = n; const { now, last, foreign } = s, z = now ?? last
+    tasks(s.tasks)
+    info.textContent = s.missing ?? (foreign ? `${foreign} is running outside the preview. Builds are locked until it ends.` : ''); info.hidden = !info.textContent
+    for (const [id, w] of Object.entries(rows)) {
+      w.b.disabled = id === 'refresh' ? loadingScene || !!now && overwrites(now.id) : !!(now || foreign)
+      if (w.hasVersion) w.p.textContent = `${w.about}${s.latest ? ` Latest: ${s.latest}.` : ''}`
     }
-    guzik.classList.toggle('trwa', !!teraz)
-    wynik.hidden = !z; if (!z) return
-    wynik.dataset.wynik = z.wynik ?? 'trwa'; stop.hidden = !teraz
-    tytul.textContent = `${z.nazwa}: ${teraz ? 'running' : WYNIK[z.wynik]}, ${czas((z.do ?? Date.now()) - z.od)}`
-    uwagi.replaceChildren(...(z.uwagi ?? []).map((t) => el('li', { textContent: t }))); krok.textContent = z.krok; krok.hidden = !z.krok
-    const dol = log.scrollHeight - log.scrollTop - log.clientHeight < 20
-    if (log.textContent !== z.log) { log.textContent = z.log; if (dol) log.scrollTop = log.scrollHeight }
-    log.hidden = !z.log; gdzie.textContent = z.katalog
+    button.classList.toggle('running', !!now)
+    result.hidden = !z; if (!z) return
+    result.dataset.result = z.result ?? 'running'; stop.hidden = !now
+    title.textContent = `${z.name}: ${now ? 'running' : RESULT[z.result]}, ${duration((z.end ?? Date.now()) - z.start)}`
+    notes.replaceChildren(...(z.notes ?? []).map((t) => el('li', { textContent: t }))); step.textContent = z.step; step.hidden = !z.step
+    const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 20
+    if (log.textContent !== z.log) { log.textContent = z.log; if (atBottom) log.scrollTop = log.scrollHeight }
+    log.hidden = !z.log; where.textContent = z.folder
   }
-  async function odczyt() { if (czyta) return; czyta = true; try { rysuj(await api('budowa')) } catch { info.hidden = false; info.textContent = 'No connection to the server. Start rbr_preview.py again.' } finally { czyta = false } }
-  setInterval(() => { if (!P.hidden && !document.hidden) odczyt() }, 2000)
-  odczyt()
+  async function readState() { if (reading) return; reading = true; try { draw(await api('build')) } catch { info.hidden = false; info.textContent = 'No connection to the server. Start rbr_preview.py again.' } finally { reading = false } }
+  setInterval(() => { if (!P.hidden && !document.hidden) readState() }, 2000)
+  readState()
   return {
-    odczyt,
+    readState,
     // Called on every state read, also when the panel is closed.
-    async sprawdz(stan) {
-      wczytuje = stan.trwa; const trwa = stan.budowa.trwa?.id ?? null, id = bylo; bylo = trwa; guzik.classList.toggle('trwa', !!trwa)
-      if (id && !trwa) { await odczyt(); const o = s?.ostatnie; if (o?.id === id) komunikat(`${o.nazwa}: ${WYNIK[o.wynik]}`) }
+    async check(state) {
+      loadingScene = state.running; const running = state.build.running?.id ?? null, id = was; was = running; button.classList.toggle('running', !!running)
+      if (id && !running) { await readState(); const o = s?.last; if (o?.id === id) toast(`${o.name}: ${RESULT[o.result]}`) }
     },
-    zmieniaScene: (stan) => !!stan.budowa?.trwa?.zmienia,
+    changesScene: (state) => !!state.build?.running?.overwrites,
   }
 }

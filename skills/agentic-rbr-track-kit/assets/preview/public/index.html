@@ -5,48 +5,48 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stage preview</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ffd84d'/%3E%3Cpath d='M8 23c0-9 16-5 16-14' fill='none' stroke='%23212a3a' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="/vendor/czcionki/inter/index.css">
-<link rel="stylesheet" href="/vendor/czcionki/space-grotesk/index.css">
-<link rel="stylesheet" href="/vendor/czcionki/jetbrains-mono/index.css">
+<link rel="stylesheet" href="/vendor/fonts/inter/index.css">
+<link rel="stylesheet" href="/vendor/fonts/space-grotesk/index.css">
+<link rel="stylesheet" href="/vendor/fonts/jetbrains-mono/index.css">
 <link rel="stylesheet" href="/style.css">
 <script type="importmap">{ "imports": { "three": "/vendor/three/three.module.js" } }</script>
 <script type="module" src="/app.js"></script>
 </head>
-<body data-tryb="lot">
-<canvas id="obraz" tabindex="0" aria-label="Track view. Arrow keys move the camera, a click adds a note."></canvas>
-<div id="znaczniki"></div>
+<body data-mode="fly">
+<canvas id="view" tabindex="0" aria-label="Track view. Arrow keys move the camera, a click adds a note."></canvas>
+<div id="markers"></div>
 
-<header class="gora">
-  <div class="tytul karta"><strong id="nazwa">Stage preview</strong><button id="stan" class="stan" hidden></button></div>
-  <nav class="widoki karta" aria-label="View">
-    <button data-widok="gora"><svg viewBox="0 0 20 20"><path d="M3 5.5 8 3l4 2.5L17 3v11.5L12 17l-4-2.5L3 17zM8 3v11.5M12 5.5V17"/></svg>Top<kbd>1</kbd></button>
-    <button data-widok="lot"><svg viewBox="0 0 20 20"><path d="M17 3 9 11M17 3l-5 14-3-6-6-3z"/></svg>Fly<kbd>2</kbd></button>
-    <button data-widok="przejazd"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><circle cx="10" cy="10" r="1.6"/><path d="M3.3 9h5.2M11.5 9h5.2M10 11.6V17"/></svg>Drive<kbd>3</kbd></button>
-    <button data-widok="materialy"><svg viewBox="0 0 20 20"><path d="M3 3h14v14H3zM3 7.7h14M3 12.3h14M7.7 3v14M12.3 3v14"/></svg>Surfaces<kbd>4</kbd></button>
+<header class="top">
+  <div class="title box"><strong id="name">Stage preview</strong><button id="state" class="state" hidden></button></div>
+  <nav class="views box" aria-label="View">
+    <button data-view="top"><svg viewBox="0 0 20 20"><path d="M3 5.5 8 3l4 2.5L17 3v11.5L12 17l-4-2.5L3 17zM8 3v11.5M12 5.5V17"/></svg>Top<kbd>1</kbd></button>
+    <button data-view="fly"><svg viewBox="0 0 20 20"><path d="M17 3 9 11M17 3l-5 14-3-6-6-3z"/></svg>Fly<kbd>2</kbd></button>
+    <button data-view="drive"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><circle cx="10" cy="10" r="1.6"/><path d="M3.3 9h5.2M11.5 9h5.2M10 11.6V17"/></svg>Drive<kbd>3</kbd></button>
+    <button data-view="surfaces"><svg viewBox="0 0 20 20"><path d="M3 3h14v14H3zM3 7.7h14M3 12.3h14M7.7 3v14M12.3 3v14"/></svg>Surfaces<kbd>4</kbd></button>
   </nav>
-  <div class="prawa karta">
-    <button data-panel="warstwy" aria-expanded="false"><svg viewBox="0 0 20 20"><path d="m10 3 7 4-7 4-7-4zM3 10.5l7 4 7-4M3 14l7 4 7-4"/></svg>Layers<kbd>L</kbd></button>
-    <button data-panel="uwagi" aria-expanded="false"><svg viewBox="0 0 20 20"><path d="M4 3.5h12v9L12 17H4zM16 12.5h-4V17M7 7.5h6M7 10.5h3"/></svg>Notes<b id="licznik">0</b></button>
-    <button data-panel="opis" aria-expanded="false"><svg viewBox="0 0 20 20"><path d="M4 12.5V10a6 6 0 0 1 12 0v2.5M4 11.5h2.5V16H5a1 1 0 0 1-1-1zM16 11.5h-2.5V16H15a1 1 0 0 0 1-1zM15 16c0 1.300-1.500 2-4 2"/></svg>Pacenotes<kbd>O</kbd></button>
-    <button data-panel="budowa" aria-expanded="false"><svg viewBox="0 0 20 20"><path d="m10 2.500 6.500 3.700v7.600L10 17.500l-6.500-3.700V6.200zM3.500 6.200 10 10l6.500-3.800M10 10v7.500"/></svg>Build<kbd>B</kbd></button>
-    <button data-panel="pomoc" aria-expanded="false" aria-label="Help"><svg viewBox="0 0 20 20"><path d="M7.3 7.4a2.8 2.8 0 1 1 4 2.6c-.9.4-1.3 1-1.3 2M10 14.8v.2"/></svg></button>
+  <div class="right box">
+    <button data-panel="layers" aria-expanded="false"><svg viewBox="0 0 20 20"><path d="m10 3 7 4-7 4-7-4zM3 10.5l7 4 7-4M3 14l7 4 7-4"/></svg>Layers<kbd>L</kbd></button>
+    <button data-panel="notes" aria-expanded="false"><svg viewBox="0 0 20 20"><path d="M4 3.5h12v9L12 17H4zM16 12.5h-4V17M7 7.5h6M7 10.5h3"/></svg>Notes<b id="counter">0</b></button>
+    <button data-panel="pacenotes" aria-expanded="false"><svg viewBox="0 0 20 20"><path d="M4 12.5V10a6 6 0 0 1 12 0v2.5M4 11.5h2.5V16H5a1 1 0 0 1-1-1zM16 11.5h-2.5V16H15a1 1 0 0 0 1-1zM15 16c0 1.300-1.500 2-4 2"/></svg>Pacenotes<kbd>O</kbd></button>
+    <button data-panel="build" aria-expanded="false"><svg viewBox="0 0 20 20"><path d="m10 2.500 6.500 3.700v7.600L10 17.500l-6.500-3.700V6.200zM3.500 6.200 10 10l6.500-3.800M10 10v7.500"/></svg>Build<kbd>B</kbd></button>
+    <button data-panel="help" aria-expanded="false" aria-label="Help"><svg viewBox="0 0 20 20"><path d="M7.3 7.4a2.8 2.8 0 1 1 4 2.6c-.9.4-1.3 1-1.3 2M10 14.8v.2"/></svg></button>
   </div>
 </header>
 
-<aside id="warstwy" class="panel karta" hidden aria-label="Layers"></aside>
-<aside id="uwagi" class="panel karta" hidden aria-label="Notes">
-  <div class="sesja"><select id="sesja" aria-label="Note session"></select><button id="nowa" class="cichy">New session</button></div>
-  <ol id="lista"></ol>
-  <footer id="plik"><code></code><button class="cichy">Copy path</button></footer>
+<aside id="layers" class="panel box" hidden aria-label="Layers"></aside>
+<aside id="notes" class="panel box" hidden aria-label="Notes">
+  <div class="session"><select id="session" aria-label="Note session"></select><button id="new-session" class="quiet">New session</button></div>
+  <ol id="list"></ol>
+  <footer id="file"><code></code><button class="quiet">Copy path</button></footer>
 </aside>
-<aside id="opis" class="panel karta" hidden aria-label="Pacenotes">
-  <header><label>Codriver<select class="pilot"></select></label><label>Pacenotes<select class="plik"></select></label><button class="cichy dodaj">Add here</button></header>
-  <div class="szukaj" hidden><input type="search" placeholder="Search command, e.g. left" aria-label="Search command" autocomplete="off" spellcheck="false"><button class="cichy">Cancel</button></div>
+<aside id="pacenotes" class="panel box" hidden aria-label="Pacenotes">
+  <header><label>Codriver<select class="codriver"></select></label><label>Pacenotes<select class="file"></select></label><button class="quiet add">Add here</button></header>
+  <div class="search" hidden><input type="search" placeholder="Search command, e.g. left" aria-label="Search command" autocomplete="off" spellcheck="false"><button class="quiet">Cancel</button></div>
   <ol></ol>
-  <footer><span role="status"></span><button class="cichy cofnij">Undo</button><button class="zapisz">Save notes</button></footer>
+  <footer><span role="status"></span><button class="quiet undo">Undo</button><button class="save">Save notes</button></footer>
 </aside>
-<aside id="budowa" class="panel karta" hidden aria-label="Build"></aside>
-<aside id="pomoc" class="panel karta" hidden aria-label="Help">
+<aside id="build" class="panel box" hidden aria-label="Build"></aside>
+<aside id="help" class="panel box" hidden aria-label="Help">
   <h2>Controls</h2>
   <dl>
     <dt><kbd>↑</kbd><kbd>↓</kbd></dt><dd>forward and back (top view: pan the map)</dd>
@@ -70,48 +70,48 @@
   </dl>
 </aside>
 
-<div id="kompas" class="karta" title="Compass: camera heading from grid north"><svg viewBox="-32 -32 64 64" aria-hidden="true"><path d="M0-31l4 6h-8z"/><g><circle r="22"/><path class="kreski" d="M0-22v4M0 22v-4M-22 0h4M22 0h-4M15.600-15.600l-2 2M-15.600-15.600l2 2M15.600 15.600l-2-2M-15.600 15.600l2-2"/><path class="n" d="M0-9 3.500 0h-7z"/><path class="s" d="M0 9 3.500 0h-7z"/><text class="n" y="-12.500">N</text><text y="12.500">S</text><text x="13">E</text><text x="-13">W</text></g></svg><output>0° N</output></div>
-<canvas id="mapka" class="karta" role="img" aria-label="Track map, a click moves the camera"></canvas>
-<footer class="dol karta">
-  <button id="jedz" aria-label="Drive"><svg viewBox="0 0 20 20"><path class="graj" d="M6 4v12l10-6z"/><path class="pauza" d="M7 4v12M13 4v12"/></svg></button>
-  <output id="metr">0 m</output>
-  <div class="os"><input id="suwak" type="range" min="0" max="100" step="1" value="0" aria-label="Position on the track in metres"><div id="podzialka" aria-hidden="true"></div></div>
-  <div class="predkosc"><button data-v="-1" aria-label="Slower">−</button><output id="predkosc"></output><button data-v="1" aria-label="Faster">+</button></div>
+<div id="compass" class="box" title="Compass: camera heading from grid north"><svg viewBox="-32 -32 64 64" aria-hidden="true"><path d="M0-31l4 6h-8z"/><g><circle r="22"/><path class="marks" d="M0-22v4M0 22v-4M-22 0h4M22 0h-4M15.600-15.600l-2 2M-15.600-15.600l2 2M15.600 15.600l-2-2M-15.600 15.600l2-2"/><path class="n" d="M0-9 3.500 0h-7z"/><path class="s" d="M0 9 3.500 0h-7z"/><text class="n" y="-12.500">N</text><text y="12.500">S</text><text x="13">E</text><text x="-13">W</text></g></svg><output>0° N</output></div>
+<canvas id="minimap" class="box" role="img" aria-label="Track map, a click moves the camera"></canvas>
+<footer class="bottom box">
+  <button id="go" aria-label="Drive"><svg viewBox="0 0 20 20"><path class="play" d="M6 4v12l10-6z"/><path class="pause" d="M7 4v12M13 4v12"/></svg></button>
+  <output id="metre">0 m</output>
+  <div class="axis"><input id="slider" type="range" min="0" max="100" step="1" value="0" aria-label="Position on the track in metres"><div id="ticks" aria-hidden="true"></div></div>
+  <div class="speed"><button data-v="-1" aria-label="Slower">−</button><output id="speed"></output><button data-v="1" aria-label="Faster">+</button></div>
 </footer>
 
-<form id="kartka" hidden>
-  <header><strong></strong><button type="button" class="zamknij" aria-label="Close">×</button></header>
-  <p class="co"></p><p class="gdzie"></p>
+<form id="card" hidden>
+  <header><strong></strong><button type="button" class="close" aria-label="Close">×</button></header>
+  <p class="what"></p><p class="where"></p>
   <textarea rows="3" placeholder="What should be fixed here?" aria-label="Note text" required></textarea>
-  <div class="obrazy" hidden></div>
-  <button type="button" class="dolacz" title="Or paste a picture from the clipboard with Ctrl+V (⌘V on macOS)">Add image <kbd>Ctrl/⌘ V</kbd></button>
-  <input class="wybierz" type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden>
-  <pre class="dopiski" hidden></pre>
-  <footer><button type="button" class="usun">Delete</button><button type="button" class="status"></button><button type="submit">Save <kbd>⌘↵</kbd></button></footer>
+  <div class="images" hidden></div>
+  <button type="button" class="attach" title="Or paste a picture from the clipboard with Ctrl+V (⌘V on macOS)">Add image <kbd>Ctrl/⌘ V</kbd></button>
+  <input class="choose" type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden>
+  <pre class="followups" hidden></pre>
+  <footer><button type="button" class="remove">Delete</button><button type="button" class="status"></button><button type="submit">Save <kbd>⌘↵</kbd></button></footer>
 </form>
-<dialog id="podglad" aria-label="Attached image, a click closes it"><img alt="Attached image"></dialog>
-<main id="materialy" hidden aria-label="Surfaces">
-  <nav id="tekstury" class="karta" aria-label="Textures"></nav>
-  <section class="stol">
-    <header><h1 id="mat-nazwa"></h1><p id="mat-opis"></p></header>
-    <div class="pasek"><div id="poziomy" class="wybor" role="group" aria-label="Area"></div><label>Opacity <input id="krycie" type="range" min="0" max="100" value="50"></label><button id="cofnij" class="cichy">Undo <kbd>⌘Z</kbd></button><button id="wyczysc" class="cichy">Clear texture</button></div>
-    <div id="plansza"><div><img alt=""><canvas tabindex="0" aria-label="Material board. Arrow keys pick a cell, space paints."></canvas></div></div>
-    <p id="podkursorem"></p>
+<dialog id="lightbox" aria-label="Attached image, a click closes it"><img alt="Attached image"></dialog>
+<main id="surfaces" hidden aria-label="Surfaces">
+  <nav id="textures" class="box" aria-label="Textures"></nav>
+  <section class="desk">
+    <header><h1 id="surface-name"></h1><p id="surface-info"></p></header>
+    <div class="toolbar"><div id="areas" class="choice" role="group" aria-label="Area"></div><label>Opacity <input id="opacity" type="range" min="0" max="100" value="50"></label><button id="undo" class="quiet">Undo <kbd>⌘Z</kbd></button><button id="clear" class="quiet">Clear texture</button></div>
+    <div id="board"><div><img alt=""><canvas tabindex="0" aria-label="Material board. Arrow keys pick a cell, space paints."></canvas></div></div>
+    <p id="under-cursor"></p>
   </section>
-  <aside class="karta" aria-label="Palette">
-    <div id="zapis" role="status"><span></span><button class="cichy" hidden>Retry</button></div>
-    <h2>Material</h2><div id="paleta"></div><p id="opis-pedzla"></p>
-    <h2>Brush, cells</h2><div id="rozmiar" class="wybor" role="group" aria-label="Brush size"></div>
-    <h2>Wear preview</h2><div id="zuzycie" class="wybor" role="group" aria-label="Surface wear"></div>
+  <aside class="box" aria-label="Palette">
+    <div id="save-state" role="status"><span></span><button class="quiet" hidden>Retry</button></div>
+    <h2>Material</h2><div id="palette"></div><p id="brush-info"></p>
+    <h2>Brush, cells</h2><div id="brush-size" class="choice" role="group" aria-label="Brush size"></div>
+    <h2>Wear preview</h2><div id="wear" class="choice" role="group" aria-label="Surface wear"></div>
     <h2>How it works</h2>
     <p>A change applies everywhere on the track where this texture is used.</p>
-    <p id="poziomy-opis">The road uses the smallest area that holds the whole triangle. Paint the regions first, then the whole texture for triangles across their edges.</p>
-    <p>A triangle reaching outside the area takes the fallback material: <b id="zapas"></b>.</p>
+    <p id="areas-info">The road uses the smallest area that holds the whole triangle. Paint the regions first, then the whole texture for triangles across their edges.</p>
+    <p>A triangle reaching outside the area takes the fallback material: <b id="fallback"></b>.</p>
     <p>A yellow dot marks a hand-painted cell. Alt and click picks the material from a cell.</p>
     <p>The change shows up in the game after the scene is rebuilt and exported.</p>
   </aside>
 </main>
-<div id="komunikat" role="status" hidden></div>
-<div id="ladowanie"><div><strong>Loading track</strong><progress max="1"></progress><p></p></div></div>
+<div id="toast" role="status" hidden></div>
+<div id="loading"><div><strong>Loading track</strong><progress max="1"></progress><p></p></div></div>
 </body>
 </html>
