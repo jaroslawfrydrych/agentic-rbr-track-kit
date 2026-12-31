@@ -1,4 +1,4 @@
-"""Ready objects: parked vehicles, rally boards, advertising stands, hanging banners, course objects (posts, arrow boards, cones, photocells, extinguishers, benches, railing, tent ...), stacks of worn tyres and temporary site fence.
+"""Ready objects: parked vehicles, rally boards, advertising stands, hanging banners, course objects (posts, arrow boards, cones, photocells, extinguishers, benches, crowd barriers, toilet, railing, tent ...), stacks of worn tyres and temporary site fence.
 Usage in tools/scene_extra.py:   import rbr_assets as A;   A.vehicle('pickup', x, y, z, rot);   A.board('finish', [(x, y, z, rot)]);   A.ad_frame('motodesk', [(x, y, z, rot)]);   A.banner('frydrych_racing', x, y, z, rot);   A.course('delineator_left', [(x, y, z, rot)]);   A.tyres('mixed', [(x, y, z)]);   A.site_fence([(x, y, z), ...], sheets=(0, None))
 Usage to try them: put `import rbr_assets as A; A.demo(lib, ground)` in tools/scene_extra.py of a rbr_demo.py stage; it places every object once.
 Every object stands on z, rot in radians. Vehicles: front = +X, origin on the ground under the rear axle. Boards, stands, banners and course objects: front = -Y, so for a driver with heading h use rot = h - pi/2.
@@ -9,7 +9,7 @@ import rbr_scene_lib as lib
 from rbr_config import load
 
 SRC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'assets', 'objects')
-VEHICLES = 'e46_compact', 'estate_white', 'estate_grey', 'estate_navy', 'pickup', 'ambulance', 'fire_engine'
+VEHICLES = 'e46_compact', 'estate_white', 'estate_grey', 'estate_navy', 'pickup', 'ambulance', 'fire_engine', 'trailer'
 BOARDS = dict(radio_warning=(0, 1), radio_point=(2, 1), stop=(3, 1), finish_warning=(0, 0), finish=(1, 0), start=(2, 0), end=(3, 0))   # cell of boards.png, row 0 at the bottom
 TIME = dict(time_control_warning=(0, 0), time_control=(1, 0))   # cell of boards_time.png: yellow and red clock
 LOGOS = 'frydrych_racing', 'motodesk'
@@ -231,6 +231,37 @@ def _bench(l=1.65, side=.66):   # park bench: two cast-iron sides, three seat an
     return f
 
 
+def _whiteboard():   # board .72 x 1.02 m with a pen shelf on a three-legged stand
+    leg, white = (.56, .57, .58), (.79, .79, .79); q = [(-.36, -.03, .78), (.36, -.03, .78), (.36, -.03, 1.8), (-.36, -.03, 1.8)]
+    return [(q, white, None), ([(x, -.018, z) for x, _, z in q[::-1]], leg, None)]+tube([(-.36, -.024, .78), (.36, -.024, .78), (.36, -.024, 1.8), (-.36, -.024, 1.8), (-.36, -.024, .78)], .014, STEEL)+slab(-.36, .36, -.11, -.02, .74, .77, STEEL, True)+[f for a, b in (((-.4, 0, .01), (0, .03, 1.84)), ((.4, 0, .01), (0, .03, 1.84)), ((0, .6, .01), (0, .04, 1.84))) for f in tube([a, b], .014, leg)]
+
+
+def _crowd_barrier(l=2.1, h=1.1, r=.017, bend=.14):   # one bent tube with upright bars, a flat foot under both ends
+    x, z, k = l/2-r, h-r, bend*(1-.5**.5); P = [(-x, 0, .01), (-x, 0, z-bend), (-x+k, 0, z-k), (-x+bend, 0, z)]; P += [(-a, 0, c) for a, _, c in P[::-1]]
+    f = tube(P, r*1.4, STEEL, 4)+tube([(-x, 0, .21), (x, 0, .21)], r*1.4, STEEL, 4)+[q for a in np.linspace(-x, x, 17)[1:-1] for q in tube([(a, 0, .21), (a, 0, z)], .009, STEEL, 4)]
+    return f+[q for a in (-x, x) for q in slab(a-.025, a+.025, -.3, .3, 0, .012, STEEL)]
+
+
+def _toilet():   # plastic cabin without a brand: blue walls, white arched roof, door a little in front of the wall
+    wall, door, white = (.2, .36, .56), (.25, .43, .64), (.8, .81, .8); f = slab(-.55, .55, -.55, .55, 0, 1.85, wall)[:4]+slab(-.345, .345, -.6, -.5, .06, 2., door, True)+slab(.2, .3, -.615, -.6, .95, 1.07, DARK, True)
+    f += [q for x in (-.45, .45) for q in slab(x-.05, x+.05, -.565, -.55, .1, 1.75, door, True)]; X = np.linspace(-.58, .58, 7); L = [(x, 1.97+.33*np.sqrt(max(0, 1-(x/.58)**2))) for x in X]
+    for (a, u), (b, v) in zip(L, L[1:]): f += [([(a, -.57, 1.8), (b, -.57, 1.8), (b, -.57, v), (a, -.57, u)], white, None), ([(b, .57, 1.8), (a, .57, 1.8), (a, .57, u), (b, .57, v)], white, None), ([(a, -.57, u), (b, -.57, v), (b, .57, v), (a, .57, u)], white, None)]
+    return f+[([(s*.58, -s*.57, 1.8), (s*.58, s*.57, 1.8), (s*.58, s*.57, 1.97), (s*.58, -s*.57, 1.97)], white, None) for s in (1, -1)]
+
+
+def _bin():   # square concrete litter bin with cut corners, narrower at the bottom, hollow
+    ring = lambda b, z: [(x*b, y*b, z) for x, y in ((-.7, -1), (.7, -1), (1, -.7), (1, .7), (.7, 1), (-.7, 1), (-1, .7), (-1, -.7))]; f = []
+    for (a, u), (b, v), c in (((.18, 0), (.235, .4), .55), ((.235, .4), (.25, .75), .6), ((.25, .75), (.2, .75), .68), ((.2, .75), (.185, .45), .3)):
+        A, B = ring(a, u), ring(b, v); f += [((A[i], A[(i+1) % 8], B[(i+1) % 8], B[i]), (c, c*.98, c*.93), None) for i in range(8)]
+    return f+[((B[i[0]], B[i[1]], B[i[2]], B[i[3]]), (.12, .12, .11), None) for i in ((0, 1, 2, 3), (0, 3, 4, 7), (7, 4, 5, 6))]
+
+
+def _barrier_arm(l=6.15):   # closed arm of a gate: cabinet at +X, long white and short red fields, a rest at -X
+    e, orange = l/2, (.86, .4, .1); f = slab(e-.175, e+.175, -.175, .175, -.3, 1.04, orange)+slab(e-.2, e+.2, -.2, .2, 1.04, 1.1, DARK, True)+slab(-e-.05, -e+.05, -.05, .05, -.3, .9, orange); x, i = e-.175, 0
+    while x > -e-.1: w = min((.8, .3)[i % 2], x+e+.1); f += slab(x-w, x, -.03, .03, .9, 1., (WHITE, RED)[i % 2], True); x -= w; i += 1
+    return f
+
+
 BENCH = [[(x, y, z) for y, z in ((-.28, 0), (.28, 0), (.28, .75), (.16, .75), (-.28, .42))] for x in (-.8, .8)]   # collision: full height at the back; a low 0.4 m body overturned a car in game
 SIGN, FIXED = 'TRAFFIC_PIG', None   # signs and posts are heavy and can be knocked over (user decision on one site); FIXED: static boxes
 COURSE = dict(   # faces, (length, width, height) of the collision or its two end rings, physics
@@ -242,6 +273,8 @@ COURSE = dict(   # faces, (length, width, height) of the collision or its two en
     **{f'countdown_{n}': (lambda n=n: _countdown(n), (.54, .1, 1.2), 'TRAFFIC_CONE') for n in (3, 2, 1)},
     photocell=(_photocell, (.3, .3, .62), 'TRAFFIC_CONE'), extinguisher=(_extinguisher, (.18, .18, .58), 'TRAFFIC_CONE'),
     table=(lambda: slab(-.8, .8, -.35, .35, .7, .74, WHITE, True)+[q for x in (-.72, .72) for y in (-.3, .3) for q in tube([(x, y, 0), (x, y, .7)], .015, STEEL, 4)], (1.6, .7, .74), 'BANNER_FENCE'),
+    whiteboard=(_whiteboard, (.8, .5, 1.8), 'BANNER_FENCE'), crowd_barrier=(_crowd_barrier, (2.04, .1, 1.1), SIGN),
+    toilet=(_toilet, (1.1, 1.1, 2.3), FIXED), bin=(_bin, (.5, .5, .75), FIXED), barrier_arm=(_barrier_arm, (6.5, .3, 1.1), FIXED),
     tent=(_tent, (2.88, 2.88, 2.12), FIXED), rail=(_rail, (.12, 7.07, 1.05), FIXED), logs=(_logs, (4., 2.5, 1.4), FIXED),
     pallets=(lambda: [q for k in range(8) for q in slab(-.6, .6, -.4, .4, k*.145+.09, k*.145+.13, WOOD, True)+slab(-.6, .6, -.38, -.28, k*.145, k*.145+.09, WOOD)+slab(-.6, .6, .28, .38, k*.145, k*.145+.09, WOOD)], (1.2, .8, 1.16), FIXED))
 
@@ -256,40 +289,44 @@ def course(kind, places):
     me = quads(k, faces(), [material(None, False)]*2); out = []
     for x, y, z, rot in places:
         out.append(lib.add_object(k, me, (x, y, z), rot, coll='assets')); c, s = np.cos(rot), np.sin(rot)
-        n = int(np.ceil(w/5)); parts = [(0, (j+.5)*w/n-w/2) for j in range(n)]; size = (l, w/n)   # boxes at most 5 m long
+        m, n = int(np.ceil(l/5)), int(np.ceil(w/5)); parts = [((i+.5)*l/m-l/2, (j+.5)*w/n-w/2) for i in range(m) for j in range(n)]; size = (l/m, w/n)   # boxes at most 5 m long
         if kind == 'tent': parts = [(i*l/2, j*w/2) for i in (-1, 1) for j in (-1, 1)]; size = (.08, .08)   # its four legs only
         if kind == 'rail':
             for b in (-EDGE[1]/4, EDGE[1]/4): lib.static_box(k, x-b*s, y+b*c, z, EDGE[0], EDGE[1]/2, EDGE[2], rot)   # the concrete, also where it sticks out past the pipes
         for a, b in parts:
-            lib.static_box(k, x+a*c-b*s, y+a*s+b*c, z, *size, h, rot, dict(tent='METAL_POLE', logs='TREE_STUMP').get(kind, 'METAL_BARRIER'))
+            lib.static_box(k, x+a*c-b*s, y+a*s+b*c, z, *size, h, rot, dict(tent='METAL_POLE', logs='TREE_STUMP', bin='TREE_STUMP').get(kind, 'METAL_BARRIER'))
     return out
 
 
-PAINT = dict(black=(0, 1), white=(2,), red=(3,))   # strips of the texture `tyre` of rbr_textures.py, from the top
+PAINT = dict(black=((0, 1, 2), (.8, .8, .81)), charcoal=((0, 1, 2), (1, 1, 1)), grey=((7, 4), (.79, .79, .79)), white=((7, 7, 3), (.95, .95, .94)), red_yellow_band=((5,), (.9, .89, .88)), yellow_orange=((6,), (.93, .91, .89)), yellow=((3, 4), (.72, .6, .28)),
+             red=((3, 4), (.59, .3, .26)), dark_red=((3, 4), (.48, .24, .23)), orange=((4,), (.63, .33, .24)), pink=((3,), (.7, .48, .48)), rust=((4,), (.48, .3, .2)), brown=((4,), (.45, .33, .24)), teal=((3, 4), (.2, .47, .47)))   # strips of the texture `tyre` of rbr_textures.py from the top, tint
 PATTERN = dict(black=('black',), white=('white',), red=('red',), mixed=('red', 'white'), dark=('black', 'white'))   # colours from the bottom, repeated
 
 
-def tyres(pattern, places, count=3, seed=1, n=14):
+def tyres(pattern, places, count=3, seed=1, n=14, physics='LOG', low=False):
     """Stacks of worn, unevenly piled tyres, one movable body each. pattern: a key of PATTERN or a tuple of colours from the bottom. places: (x, y, z) or (x, y, z, rot). Up to four different stacks take turns.
-    Collision: 12 sides, 6 cm wider than the tyre, LOG, at least 3 tyres; see tyre_stack() in rbr_scene_lib.py for the reason."""
-    if count < 3: raise SystemExit('tyres: a stack needs at least 3 tyres; a wheel may climb a lower one')
+    Collision: 12 sides, 6 cm wider than the tyre, at least 3 tyres; see tyre_stack() in rbr_scene_lib.py for the reason. physics: LOG, or TRAFFIC_PIG for stacks as heavy as concrete.
+    low=True allows 1 or 2 tyres, for loose tyres off the driving line."""
+    if count < (1 if low else 3): raise SystemExit('tyres: a stack needs at least 3 tyres; a wheel may climb a lower one')
     colors = PATTERN.get(pattern, pattern)
     if isinstance(colors, str) or not set(colors) <= set(PAINT): raise SystemExit(f'tyres {pattern}: use one of {tuple(PATTERN)} or a tuple of {tuple(PAINT)}')
     f = load().path('model/textures/tyre.png')
     if not os.path.isfile(f): raise SystemExit(f'tyres: {f} is missing; run rbr_textures.py first')
-    mat = lib.material('asset_tyre_movable', lib.image(f), type='INTERACTIVE_OBJECT_VISUAL'); g = np.random.default_rng(seed); name = 'tyres_'+'_'.join(colors)+f'_{count}'; out = []
-    for w in range(min(4, len(places))): out += lib.interactive(f'{name}_{w}', _stack(f'{name}_{w}', colors, count, g, mat, n), lib.prism(f'col_{name}_{w}', lib.ring(.37, 0, 12), lib.ring(.37, .2*count, 12)), places[w::4], 'LOG')
+    img = lib.image(f)
+    if img.size[0] != img.size[1]: raise SystemExit(f'tyres: {f} is an older texture with 4 strips; run rbr_textures.py --only tyre')
+    mat = bpy.data.materials.get('asset_tyre_movable') or lib.material('asset_tyre_movable', img, type='INTERACTIVE_OBJECT_VISUAL'); g = np.random.default_rng(seed); name = 'tyres_'+'_'.join(colors)+f'_{count}'; out = []
+    for w in range(min(4, len(places))): out += lib.interactive(f'{name}_{w}', _stack(f'{name}_{w}', colors, count, g, mat, n), lib.prism(f'col_{name}_{w}', lib.ring(.37, 0, 12), lib.ring(.37, .2*count, 12)), places[w::4], physics)
     return out
 
 
 def _stack(name, colors, count, g, mat, n):
     V, C, U, z0 = [], [], [], 0.; H = 1+g.uniform(-.09, .09, count); H *= count/H.sum(); a = 2*np.pi*np.arange(n+1)/n
     for i in range(count):
-        q = g.choice(PAINT[colors[i % len(colors)]]); tint = g.uniform(.72, .95)*(1+g.uniform(-.03, .03, 3)); k = g.uniform(.945, 1); d = g.uniform(-.028, .028, 2) if i else (0, 0); t0, u0 = g.uniform(0, .45), g.uniform(0, 1); top = i == count-1
+        strips, tint = PAINT[colors[i % len(colors)]]; q = g.choice(strips); tint = np.array(tint)*g.uniform(.93, 1.045)*(1+g.uniform(-.02, .02, 3)); k = g.uniform(.945, 1); d = g.uniform(-.028, .028, 2) if i else (0, 0); t0, u0 = g.uniform(0, .45), g.uniform(0, 1); top = i == count-1; lean = g.uniform(0, .012) if 0 < i < count-1 else 0; to = g.uniform(0, 2*np.pi)
         P = [(*p, s) for p, s in zip(PROFILE, (.5, .85, 1, .95, .95 if top else .7, 0))]; B = list(zip(P, P[1:]))
         if top: B += [((.25, .2, .98, .88), (.185, .188, .86, 0)), ((.185, .188, .86, .4), (.2, .03, .98, 0))]   # upper side wall and the dark hole
         for (r0, h0, v0, shade), (r1, h1, v1, _) in B:
-            A, D = (np.c_[d[0]+r*k*np.cos(t0+a), d[1]+r*k*np.sin(t0+a), np.full(n+1, z0+h*H[i])] for r, h in ((r0, h0*1.), (r1, h1*1.))); y0, y1 = (1-(q+1-v)/4 for v in (v0, v1)); u = u0+np.arange(n+1)/n
+            A, D = (np.c_[d[0]+r*k*np.cos(t0+a), d[1]+r*k*np.sin(t0+a), z0+h*H[i]+lean*np.cos(a-to)*r/.31] for r, h in ((r0, h0*1.), (r1, h1*1.))); y0, y1 = (1-(q+1-v)/8 for v in (v0, v1)); u = u0+np.arange(n+1)/n
             V += [(A[j], A[j+1], D[j+1], D[j]) for j in range(n)]; U += [((u[j], y0), (u[j+1], y0), (u[j+1], y1), (u[j], y1)) for j in range(n)]; C += [tint*shade]*n
         z0 += .2*H[i]
     V = np.array(V).reshape(-1, 3); F = np.arange(len(V)).reshape(-1, 4)[:, [0, 1, 2, 0, 2, 3]].reshape(-1, 3); c = np.repeat(C, 2, 0)*lib.RAMP(lib.normals(V, F))[:, None]
