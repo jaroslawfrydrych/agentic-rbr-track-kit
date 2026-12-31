@@ -56,18 +56,20 @@ What each script does, which files connect them, and how to write a script for o
 | `rbr_assets` | ready vehicles, rally boards, advertising stands, banners, tyre stacks, posts, arrow boards, time control boards, photocells, marshal tent and other course objects, see [course-objects.md](course-objects.md) | `assets/objects/` | copies in `model/textures/` | Blender, import only |
 | `rbr_shadows` | bake shadows, last; dark band at kerbs (`--kerb`, `--kerb-width`) and, if wanted, at the foot of walls (`--wall 0.55`) | `stage.blend` | `stage.blend` | Blender |
 | `rbr_cameras` | optional: replay cameras for the whole line, chosen by free view of the car, or your own from a file; run after `rbr_shadows`; `--off` removes them | `stage.blend`, `sources/route/cameras.csv` if present | cameras and markers in `stage.blend`, `model/cameras.csv` | Blender |
-| `rbr_export` | export, print errors, check the brake wall and the soft collisions in the result; `--trial` for a quick test | `stage.blend` | `model/export/` | Blender |
+| `rbr_export` | export, print errors, check the brake wall and the soft collisions in the result; `--trial` for a quick test; runs your `tools/export_extra.py` first, see below | `stage.blend` | `model/export/` | Blender |
+| `rbr_lighten` | functions for `tools/export_extra.py`: `thin_tufts` (less grass away from the line), `merge_materials` (one material instead of identical ones) | the scene in memory | the exported copy only | Blender, import only |
 | `rbr_check_export` | check a finished export: pacenotes the same as in the saved file, soft collisions at their objects | newest `track-*_?.dls` and `.trk` (all tint sets), newest `pacenotes/*.ini` or `--notes` | text, exit code | Python |
 | `rbr_performance` | parts and triangles in view and collision shapes of any exported stage, to compare two stages; no FPS and no card layers, see [performance.md](performance.md) | `track-*_?.trk`, `.lbs`, `.lb2` given as a path | text | Python |
 | `rbr_brake_wall` | check the brake wall of an exported stage; `rbr_scene` and `rbr_export` use it too | `*_?.col` | text, exit code | Python or Blender |
-| `rbr_view` | driver views along the line, or given cameras | `stage.blend` | `model/views/` | Blender |
+| `rbr_view` | driver views along the line, given cameras, or every replay camera with `--replay`; `--part I/N` shares the work between N processes | `stage.blend` | `model/views/` | Blender |
 | `rbr_film_frames` | frames of an onboard film with their metre on the line, and the commands for the same views of the model | film, table `t_s,m` | `model/views/film_*.png` | Python, ffmpeg |
-| `rbr_contact_sheet` | model and photos side by side | pictures | one sheet | Python |
+| `rbr_contact_sheet` | model and photos side by side, or a whole folder with `--each N` per sheet | pictures | one sheet | Python |
 | `rbr_check_mesh` | holes, slivers, heights against LiDAR | `mesh.npz`, `ground.npy` | text, `check_heights.csv` | Python |
 | `rbr_mesh_stats` | density by distance, for any scene | `.blend` or `mesh.npz` | text | Blender or Python |
 | `rbr_check_drive` | move a car-sized box along the line, list what it touches | `stage.blend`, `line.npz` | text, exit code | Blender |
 | `rbr_check_walls` | list visible walls, trunks, posts and rocks the car can reach that have no collision; also prints the objects skipped by name, bushes included | `objects_*.npz`, `mesh.npz`, `line.npz`, `collision_objects.npz`, `sources/route/walls.csv` if present | text, `check_walls.png`, exit code | Python |
-| `rbr_check_overlap` | objects that cut into the road, float or are sunk; trees and posts inside a solid object or under a roof; `LOOK` = pairs of solid objects that cut into each other, no error | `stage.blend` | text, exit code | Blender |
+| `rbr_check_overlap` | objects that cut into the road, float or are sunk; trees and posts inside a solid object or under a roof; `LOOK` = pairs of solid objects that cut into each other, no error; `--movable` makes a cut into a movable object an error, `--trees WORD` adds your own tree names | `stage.blend` | text, exit code | Blender |
+| `rbr_check_spectators` | SPECTATOR shapes that stick out in front of the barrier: a car sliding along the fence would end the stage there | `stage.blend`, optional `sources/route/spectators.csv` | text, exit code | Blender |
 | `rbr_check_foliage` | leaves, branches and other visible parts in the space of the car, along the line | `stage.blend` | text, exit code | Blender |
 | `rbr_check_lines` | painted lines: asphalt below, height above the ground, distance from kerbs | `mesh.npz`, `objects_painted_lines.npz` or `--group` | text, exit code | Python |
 | `rbr_leak_check` | places where the car can leave the route; first in Blender on a copy of the scene, then in Python on the file from that step | copy of `stage.blend`, `line.npz` | `model/leak_check/`: `openings.csv`, `plan.png`, `plan.svg`, close-ups | Blender, then Python |
@@ -123,7 +125,7 @@ The buttons are the tasks of `tools/build.json`. `rbr_init` and `rbr_demo` write
 - **Add the site scripts of the project** in the right place, for example `"python tools/posts.py"` before `"python rbr_collision_objects"`. The default tasks do not know them. Compare the list with what you really ran, before the user presses a button.
 - A step is `python NAME OPTIONS` or `blender NAME OPTIONS`. NAME is a script of the kit without `.py`, or a path in the project. No shell.
 - Set `"changes_scene": true` for every task that writes the `.blend`: the page then asks first.
-- A failed step stops the task. A script with `check` in its name only warns. Read the texts in `model/build_logs/<task>/`.
+- A failed step stops the task. A script with `check` in its name only warns; for your own script with another name write `check` first: `"check python tools/walls.py"`. Read the texts in `model/build_logs/<task>/`.
 - `python SKILL/scripts/rbr_build.py TASK` runs the same task without the page. `zip` needs `--version X.Y.Z` and refuses the trial export.
 - The default tasks: `full`, `scene` (without terrain), `export`, `trial`, `pacenotes`, `zip`.
 
@@ -155,7 +157,7 @@ Local coordinates: X = E - origin E, Y = N - origin N, Z = height, in metres. Fi
 
 | File | Content |
 |---|---|
-| `stage.json` | `name`, `epsg`, `origin`, `bounds` [Emin, Nmin, Emax, Nmax]; optional `track_id`, `country`, `raster_res` (pixels per metre, default 10), `surfaces`, `grip`, `season`, `stage`, `mesh` (settings listed as `OPT` in `rbr_mesh.py`) |
+| `stage.json` | `name`, `epsg`, `origin`, `bounds` [Emin, Nmin, Emax, Nmax]; optional `track_id`, `country`, `raster_res` (pixels per metre, default 10), `surfaces`, `grip`, `grip_fallback` (grip outside the maps, per texture), `grip_wear` (which textures get dirtier with age), `grip_about` (descriptions for the Surfaces view), `season`, `stage`, `mesh` (settings listed as `OPT` in `rbr_mesh.py`), `preview`, `weather`, `package` (see below) |
 | `sources/route/surfaces.geojson` | polygons with `class`, `certainty`, `source`; later ones win, uncovered ground is grass |
 | `sources/route/line.csv` | header `E,N`; the driven line from start to finish |
 | `sources/route/bumps.csv` | optional; `E,N,height_m,length_m,width_m,source` |
@@ -166,8 +168,20 @@ Local coordinates: X = E - origin E, Y = N - origin N, Z = height, in metres. Fi
 | `sources/route/grip_paint.json` | optional; grip cells painted by hand, written by the Surfaces panel of `rbr_preview` |
 | `pacenotes/*.ini` | optional; saved pacenotes, the newest one goes into the export |
 | `tools/build.json` | tasks of `rbr_build` and of the Build panel: `label`, `about`, `group` (`scene` or `game`), `changes_scene`, `steps` |
-| `model/grip_masks/NAME.png` | for your own ground picture that shows two surfaces: black = first, green = dirty middle, red = second. Save it after the texture. `rbr_textures` writes the masks of its own textures. The three names go to `stage.json`: `"grip": {"NAME": [first, middle, second]}` |
+| `model/grip_masks/NAME.png` | for your own ground picture that shows two surfaces: black = first, green = dirty middle, red = second. Save it after the texture. `rbr_textures` writes the masks of its own textures. The three names go to `stage.json`: `"grip": {"NAME": [first, middle, second]}`, or an object with more options: `{"names": [...], "strips": 4, "repeat": true, "quarters": true, "from": "picture"}` (docstring of `rbr_grip.py`) |
 | `model/materials.json` | exceptions for materials, see below; `rbr_surface` adds entries for the ground |
+
+Optional settings of `stage.json` for the tools after the scene:
+
+```json
+"preview": {"objects": {"oak_*": "plants"}, "collections": {"houses": "buildings"}},
+"weather": {"range": {"crisp_clear": [40, 2500]}, "fog": {"e": [0.66, 0.58, 0.54]}},
+"package": {"readme": "docs/README.txt", "files": ["docs/splash.dds"], "tracks": {"Length": "5.38", "Author": "Name"}}
+```
+
+- `preview`: layers of the 3D preview for a scene with its own names. Objects win over collections, the first match counts. A wrong layer name prints the list.
+- `weather`: only for `rbr_weather --all-weathers`: fog start and end in metres for a weather, colour factors for a time of day (`m`, `n`, `e`, `night`).
+- `package`: what `rbr_zip` adds to the copy in the zip. `{version}` in the readme is replaced. `tracks` are values for `Tracks<ID>.ini`.
 
 Default surface classes: `grass`, `asphalt`, `concrete`, `paving`, `pavement`, `gravel`, `dirt`. Add or change one in `stage.json`. An entry replaces the whole class, so always give all three keys, with a code that no other class uses:
 
@@ -253,6 +267,15 @@ Then run `rbr_scene` again. Collision for the posts is a separate step: `rbr_col
 Fences drawn by the game, tape, movable tyres, spectators and weather cannot go through `objects_*.npz`. Put them in `tools/scene_extra.py`. `rbr_scene` runs this file before it saves and gives it these names: `lib` (`rbr_scene_lib`), `cfg`, `sc` (scene), `ob` and `ground` (the ground), `line`, `stage`, `np`, `bpy`. Read the function list in `rbr_scene_lib.py` before writing your own. Parked vehicles, rally boards, banners, tyre stacks, site fence and posts are ready in `rbr_assets`.
 
 Heavy work with OpenCV or SciPy belongs in a normal Python script that writes a file. `scene_extra.py` then only reads that file.
+
+### Changes only for the export
+
+`rbr_export` runs `tools/export_extra.py`, if it exists, on the scene in memory right before the export. `stage.blend` stays as it is. Names: `lib`, `cfg`, `sc`, `line`, `out`, `trial`, `np`, `bpy`. Use it to make the game copy lighter:
+
+```python
+from rbr_lighten import merge_materials, thin_tufts
+thin_tufts('tufts_', line['P']); merge_materials()
+```
 
 ## After a change
 

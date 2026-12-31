@@ -51,8 +51,8 @@ def make(name, ground):
     j = {**J.get(cls, {}), **J.get(base, {}), **J.get(name, {})}; typ, block = j.get('type', 'GEOM_BLOCK'), j.get('block', blk.upper()); t2 = j.get('texture2')
     if typ == 'OBJECT_BLOCK' and block == 'ANY': block = 'BOTH'
     if ground and not t2 and var and os.path.isfile(cfg.path(f'model/textures/{cls}_{var}.png')): t2 = f'{cls}_{var}.png'
-    im = picture(j.get('texture'), cls if ground else base); own = cfg.surfaces.get(cls, {}).get('physical', 'TARMAC_FINE_CLEAN_DRY'); phys = j.get('physical') or own
-    return lib.material(name, im, lib.image(cfg.path('model/textures/'+t2)) if t2 else None, typ, block, ground and block == 'NEAR', phys, j.get('alpha', has_alpha(im)), sway=typ == 'OBJECT_BLOCK', grip=GRIP if phys == own else {}, clamp=j.get('clamp', False))   # another "physical" in materials.json means one grip everywhere, no maps
+    im = picture(j.get('texture'), cls if ground else base); own = cfg.raw.get('grip_fallback', {}).get(lib.grip_name(im)) or cfg.surfaces.get(cls, {}).get('physical', 'TARMAC_FINE_CLEAN_DRY'); phys = j.get('physical') or own
+    return lib.material(name, im, lib.image(cfg.path('model/textures/'+t2)) if t2 else None, typ, block, ground and block == 'NEAR', phys, j.get('alpha', has_alpha(im)), sway=typ == 'OBJECT_BLOCK', grip=GRIP if phys == own else {}, wear=cfg.raw.get('grip_wear'), clamp=j.get('clamp', False))   # another "physical" in materials.json means one grip everywhere, no maps
 
 
 # --- ground

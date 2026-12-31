@@ -8,10 +8,12 @@ The daylight set gave normal daylight in one weather on one stage [game]; the co
 --all-weathers: writes 32 weathers, 4 times of day (morning, noon, evening, night) x 8 weathers, each = section BASE x a factor for the time x a factor for the weather. BASE is a section of the file, an OVERCAST NOON
 weather that you have checked in the game. It stays as it is and everything is computed from it, so a second run gives the same file. The factors are assumed values, not tested in the game [guess].
 No weather is brighter than BASE, the clear ones only have thinner clouds and a longer view: the user of one overcast stage wanted no overexposed, sunny versions [user decision, one site].
+stage.json can change the fog of --all-weathers: "weather": {"range": {"crisp_clear": [40, 2500]}, "fog": {"e": [0.66, 0.58, 0.54]}}: FogStart and FogEnd in metres for one of the 8 weathers, colour factors for a time of day (m, n, e, night).
 Sun: degrees, azimuth clockwise from north, height above the horizon. Compute them for the place and date of the stage; there is no default. Noon and night keep the sun of BASE (at night it stands for the moon).
 Beware of a low sun: with the sun about 15 degrees high the car headlights came on in daylight on one stage [game]; they went out after the sun was raised to about 40 degrees AND made stronger. See exporter.md, section 9.
 Shadows are baked for one sun, that of the scene. They do not follow the other times of day."""
 import argparse, math, os, re, sys, tempfile
+from pathlib import Path
 
 KINDS = 'crisp_clear', 'hazy_partcloud', 'norain_lightcloud', 'lightfog_lightcloud', 'lightrain_lightcloud', 'o_norain_heavycloud', 'o_heavyfog_heavycloud', 'o_heavyrain_heavycloud'
 LIGHT = dict(Car_Ambient_Lighting=1.5, Car_Diffuse_Lighting=1, Car_Shadow_Alpha=.11, Cloud_Scale=.749, Extinction=.45, FogRed=.608503, FogGreen=.625483, FogBlue=.647687, FogStart=0, SuperbowlFogStart=0,
@@ -100,6 +102,18 @@ def section(base, time, kind, sun):   # sun: {time: (azimuth, height)}
     return s
 
 
+def project(w):   # "weather" of stage.json changes the tables above
+    nums = lambda v, n: isinstance(v, list) and len(v) == n and all(type(x) in (int, float) and math.isfinite(x) for x in v)
+    if not isinstance(w, dict) or (x := set(w)-{'range', 'fog'}): sys.exit(f'stage.json, "weather": only "range" and "fog" are known{", not "+", ".join(sorted(x)) if isinstance(w, dict) else ""}')
+    kinds = {k.removeprefix('o_'): k for k in WEATHERS}
+    for k, v in w.get('range', {}).items():
+        if k not in kinds or not nums(v, 2) or v[0] >= v[1]: sys.exit(f'stage.json, "weather", "range", {k!r}: needs [FogStart, FogEnd] for one of {", ".join(kinds)}')
+        t = WEATHERS[kinds[k]]; WEATHERS[kinds[k]] = (t[0], tuple(v), *t[2:])
+    for k, v in w.get('fog', {}).items():
+        if k not in TIMES or not nums(v, 3): sys.exit(f'stage.json, "weather", "fog", {k!r}: needs [red, green, blue] for one of {", ".join(TIMES)}')
+        TIMES[k]['fog'] = tuple(v)
+
+
 def all_weathers(s, name, sun):   # -> new text, remarks
     for t, (a, h) in sun.items():
         if not (0 <= a <= 360 and 0 < h <= 90): sys.exit(f'sun {a:g} {h:g}: azimuth must be 0-360 and height above 0, at most 90 degrees')
@@ -156,6 +170,12 @@ def self_test():
     except SystemExit as e: assert 'brighter' in str(e), e
     else: raise SystemExit('accepted a weather brighter than the base')
     finally: WEATHERS['crisp_clear'] = keep
+    project({'range': {'crisp_clear': [40, 2500]}, 'fog': {'e': [.6, .5, .4]}}); v = {k: values(b) for k, b in read(all_weathers(t, '77O_N_norain_heavycloud', sun)[0])[1]}
+    assert (v['77n_crisp_clear']['FogStart'], v['77n_crisp_clear']['SuperbowlFogEnd']) == ('40', '2500') and abs(float(v['77e_crisp_clear']['FogRed'])-.91*.6*.92) < 1e-5
+    for w in ([], {'x': 1}, {'range': {'crisp_clear': [5, 5]}}, {'range': {'none': [1, 2]}}, {'fog': {'e': [1, 1]}}):
+        try: project(w)
+        except SystemExit: continue
+        raise SystemExit(f'accepted a wrong setting: {w}')
     assert check([])[0]; print('self-test passed')
 
 
@@ -173,6 +193,10 @@ if __name__ == '__main__':
     if a.all_weathers:
         if a.fill or a.daylight: sys.exit('--all-weathers does not go together with --fill or --daylight: run them one after the other')
         if not a.sun_morning or not a.sun_evening: sys.exit('--all-weathers needs --sun-morning AZIMUTH HEIGHT and --sun-evening AZIMUTH HEIGHT: compute them for the place and date of the stage. Beware: with the sun about 15 degrees high the headlights came on in daylight on one stage')
+        here = Path.cwd().resolve()
+        if os.environ.get('RBR_STAGE') or any((d/'stage.json').is_file() for d in (here, *here.parents)):   # works on any INI, also outside a project
+            from rbr_config import load
+            project(load().raw.get('weather', {}))
         s, say = all_weathers(s, a.all_weathers, {'m': a.sun_morning, 'e': a.sun_evening}); save(a.file, s); print('written:', a.file); [print('WARNING', x) for x in say]
     elif a.sun_morning or a.sun_evening: sys.exit('--sun-morning and --sun-evening belong to --all-weathers')
     if a.fill or a.daylight: s = repair(s, a.fill, a.daylight); save(a.file, s); print('written:', a.file)

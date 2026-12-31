@@ -15,7 +15,7 @@ test('saving: new maps, a foreign change is found, a failed script brings the fi
   const dir = mkdtempSync(path.join(tmpdir(), 'mat-')), w = (p) => path.join(dir, p), file = w('sources/route/grip_paint.json')
   mkdirSync(w('kit')); mkdirSync(w('model')); writeFileSync(w('model/grip.json'), '{}'); const gripJs = (n) => `data({"palette": {"X": "red"}, "textures": [{"name": "a", "fallback": "X", "maps": [], "t": ${n}}]})`; writeFileSync(w('model/grip.js'), gripJs(0))
   // Stand-in for Python (node runs it, so it works on Windows too): refuses the material BAD, otherwise writes both files like rbr_grip.py.
-  writeFileSync(w('kit/rbr_grip.py'), `const f = require('fs'), t = f.readFileSync('sources/route/grip_paint.json', 'utf8'); if (t.includes('BAD')) { console.error('unknown surface'); process.exit(1) } f.writeFileSync('model/grip.json', t); f.writeFileSync('model/grip.js', ${JSON.stringify(gripJs(1))})`)
+  writeFileSync(w('kit/rbr_grip.py'), `const f = require('fs'), t = f.readFileSync('sources/route/grip_paint.json', 'utf8'); if (t.includes('BAD')) { console.error('unknown surface'); process.exit(1) } f.writeFileSync('model/grip.json', '{}'); f.writeFileSync('model/grip.js', ${JSON.stringify(gripJs(1))})`)
   const m = surfaces(dir, { python: process.execPath, scripts: w('kit') }), A = { a: [P(1, 2, 'X')] }
   await assert.rejects(m.save({ paint: { a: [P(0, 0, 'BAD')] }, before: {} }), /unknown surface/); assert.equal(existsSync(file), false)
   const o = await m.save({ paint: A, before: {} }); assert.deepEqual(o.paint, A); assert.equal(o.data.tex[0].t, 1)
@@ -25,6 +25,8 @@ test('saving: new maps, a foreign change is found, a failed script brings the fi
   assert.deepEqual(JSON.parse(readFileSync(file, 'utf8')), A); assert.equal(statSync(file).mtimeMs, 1e6)
   await assert.rejects(m.save({ paint: {}, before: {} }), { status: 409 })
   assert.deepEqual((await m.save({ paint: {}, before: A })).paint, {}); assert.equal(readFileSync(file, 'utf8'), '{\n}\n')
+  writeFileSync(w('model/grip.json'), '{"a": [[0, 0, 1, 1]]}'); assert.equal(m.has(), false); await assert.rejects(m.save({ paint: A, before: {} }), { status: 404 })
+  assert.equal(readFileSync(w('model/grip.json'), 'utf8'), '{"a": [[0, 0, 1, 1]]}'); assert.equal(readFileSync(file, 'utf8'), '{\n}\n')   // the file of another tool stays as it was
 })
 
 test('the data of rbr_grip.py becomes letters', () => {

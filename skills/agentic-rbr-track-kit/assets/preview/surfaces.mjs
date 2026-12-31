@@ -26,11 +26,9 @@ const toText = (m) => `{${Object.entries(m).map(([x, cells]) => `\n "${x}": [\n 
 // The page of rbr_grip.py (model/grip.js) in the shape the Surfaces view reads: every cell of a region is one letter, row 0 at the bottom.
 export function toView(d, used = () => true) {
   const mat = Object.entries(d.palette), letter = new Map(mat.map(([n], i) => [n, String.fromCharCode(65 + i)])), AGES = ['new', 'normal', 'worn']
-  const dirtier = (n) => (n.startsWith('TARMAC_FINE_CLEAN_') ? n.replace('_CLEAN_', '_SPRINKLED_') : n)   // same rule as aged() in rbr_grip.py
-  for (const t of d.textures) { const n = dirtier(t.fallback); if (!letter.has(n)) { letter.set(n, String.fromCharCode(65 + mat.length)); mat.push([n, '#808080']) } }
   return {
-    mat: mat.map(([n, color]) => [n, color, n, '']),
-    tex: d.textures.map((t) => ({ x: t.name, t: t.t, used: used(t.name), about: t.maps.length > 1 ? `${t.maps.length} strips` : '', fallback: AGES.map(() => letter.get(t.fallback)),
+    mat: mat.map(([n, color]) => [n, color, n, d.about?.[n] ?? '']),
+    tex: d.textures.map((t) => ({ x: t.name, t: t.t, used: t.used ?? used(t.name), about: t.about || (t.maps.length > 1 && t.maps.every((r) => r.box[2] - r.box[0] === 1) ? `${t.maps.length} strips` : ''), fallback: (t.fallbacks ?? AGES.map(() => t.fallback)).map((n) => letter.get(n)),
       reg: t.maps.map((r) => [...r.box, AGES.map((a) => r[a].flat().map((n) => letter.get(n)).join(''))]) })),
   }
 }
@@ -43,14 +41,18 @@ export function surfaces(project, kit, used) {
   const data = () => JSON.parse(readFileSync(DATA, 'utf8').trim().replace(/^data\(|\)$/g, ''))
   const result = () => ({ data: toView(data(), used), paint: paint() })
 
-  const has = () => !!kit && existsSync(GRIP)
+  const has = () => {   // a grip.json of another tool has other regions: rbr_grip.py must not write over it
+    try { return !!kit && Object.values(JSON.parse(readFileSync(GRIP, 'utf8'))).flat().every((r) => r?.box) } catch { return false }
+  }
 
+  const need = () => { if (!has()) throw bad('This project has no grip maps of rbr_grip.py (model/grip.json): run a full rebuild or rbr_grip.py', 404) }
   async function read() {
-    if (!has()) throw bad('This project has no grip maps yet (model/grip.json): run a full rebuild or rbr_grip.py', 404)
+    need()
     if (mtime(PAINT) > mtime(GRIP) || mtime(DATA) < mtime(GRIP) || !data().palette) await runGrip()   // painted outside the app, or written by an older kit
     return result()
   }
   async function save({ paint: next, before }) {
+    need()
     const old = paint(), n = normalize(next), t = toText(n)
     if (toText(normalize(before)) !== toText(old)) throw bad('The paint file has changed on disk. Loading its version.', 409)
     if (t === toText(old)) return read()

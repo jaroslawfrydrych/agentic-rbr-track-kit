@@ -14,6 +14,14 @@ DEFAULT_SURFACES = {  # class -> code stored in rasters/meshes, physical materia
     'dirt':     {'code': 6, 'physical': 'DIRT_MEDIUM_DRY', 'driven': True},
 }
 
+AGES = 'new', 'normal', 'worn'
+def dirtier(n): return n.replace('_SPRINKLED_', '_COVERED_').replace('_CLEAN_', '_SPRINKLED_') if n.startswith('TARMAC_') else n   # one step more loose dirt
+def aged(n, age, tex=None, wear=None):
+    """Grip name n on a road of this age. wear: "grip_wear" of stage.json, {age: [textures that get dirtier]}. Without it traffic brings dirt onto all good asphalt of a worn road."""
+    if wear is None: return dirtier(n) if age == 'worn' and '_FINE_CLEAN_' in n else n
+    return dirtier(n) if tex in wear.get(age, ()) and n.startswith('TARMAC_FINE_') else n
+def fallbacks(n, tex=None, wear=None): return {a: n if wear is None else aged(n, a, tex, wear) for a in AGES}   # the one grip outside the maps, per age
+
 def load(path=None):
     p = path or os.environ.get('RBR_STAGE')
     if p: p = pathlib.Path(p).resolve()
