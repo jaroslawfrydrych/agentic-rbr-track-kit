@@ -31,7 +31,7 @@ for m, o in shapes.items():
     if len(m.vertices) > 30 or len(m.edges) > 84 or len(m.loop_triangles) > 56: big.append(o.name)
     if not len(m.polygons) or min(p.normal.dot(p.center-c) for p in m.polygons) <= 0 or max((v.co-p.center).dot(p.normal) for p in m.polygons for v in m.vertices) > 1e-3: odd.append(o.name)
 fault('shape above 30 vertices, 84 edges or 56 triangles', big); fault('shape not convex or normals inside', odd)
-if len({o.data for o in static}) > 8192: fault('different static shapes, limit 8192', [str(len({o.data for o in static}))])
+if len(shapes)+len(soft) > 8192: fault('shape collision meshes (different static and movable shapes + every soft box), limit 8192', [f'{len(shapes)} + {len(soft)}'])   # every soft box counts: an export with 27456 of them failed
 long = [o.name for o in static if max(o.dimensions[:2]) > 5.01]
 if long: print(f'WARNING collision boxes longer than 5 m: {len(long)}, {long[:8]} (split them: long ones were not reliable on one site, cause unverified)')
 count = lambda l: dict(collections.Counter(l)); print(f'static {len(static)}', count(o.data.rbr_mesh_settings.collision_physics.physics for o in static), f'| movable {len(moving)}', count(o.data.rbr_mesh_settings.interactive_object_physics for o in moving), f'| soft {len(soft)}', count(o.rbr_object_settings.collision_physics.physics for o in soft))

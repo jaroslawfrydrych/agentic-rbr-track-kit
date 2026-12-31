@@ -169,7 +169,7 @@ Leave about 4 m without bumps at each joint to asphalt. Use a fixed random seed 
 - A useful border: the edge of the ground mesh. Leave no visible gap between them.
 
 ## Collision of objects
-Hard limits per shape: **30 vertices, 84 edges, 56 triangles**; at most 8192 different collision meshes per stage ([mesh types](https://richardburnsrally.github.io/blender-track-exporter/objects-mesh.html)). Use a separate simple shape, never a copy of the visible model.
+Hard limits per shape: **30 vertices, 84 edges, 56 triangles**; at most 8192 different collision meshes per stage ([mesh types](https://richardburnsrally.github.io/blender-track-exporter/objects-mesh.html)). Equal static boxes share one mesh, but **every soft box counts** as one, and so does each collision mesh of a movable object [measured: an export with 27,456 soft boxes failed]. Use a separate simple shape, never a copy of the visible model.
 
 - **Buildings, walls, fences:** boxes along the wall, each up to 5 m long. This is a precaution: the longest shapes in the two examples are 5.9 m and 6.9 m (measured), and a car once drove through a wall that had a 50 m box. That length was the cause is not proven.
 - Box face on the visible face, thickness going into the building. For a thin fence, put the thickness on the side **away from the road**; a centred box sticks out invisibly.
