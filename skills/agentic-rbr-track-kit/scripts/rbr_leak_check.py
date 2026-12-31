@@ -32,6 +32,9 @@ def dump(path, ground):
         if n not in me.attributes or me.attributes[n].domain != 'FACE': return np.zeros(0, int)
         return np.array([x.value for x in me.attributes[n].data], int)[face]
     B = BVHTree.FromPolygons(V.tolist(), F.tolist()); top = V[:, 2].max()+10; cube = [(a, b, c) for a in (-1, 1) for b in (-1, 1) for c in (-1, 1)]; P, I, N, K, C, Z, T = [], [0], [], [], [], [], []
+    home = {}   # collections of each object: o.users_collection searches all collections every time, over 10 minutes on a large scene
+    for x in (sc.collection, *bpy.data.collections):
+        for o in x.objects: home.setdefault(o.name, []).append(x.name)
     for o in sc.objects:
         if o.type == 'MESH':
             s = o.data.rbr_mesh_settings
@@ -44,7 +47,7 @@ def dump(path, ground):
         q = [o.matrix_world @ a for a in v]
         if len(q) < 3: continue
         c = sum(q, Vector())/len(q); h = B.ray_cast(Vector((c.x, c.y, top)), Vector((0, 0, -1)))[0]
-        P += q; I.append(len(P)); N.append(o.name); K.append((role, physics)); C.append('|'.join(x.name for x in o.users_collection)); Z.append(h.z if h else np.nan)
+        P += q; I.append(len(P)); N.append(o.name); K.append((role, physics)); C.append('|'.join(home.get(o.name, ()))); Z.append(h.z if h else np.nan)
     s = w.data.splines[0]; wall = [(w.matrix_world @ p.co.to_3d())[:2] for p in (s.points or s.bezier_points)]
     np.savez_compressed(path, V=V, F=F, cls=attribute('cls'), kerb=attribute('kerb'), P=np.array(P, float).reshape(-1, 3), I=I, N=np.array(N, str), K=np.array(K, str).reshape(-1, 2), C=np.array(C, str), Z=np.array(Z, float), T=np.array(T, float).reshape(-1, 4), wall=np.array(wall), time=os.path.getmtime(bpy.data.filepath) if bpy.data.filepath else 0.)
     print(f'dump: {len(N)} collisions, {len(T)} fence edges, {len(wall)} brake wall points -> {path}')

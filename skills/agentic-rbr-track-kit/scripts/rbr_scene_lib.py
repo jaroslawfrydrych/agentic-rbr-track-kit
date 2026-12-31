@@ -175,6 +175,7 @@ def static_shape(name, me, physics='METAL_BARRIER', at=(0, 0, 0), rot=0., scale=
 
 
 _boxes = {}
+SHAPE_MESHES = 8192   # exporter limit: different static shape meshes + every soft box + collision meshes of interactive objects
 def static_box(name, x, y, z, length, width, height, rot=0., physics='METAL_BARRIER'):
     """Box standing on z. Equal boxes share one mesh (the exporter allows 8192 different ones)."""
     k = (*(round(float(v), 2) for v in (length, width, height)), physics)

@@ -97,8 +97,12 @@ if d is not None:
         if not 0 <= int(b[7]) < len(kinds): sys.exit(f'collision_objects.npz: box {i} has kind {b[7]:g}, only {len(kinds)} kinds: {kinds}')
         lib.static_box(str(i), *b[:7], kinds[int(b[7])])
     for i, s in enumerate(S): lib.soft_collision(str(i), *s)
-    for i, (x, y, z, r, h) in enumerate(P): h = max(.1, round(h, 1)); lib.static_box(f'bush_{i}', x, y, z-.2, .2, .2, h+.2, physics='BENDABLE_TREE'); lib.soft_collision(f'bush_{i}', x, y, z, r, h)   # equal trunks share a mesh
-    print(f'collisions: {len(B)} boxes, {len(S)} soft, {len(P)} bushes (trunk and soft box)')
+    # every soft box counts as one shape mesh of its own, trunks share theirs: over the limit only the bushes nearest to the line get one
+    room = max(0, lib.SHAPE_MESHES-200-len({(*np.round(b[3:6], 2), b[7]) for b in B})-len(S)); order = range(len(P))   # 200 kept for interactive objects and scene_extra
+    if len(P) > room and ln is not None: order = np.argsort([np.hypot(*(ln['P'][:, :2]-p[:2]).T).min() for p in P])
+    soft = set(np.array(order[:room], int).tolist())
+    for i, (x, y, z, r, h) in enumerate(P): h = max(.1, round(h, 1)); lib.static_box(f'bush_{i}', x, y, z-.2, .2, .2, h+.2, physics='BENDABLE_TREE'); i in soft and lib.soft_collision(f'bush_{i}', x, y, z, r, h)   # equal trunks share a mesh
+    print(f'collisions: {len(B)} boxes, {len(S)} soft, {len(P)} bushes (trunk), {len(soft)} of them with a soft box')
 
 # --- stage
 line = ln['P'] if ln is not None else None
