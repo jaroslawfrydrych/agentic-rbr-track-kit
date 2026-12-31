@@ -1,161 +1,161 @@
 :root {
-  --papier: oklch(97.6% .009 85); --kartka: oklch(99.4% .004 85); --tusz: oklch(24% .024 255); --szary: oklch(46% .02 255);
-  --linia: oklch(88.5% .012 85); --akcent: oklch(58% .17 39); --fokus: oklch(52% .18 250); --zolty: oklch(91.5% .145 98); --zolty-ciemny: oklch(80% .15 92);
-  --r: .75rem; --cien: 0 1px 2px oklch(24% .03 255 / .1), 0 8px 24px oklch(24% .03 255 / .12);
-  --ruch: 180ms cubic-bezier(.22, 1, .36, 1); --mono: 'JetBrains Mono Variable', monospace;
+  --paper: oklch(97.6% .009 85); --card: oklch(99.4% .004 85); --ink: oklch(24% .024 255); --grey: oklch(46% .02 255);
+  --line: oklch(88.5% .012 85); --accent: oklch(58% .17 39); --focus: oklch(52% .18 250); --yellow: oklch(91.5% .145 98); --yellow-dark: oklch(80% .15 92);
+  --r: .75rem; --shadow: 0 1px 2px oklch(24% .03 255 / .1), 0 8px 24px oklch(24% .03 255 / .12);
+  --motion: 180ms cubic-bezier(.22, 1, .36, 1); --mono: 'JetBrains Mono Variable', monospace;
   color-scheme: light;
 }
 * { box-sizing: border-box; margin: 0 }
 [hidden] { display: none !important }
 html, body { height: 100%; overflow: hidden; overscroll-behavior: none }
-body { font: 14px/1.45 'Inter Variable', system-ui, sans-serif; color: var(--tusz); background: #dfe4e8 }
+body { font: 14px/1.45 'Inter Variable', system-ui, sans-serif; color: var(--ink); background: #dfe4e8 }
 button, select, textarea { font: inherit; color: inherit }
-button { border: 0; background: none; cursor: pointer; border-radius: .5rem; transition: background var(--ruch), color var(--ruch) }
-:focus-visible { outline: 2px solid var(--fokus); outline-offset: 2px }
-#obraz { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; outline: none }
-#obraz.ciagnie { cursor: grabbing }
-.karta { background: var(--papier); border-radius: var(--r); box-shadow: var(--cien) }
+button { border: 0; background: none; cursor: pointer; border-radius: .5rem; transition: background var(--motion), color var(--motion) }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px }
+#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; outline: none }
+#view.dragging { cursor: grabbing }
+.box { background: var(--paper); border-radius: var(--r); box-shadow: var(--shadow) }
 svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex: none }
-kbd { font: 500 11px/1 var(--mono); color: var(--szary); background: oklch(93.5% .01 85); border-radius: 4px; padding: 3px 5px }
+kbd { font: 500 11px/1 var(--mono); color: var(--grey); background: oklch(93.5% .01 85); border-radius: 4px; padding: 3px 5px }
 
-.gora { position: fixed; inset: 12px 12px auto; display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: start; pointer-events: none }
-.gora > * { pointer-events: auto; display: flex; align-items: center; gap: 2px; padding: 4px; min-height: 44px }
-.tytul { justify-self: start; padding-inline: 14px; gap: 10px }
-.tytul strong { font: 600 16px/1 'Space Grotesk Variable', sans-serif; letter-spacing: -.01em; white-space: nowrap }
-.stan { padding: 5px 10px; background: var(--zolty); font-weight: 550; font-size: 13px; white-space: nowrap }
-.stan:hover { background: var(--zolty-ciemny) }
-.stan:disabled { background: oklch(93.5% .01 85); color: var(--szary); cursor: progress }
-.stan.blad { background: oklch(91% .05 30); color: oklch(40% .13 30) }
-.prawa { justify-self: end }
-.gora nav button:disabled { opacity: .4; cursor: not-allowed }
-.gora nav button, .prawa button { display: flex; align-items: center; gap: 7px; height: 36px; padding: 0 12px; font-weight: 520; white-space: nowrap }
-.gora button:hover:not(.stan) { background: oklch(94% .01 85) }
-.gora button[aria-current], .gora button[aria-current]:hover { background: var(--tusz); color: var(--papier) }
+.top { position: fixed; inset: 12px 12px auto; display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: start; pointer-events: none }
+.top > * { pointer-events: auto; display: flex; align-items: center; gap: 2px; padding: 4px; min-height: 44px }
+.title { justify-self: start; padding-inline: 14px; gap: 10px }
+.title strong { font: 600 16px/1 'Space Grotesk Variable', sans-serif; letter-spacing: -.01em; white-space: nowrap }
+.state { padding: 5px 10px; background: var(--yellow); font-weight: 550; font-size: 13px; white-space: nowrap }
+.state:hover { background: var(--yellow-dark) }
+.state:disabled { background: oklch(93.5% .01 85); color: var(--grey); cursor: progress }
+.state.error { background: oklch(91% .05 30); color: oklch(40% .13 30) }
+.right { justify-self: end }
+.top nav button:disabled { opacity: .4; cursor: not-allowed }
+.top nav button, .right button { display: flex; align-items: center; gap: 7px; height: 36px; padding: 0 12px; font-weight: 520; white-space: nowrap }
+.top button:hover:not(.state) { background: oklch(94% .01 85) }
+.top button[aria-current], .top button[aria-current]:hover { background: var(--ink); color: var(--paper) }
 button[aria-current] kbd { background: oklch(38% .024 255); color: oklch(88% .01 255) }
-.prawa button[aria-expanded=true] { background: oklch(91.5% .012 85) }
-#licznik { font: 600 12px/1 var(--mono); background: var(--zolty); border-radius: 99px; padding: 4px 7px; min-width: 22px; text-align: center }
+.right button[aria-expanded=true] { background: oklch(91.5% .012 85) }
+#counter { font: 600 12px/1 var(--mono); background: var(--yellow); border-radius: 99px; padding: 4px 7px; min-width: 22px; text-align: center }
 
 .panel { position: fixed; top: 68px; right: 12px; width: 320px; max-height: calc(100% - 330px); min-height: 180px; overflow: auto; padding: 14px }
 .panel h2 { font: 600 13px/1.3 'Inter Variable', sans-serif; margin: 14px 0 6px } .panel h2:first-child { margin-top: 0 }
-#warstwy label { display: flex; align-items: center; gap: 10px; padding: 5px 6px; margin: 0 -6px; border-radius: .4rem; cursor: pointer }
-#warstwy label:hover { background: oklch(94.5% .01 85) }
-#warstwy input { accent-color: var(--tusz); width: 16px; height: 16px; margin: 0 }
-#warstwy i { width: 12px; height: 12px; border-radius: 3px; margin-left: auto }
-#warstwy .zestawy { display: flex; gap: 6px; margin-bottom: 14px }
-#warstwy .zestawy button, .cichy { background: oklch(93% .012 85); padding: 7px 11px; font-weight: 520; font-size: 13px; white-space: nowrap }
-#warstwy .zestawy button { flex: 1 } #warstwy .zestawy button:hover, .cichy:hover { background: oklch(89.5% .014 85) }
-#pomoc dl { display: grid; grid-template-columns: 96px 1fr; gap: 7px 10px; font-size: 13px } #pomoc dt { display: flex; gap: 3px; align-items: center; font-weight: 520 } #pomoc dd { color: var(--szary) }
+#layers label { display: flex; align-items: center; gap: 10px; padding: 5px 6px; margin: 0 -6px; border-radius: .4rem; cursor: pointer }
+#layers label:hover { background: oklch(94.5% .01 85) }
+#layers input { accent-color: var(--ink); width: 16px; height: 16px; margin: 0 }
+#layers i { width: 12px; height: 12px; border-radius: 3px; margin-left: auto }
+#layers .presets { display: flex; gap: 6px; margin-bottom: 14px }
+#layers .presets button, .quiet { background: oklch(93% .012 85); padding: 7px 11px; font-weight: 520; font-size: 13px; white-space: nowrap }
+#layers .presets button { flex: 1 } #layers .presets button:hover, .quiet:hover { background: oklch(89.5% .014 85) }
+#help dl { display: grid; grid-template-columns: 96px 1fr; gap: 7px 10px; font-size: 13px } #help dt { display: flex; gap: 3px; align-items: center; font-weight: 520 } #help dd { color: var(--grey) }
 
-#uwagi { display: flex; flex-direction: column; padding: 0; overflow: hidden }
-.sesja { display: flex; gap: 8px; padding: 12px } .sesja select { flex: 1; min-width: 0; height: 34px; border: 1px solid var(--linia); border-radius: .5rem; background: var(--kartka); padding: 0 8px }
-#lista { list-style: none; padding: 0 12px; overflow: auto; flex: 1; display: grid; gap: 6px; align-content: start }
-#lista button { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; width: 100%; text-align: left; padding: 9px 10px; background: var(--kartka); border: 1px solid var(--linia) }
-#lista button:hover { border-color: var(--zolty-ciemny); background: oklch(97.5% .04 98) }
-#lista b { grid-row: span 2; align-self: start } #lista span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere } #lista small { color: var(--szary); font-size: 12px }
-#lista .done span { text-decoration: line-through; color: var(--szary) }
-#lista p { color: var(--szary); padding: 4px 2px 8px }
-.nr { display: grid; place-items: center; min-width: 24px; height: 24px; padding: 0 5px; border-radius: 5px; background: var(--zolty); font: 650 12px/1 var(--mono) }
-.done .nr, .nr.done { background: oklch(87% .07 150) }
-#plik { display: flex; gap: 8px; align-items: center; padding: 10px 12px; margin-top: 8px; border-top: 1px solid var(--linia) } #plik code { flex: 1; font: 12px var(--mono); color: var(--szary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+#notes { display: flex; flex-direction: column; padding: 0; overflow: hidden }
+.session { display: flex; gap: 8px; padding: 12px } .session select { flex: 1; min-width: 0; height: 34px; border: 1px solid var(--line); border-radius: .5rem; background: var(--card); padding: 0 8px }
+#list { list-style: none; padding: 0 12px; overflow: auto; flex: 1; display: grid; gap: 6px; align-content: start }
+#list button { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; width: 100%; text-align: left; padding: 9px 10px; background: var(--card); border: 1px solid var(--line) }
+#list button:hover { border-color: var(--yellow-dark); background: oklch(97.5% .04 98) }
+#list b { grid-row: span 2; align-self: start } #list span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere } #list small { color: var(--grey); font-size: 12px }
+#list .done span { text-decoration: line-through; color: var(--grey) }
+#list p { color: var(--grey); padding: 4px 2px 8px }
+.no { display: grid; place-items: center; min-width: 24px; height: 24px; padding: 0 5px; border-radius: 5px; background: var(--yellow); font: 650 12px/1 var(--mono) }
+.done .no, .no.done { background: oklch(87% .07 150) }
+#file { display: flex; gap: 8px; align-items: center; padding: 10px 12px; margin-top: 8px; border-top: 1px solid var(--line) } #file code { flex: 1; font: 12px var(--mono); color: var(--grey); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 
-#mapka { position: fixed; right: 12px; bottom: 76px; width: 230px; height: 170px; cursor: pointer }
-#kompas { position: fixed; left: 12px; bottom: 76px; width: 92px; padding: 6px 6px 8px; text-align: center }
-#kompas svg { display: block; width: 100%; height: auto; fill: var(--tusz); stroke: none } #kompas circle { fill: none; stroke: var(--linia); stroke-width: 1.5 } #kompas .kreski { stroke: var(--szary); stroke-width: 1.2 }
-#kompas text { font: 650 7px/1 var(--mono); text-anchor: middle; dominant-baseline: central } #kompas .n { fill: var(--akcent) } #kompas .s { fill: var(--linia) } #kompas output { font: 600 12px/1 var(--mono) }
-#warstwy select { width: 100%; height: 34px; border: 1px solid var(--linia); border-radius: .5rem; background: var(--kartka); padding: 0 8px } #warstwy small { display: block; margin-top: 6px; color: var(--szary); font-size: 12px }
-[data-tryb=gora] #mapka { display: none } [data-tryb=gora] .panel { max-height: calc(100% - 150px) }
-.dol { position: fixed; inset: auto 12px 12px; display: flex; align-items: center; gap: 14px; height: 52px; padding: 0 14px 0 8px }
-.dol > output { font: 600 15px/1 var(--mono); min-width: 64px; text-align: right }
-#jedz { width: 36px; height: 36px; display: grid; place-items: center; background: var(--tusz); color: var(--papier) } #jedz:hover { background: oklch(34% .03 255) }
-#jedz svg { stroke-width: 2.4 } #jedz .graj { fill: currentColor; stroke-width: 1.5 } #jedz .pauza, #jedz.gra .graj { display: none } #jedz.gra .pauza { display: inline }
-.os { flex: 1; position: relative; height: 100% }
-#suwak { appearance: none; position: absolute; inset: 6px 0 auto; width: 100%; height: 22px; background: none; cursor: pointer; margin: 0 }
-#suwak::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--akcent) var(--p, 0%), var(--linia) var(--p, 0%)) }
-#suwak::-moz-range-track { height: 4px; border-radius: 2px; background: var(--linia) } #suwak::-moz-range-progress { height: 4px; background: var(--akcent) }
-#suwak::-webkit-slider-thumb { appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%; background: var(--akcent); border: 3px solid var(--papier); box-shadow: 0 1px 4px oklch(24% .03 255 / .35) }
-#podzialka span { position: absolute; bottom: 6px; transform: translateX(-50%); font: 11px/1 var(--mono); color: var(--szary); white-space: nowrap } #podzialka .meta { color: var(--akcent); font-weight: 600 }
-.predkosc { display: flex; align-items: center; gap: 2px } .predkosc output { font: 500 13px var(--mono); min-width: 74px; text-align: center } .predkosc button { width: 30px; height: 30px; font-size: 18px; line-height: 1 } .predkosc button:hover { background: oklch(93% .012 85) }
+#minimap { position: fixed; right: 12px; bottom: 76px; width: 230px; height: 170px; cursor: pointer }
+#compass { position: fixed; left: 12px; bottom: 76px; width: 92px; padding: 6px 6px 8px; text-align: center }
+#compass svg { display: block; width: 100%; height: auto; fill: var(--ink); stroke: none } #compass circle { fill: none; stroke: var(--line); stroke-width: 1.5 } #compass .marks { stroke: var(--grey); stroke-width: 1.2 }
+#compass text { font: 650 7px/1 var(--mono); text-anchor: middle; dominant-baseline: central } #compass .n { fill: var(--accent) } #compass .s { fill: var(--line) } #compass output { font: 600 12px/1 var(--mono) }
+#layers select { width: 100%; height: 34px; border: 1px solid var(--line); border-radius: .5rem; background: var(--card); padding: 0 8px } #layers small { display: block; margin-top: 6px; color: var(--grey); font-size: 12px }
+[data-mode=top] #minimap { display: none } [data-mode=top] .panel { max-height: calc(100% - 150px) }
+.bottom { position: fixed; inset: auto 12px 12px; display: flex; align-items: center; gap: 14px; height: 52px; padding: 0 14px 0 8px }
+.bottom > output { font: 600 15px/1 var(--mono); min-width: 64px; text-align: right }
+#go { width: 36px; height: 36px; display: grid; place-items: center; background: var(--ink); color: var(--paper) } #go:hover { background: oklch(34% .03 255) }
+#go svg { stroke-width: 2.4 } #go .play { fill: currentColor; stroke-width: 1.5 } #go .pause, #go.playing .play { display: none } #go.playing .pause { display: inline }
+.axis { flex: 1; position: relative; height: 100% }
+#slider { appearance: none; position: absolute; inset: 6px 0 auto; width: 100%; height: 22px; background: none; cursor: pointer; margin: 0 }
+#slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--accent) var(--p, 0%), var(--line) var(--p, 0%)) }
+#slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line) } #slider::-moz-range-progress { height: 4px; background: var(--accent) }
+#slider::-webkit-slider-thumb { appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%; background: var(--accent); border: 3px solid var(--paper); box-shadow: 0 1px 4px oklch(24% .03 255 / .35) }
+#ticks span { position: absolute; bottom: 6px; transform: translateX(-50%); font: 11px/1 var(--mono); color: var(--grey); white-space: nowrap } #ticks .finish { color: var(--accent); font-weight: 600 }
+.speed { display: flex; align-items: center; gap: 2px } .speed output { font: 500 13px var(--mono); min-width: 74px; text-align: center } .speed button { width: 30px; height: 30px; font-size: 18px; line-height: 1 } .speed button:hover { background: oklch(93% .012 85) }
 
-#znaczniki { isolation: isolate; position: fixed; inset: 0; pointer-events: none; overflow: hidden }
-#znaczniki > * { position: absolute; left: 0; top: 0; will-change: transform }
-#znaczniki .nr { pointer-events: auto; cursor: pointer; border-radius: 5px 5px 5px 0; box-shadow: 0 2px 6px oklch(24% .03 255 / .4); height: 26px; min-width: 26px; color: var(--tusz) } #znaczniki .nr:hover { background: var(--zolty-ciemny) }
-#znaczniki .metr { font: 600 11px/1 var(--mono); background: oklch(97.6% .009 85 / .88); padding: 3px 5px; border-radius: 4px } #znaczniki .kreska { background: var(--akcent); color: white }
-#znaczniki .punkt { width: 14px; height: 14px; border-radius: 50%; border: 3px solid var(--zolty); outline: 2px solid var(--tusz) }
+#markers { isolation: isolate; position: fixed; inset: 0; pointer-events: none; overflow: hidden }
+#markers > * { position: absolute; left: 0; top: 0; will-change: transform }
+#markers .no { pointer-events: auto; cursor: pointer; border-radius: 5px 5px 5px 0; box-shadow: 0 2px 6px oklch(24% .03 255 / .4); height: 26px; min-width: 26px; color: var(--ink) } #markers .no:hover { background: var(--yellow-dark) }
+#markers .metre { font: 600 11px/1 var(--mono); background: oklch(97.6% .009 85 / .88); padding: 3px 5px; border-radius: 4px } #markers .bar { background: var(--accent); color: white }
+#markers .pin { width: 14px; height: 14px; border-radius: 50%; border: 3px solid var(--yellow); outline: 2px solid var(--ink) }
 
-#kartka { position: fixed; left: 0; top: 0; width: 300px; background: var(--zolty); border-radius: 6px; padding: 12px; box-shadow: 0 2px 4px oklch(24% .03 255 / .18), 0 14px 32px oklch(24% .03 255 / .28); display: grid; gap: 6px }
-#kartka header { display: flex; justify-content: space-between; align-items: center } #kartka header strong { font: 600 15px/1.2 'Space Grotesk Variable', sans-serif }
-#kartka .zamknij { width: 28px; height: 28px; font-size: 20px; line-height: 1; margin: -4px }
-#kartka p { font-size: 12px; line-height: 1.4; color: oklch(38% .05 90); overflow-wrap: anywhere } #kartka .gdzie { font-family: var(--mono); font-size: 11px }
-#kartka textarea { width: 100%; resize: vertical; min-height: 76px; max-height: 40vh; border: 0; border-radius: 4px; padding: 8px; background: oklch(97% .07 98); line-height: 1.45 } #kartka textarea::placeholder { color: oklch(50% .06 90) }
-#kartka .obrazy { display: flex; flex-wrap: wrap; gap: 6px; max-height: 148px; overflow: auto }
-#kartka .obrazy > span { position: relative; width: 87px; height: 68px }
-#kartka .obrazy button { padding: 0; border-radius: 4px; overflow: hidden }
-#kartka .obrazy .duzy { display: block; width: 100%; height: 100%; background: oklch(97% .07 98); cursor: zoom-in } #kartka .obrazy img { display: block; width: 100%; height: 100%; object-fit: cover }
-#kartka .obrazy .zdejmij { position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; line-height: 1; font-size: 15px; background: var(--tusz); color: var(--papier) }
-#kartka .dolacz { justify-self: start; padding: 6px 10px; font-weight: 550; font-size: 13px; background: oklch(97% .07 98) } #kartka .dolacz:hover { background: oklch(85% .14 95) }
-#podglad { outline: none; margin: auto; padding: 0; border: 0; background: none; max-width: 94vw; max-height: 94vh; cursor: zoom-out } #podglad::backdrop { background: oklch(24% .03 255 / .8) } #podglad img { display: block; max-width: 94vw; max-height: 94vh }
-#kartka .dopiski { font: 11px/1.5 var(--mono); white-space: pre-wrap; max-height: 90px; overflow: auto }
-#kartka footer { display: flex; gap: 6px; justify-content: flex-end } #kartka footer button { padding: 7px 11px; font-weight: 550; font-size: 13px; white-space: nowrap } #kartka footer button:hover, #kartka .zamknij:hover { background: oklch(85% .14 95) }
-#kartka footer .usun { margin-right: auto; margin-left: -6px } #kartka .usun.pewne { background: oklch(52% .18 28) !important; color: white }
-#kartka [type=submit], #kartka footer [type=submit]:hover { background: var(--tusz); color: var(--papier) } #kartka [type=submit] kbd { background: none; color: oklch(82% .02 255); padding: 0 }
+#card { position: fixed; left: 0; top: 0; width: 300px; background: var(--yellow); border-radius: 6px; padding: 12px; box-shadow: 0 2px 4px oklch(24% .03 255 / .18), 0 14px 32px oklch(24% .03 255 / .28); display: grid; gap: 6px }
+#card header { display: flex; justify-content: space-between; align-items: center } #card header strong { font: 600 15px/1.2 'Space Grotesk Variable', sans-serif }
+#card .close { width: 28px; height: 28px; font-size: 20px; line-height: 1; margin: -4px }
+#card p { font-size: 12px; line-height: 1.4; color: oklch(38% .05 90); overflow-wrap: anywhere } #card .where { font-family: var(--mono); font-size: 11px }
+#card textarea { width: 100%; resize: vertical; min-height: 76px; max-height: 40vh; border: 0; border-radius: 4px; padding: 8px; background: oklch(97% .07 98); line-height: 1.45 } #card textarea::placeholder { color: oklch(50% .06 90) }
+#card .images { display: flex; flex-wrap: wrap; gap: 6px; max-height: 148px; overflow: auto }
+#card .images > span { position: relative; width: 87px; height: 68px }
+#card .images button { padding: 0; border-radius: 4px; overflow: hidden }
+#card .images .large { display: block; width: 100%; height: 100%; background: oklch(97% .07 98); cursor: zoom-in } #card .images img { display: block; width: 100%; height: 100%; object-fit: cover }
+#card .images .detach { position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; line-height: 1; font-size: 15px; background: var(--ink); color: var(--paper) }
+#card .attach { justify-self: start; padding: 6px 10px; font-weight: 550; font-size: 13px; background: oklch(97% .07 98) } #card .attach:hover { background: oklch(85% .14 95) }
+#lightbox { outline: none; margin: auto; padding: 0; border: 0; background: none; max-width: 94vw; max-height: 94vh; cursor: zoom-out } #lightbox::backdrop { background: oklch(24% .03 255 / .8) } #lightbox img { display: block; max-width: 94vw; max-height: 94vh }
+#card .followups { font: 11px/1.5 var(--mono); white-space: pre-wrap; max-height: 90px; overflow: auto }
+#card footer { display: flex; gap: 6px; justify-content: flex-end } #card footer button { padding: 7px 11px; font-weight: 550; font-size: 13px; white-space: nowrap } #card footer button:hover, #card .close:hover { background: oklch(85% .14 95) }
+#card footer .remove { margin-right: auto; margin-left: -6px } #card .remove.sure { background: oklch(52% .18 28) !important; color: white }
+#card [type=submit], #card footer [type=submit]:hover { background: var(--ink); color: var(--paper) } #card [type=submit] kbd { background: none; color: oklch(82% .02 255); padding: 0 }
 
-[data-tryb=materialy] :is(#obraz, #znaczniki, #mapka, #kompas, #kartka, .panel, .dol, .prawa) { display: none }
-#materialy { position: fixed; inset: 68px 12px 12px; display: grid; grid-template-columns: 270px minmax(0, 1fr) 300px; gap: 16px }
-#materialy > .karta { overflow: auto; padding: 12px } #materialy h2 { font: 600 13px/1.3 'Inter Variable', sans-serif; margin: 16px 0 7px } #materialy .karta > h2:first-child { margin-top: 2px }
-#tekstury button { display: grid; grid-template-columns: 44px 1fr auto; gap: 10px; align-items: center; width: 100%; padding: 5px; text-align: left } #tekstury button:hover { background: oklch(94% .01 85) }
-#tekstury button[aria-current] { background: var(--tusz); color: var(--papier) } #tekstury [aria-current] small { color: oklch(82% .01 255) } #tekstury .nr { color: var(--tusz) }
-#tekstury img { width: 44px; height: 44px; object-fit: cover; border-radius: .4rem } #tekstury span { min-width: 0 } #tekstury span b { display: block; font-weight: 550; overflow: hidden; text-overflow: ellipsis } #tekstury small { display: block; font-size: 12px; line-height: 1.3; color: var(--szary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.stol { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; gap: 10px; min-width: 0 }
-.stol header { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap } .stol h1 { font: 600 22px/1.2 'Space Grotesk Variable', sans-serif; letter-spacing: -.01em } .stol header p { color: oklch(40% .02 255) }
-.pasek { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center } .pasek label { display: flex; align-items: center; gap: 8px; margin-right: auto } .pasek input { width: 110px; accent-color: var(--tusz) } .pasek .cichy { background: var(--papier) } button:disabled { opacity: .45; cursor: default }
-.wybor { display: flex; gap: 2px; padding: 3px; border-radius: .6rem; background: oklch(92% .012 85) } .wybor button { flex: 1; padding: 6px 12px; font-size: 13px; font-weight: 520; white-space: nowrap } .wybor button:hover { background: oklch(88.5% .014 85) } .wybor [aria-pressed=true], .wybor [aria-pressed=true]:hover { background: var(--tusz); color: var(--papier) }
-#plansza { --ksztalt: 1; user-select: none; -webkit-user-select: none; container-type: size; display: grid; place-items: center; min-height: 0 }
-#plansza > div { position: relative; width: min(100cqw, 100cqh * var(--ksztalt)); aspect-ratio: var(--ksztalt); box-shadow: var(--cien) }
-#plansza img, #plansza canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block } #plansza canvas { cursor: crosshair; touch-action: none }
-#podkursorem { min-height: 1.45em; text-align: center; font-variant-numeric: tabular-nums }
-#paleta { display: grid; gap: 1px } #paleta button { display: flex; align-items: center; gap: 10px; padding: 6px 8px; text-align: left; font-size: 13px; line-height: 1.25 } #paleta button:hover { background: oklch(94% .01 85) } #paleta [aria-pressed=true], #paleta [aria-pressed=true]:hover { background: var(--tusz); color: var(--papier) }
-#paleta i { width: 18px; height: 18px; border-radius: 4px; flex: none; box-shadow: inset 0 0 0 1px oklch(24% .02 255 / .25) } #paleta .gumka i { background: linear-gradient(135deg, white 46%, var(--akcent) 46% 54%, white 54%) !important }
-#materialy aside p { font-size: 13px; color: var(--szary); margin-bottom: 7px } #materialy aside p b { font-weight: 600; color: var(--tusz) } #opis-pedzla { margin-top: 7px }
-#zapis { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 11px; border-radius: .5rem; background: oklch(93.5% .035 150); font-size: 13px; overflow-wrap: anywhere } #zapis.blad { background: oklch(91% .05 30); color: oklch(40% .13 30) }
+[data-mode=surfaces] :is(#view, #markers, #minimap, #compass, #card, .panel, .bottom, .right) { display: none }
+#surfaces { position: fixed; inset: 68px 12px 12px; display: grid; grid-template-columns: 270px minmax(0, 1fr) 300px; gap: 16px }
+#surfaces > .box { overflow: auto; padding: 12px } #surfaces h2 { font: 600 13px/1.3 'Inter Variable', sans-serif; margin: 16px 0 7px } #surfaces .box > h2:first-child { margin-top: 2px }
+#textures button { display: grid; grid-template-columns: 44px 1fr auto; gap: 10px; align-items: center; width: 100%; padding: 5px; text-align: left } #textures button:hover { background: oklch(94% .01 85) }
+#textures button[aria-current] { background: var(--ink); color: var(--paper) } #textures [aria-current] small { color: oklch(82% .01 255) } #textures .no { color: var(--ink) }
+#textures img { width: 44px; height: 44px; object-fit: cover; border-radius: .4rem } #textures span { min-width: 0 } #textures span b { display: block; font-weight: 550; overflow: hidden; text-overflow: ellipsis } #textures small { display: block; font-size: 12px; line-height: 1.3; color: var(--grey); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.desk { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; gap: 10px; min-width: 0 }
+.desk header { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap } .desk h1 { font: 600 22px/1.2 'Space Grotesk Variable', sans-serif; letter-spacing: -.01em } .desk header p { color: oklch(40% .02 255) }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center } .toolbar label { display: flex; align-items: center; gap: 8px; margin-right: auto } .toolbar input { width: 110px; accent-color: var(--ink) } .toolbar .quiet { background: var(--paper) } button:disabled { opacity: .45; cursor: default }
+.choice { display: flex; gap: 2px; padding: 3px; border-radius: .6rem; background: oklch(92% .012 85) } .choice button { flex: 1; padding: 6px 12px; font-size: 13px; font-weight: 520; white-space: nowrap } .choice button:hover { background: oklch(88.5% .014 85) } .choice [aria-pressed=true], .choice [aria-pressed=true]:hover { background: var(--ink); color: var(--paper) }
+#board { --shape: 1; user-select: none; -webkit-user-select: none; container-type: size; display: grid; place-items: center; min-height: 0 }
+#board > div { position: relative; width: min(100cqw, 100cqh * var(--shape)); aspect-ratio: var(--shape); box-shadow: var(--shadow) }
+#board img, #board canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block } #board canvas { cursor: crosshair; touch-action: none }
+#under-cursor { min-height: 1.45em; text-align: center; font-variant-numeric: tabular-nums }
+#palette { display: grid; gap: 1px } #palette button { display: flex; align-items: center; gap: 10px; padding: 6px 8px; text-align: left; font-size: 13px; line-height: 1.25 } #palette button:hover { background: oklch(94% .01 85) } #palette [aria-pressed=true], #palette [aria-pressed=true]:hover { background: var(--ink); color: var(--paper) }
+#palette i { width: 18px; height: 18px; border-radius: 4px; flex: none; box-shadow: inset 0 0 0 1px oklch(24% .02 255 / .25) } #palette .eraser i { background: linear-gradient(135deg, white 46%, var(--accent) 46% 54%, white 54%) !important }
+#surfaces aside p { font-size: 13px; color: var(--grey); margin-bottom: 7px } #surfaces aside p b { font-weight: 600; color: var(--ink) } #brush-info { margin-top: 7px }
+#save-state { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 11px; border-radius: .5rem; background: oklch(93.5% .035 150); font-size: 13px; overflow-wrap: anywhere } #save-state.error { background: oklch(91% .05 30); color: oklch(40% .13 30) }
 
-#komunikat { position: fixed; left: 50%; bottom: 80px; transform: translateX(-50%); background: var(--tusz); color: var(--papier); padding: 10px 16px; border-radius: .6rem; max-width: 80vw }
-#ladowanie { position: fixed; inset: 0; display: grid; place-items: center; background: var(--papier) } #ladowanie > div { width: 280px; display: grid; gap: 10px } #ladowanie strong { font: 600 20px 'Space Grotesk Variable', sans-serif } #ladowanie p { color: var(--szary); min-height: 3em }
-progress { width: 100%; height: 6px; accent-color: var(--akcent) }
+#toast { position: fixed; left: 50%; bottom: 80px; transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 10px 16px; border-radius: .6rem; max-width: 80vw }
+#loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--paper) } #loading > div { width: 280px; display: grid; gap: 10px } #loading strong { font: 600 20px 'Space Grotesk Variable', sans-serif } #loading p { color: var(--grey); min-height: 3em }
+progress { width: 100%; height: 6px; accent-color: var(--accent) }
 
-@media (max-width: 1400px) { .gora kbd { display: none } }
-@media (max-width: 1200px) { .gora button:not([aria-label]) svg { display: none } }
-@media (max-width: 1000px) { .tytul:has(#stan:not([hidden])) strong { display: none } .gora button { padding: 0 9px !important } }
-@media (max-width: 860px) { .gora { grid-template-columns: auto auto; justify-content: space-between } .tytul strong, #mapka { display: none } .tytul:not(:has(#stan:not([hidden]))) { display: none } .gora button { padding: 0 9px !important; font-size: 13px } .prawa svg { display: none } .prawa [data-panel=pomoc] { display: none !important } .panel { max-height: calc(100% - 150px) } .predkosc { display: none } }
-@media (max-width: 520px) { .gora { overflow-x: auto } .gora button { padding: 0 5px !important } .widoki svg { display: none } .dol { gap: 8px } #podzialka span:not(.meta) { display: none } #podzialka .meta { transform: translateX(-100%) } .panel { left: 12px; width: auto } body:has(.panel:not([hidden])) #kompas { display: none } }
-@media (max-width: 1080px) { #materialy { grid-template-columns: 210px minmax(0, 1fr) 250px; gap: 12px } }
-@media (max-width: 820px) { #materialy { display: block; overflow: auto } #materialy > * + * { margin-top: 12px } #tekstury { display: flex; gap: 6px; padding: 6px !important } #tekstury h2 { display: none } #tekstury button { width: auto; flex: none; grid-template-columns: 36px auto auto } #tekstury img { width: 36px; height: 36px } #tekstury small { display: none } #plansza { container-type: inline-size } #plansza > div { width: 100% } }
+@media (max-width: 1400px) { .top kbd { display: none } }
+@media (max-width: 1200px) { .top button:not([aria-label]) svg { display: none } }
+@media (max-width: 1000px) { .title:has(#state:not([hidden])) strong { display: none } .top button { padding: 0 9px !important } }
+@media (max-width: 860px) { .top { grid-template-columns: auto auto; justify-content: space-between } .title strong, #minimap { display: none } .title:not(:has(#state:not([hidden]))) { display: none } .top button { padding: 0 9px !important; font-size: 13px } .right svg { display: none } .right [data-panel=help] { display: none !important } .panel { max-height: calc(100% - 150px) } .speed { display: none } }
+@media (max-width: 520px) { .top { overflow-x: auto } .top button { padding: 0 5px !important } .views svg { display: none } .bottom { gap: 8px } #ticks span:not(.finish) { display: none } #ticks .finish { transform: translateX(-100%) } .panel { left: 12px; width: auto } body:has(.panel:not([hidden])) #compass { display: none } }
+@media (max-width: 1080px) { #surfaces { grid-template-columns: 210px minmax(0, 1fr) 250px; gap: 12px } }
+@media (max-width: 820px) { #surfaces { display: block; overflow: auto } #surfaces > * + * { margin-top: 12px } #textures { display: flex; gap: 6px; padding: 6px !important } #textures h2 { display: none } #textures button { width: auto; flex: none; grid-template-columns: 36px auto auto } #textures img { width: 36px; height: 36px } #textures small { display: none } #board { container-type: inline-size } #board > div { width: 100% } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important } }
 
-#opis { display: flex; flex-direction: column; padding: 0; overflow: hidden }
-#opis header, .szukaj { display: flex; gap: 8px; align-items: center; padding: 12px } #opis header { display: grid; grid-template-columns: 1fr auto; padding-bottom: 4px } #opis header label { display: grid; grid-template-columns: 74px minmax(0, 1fr); align-items: center; font-size: 13px; color: var(--szary) } #opis header label:first-child { grid-column: 1 / -1 } #opis header select { min-width: 0; height: 34px; font: inherit; color: var(--tusz); border: 1px solid var(--linia); border-radius: .5rem; background: var(--kartka); padding: 0 8px }
-#opis input { flex: 1; min-width: 0; height: 34px; font: inherit; color: inherit; border: 1px solid var(--linia); border-radius: .5rem; background: var(--kartka); padding: 0 10px }
-#opis ol { list-style: none; padding: 0 8px; overflow: auto; flex: 1; min-height: 0 } #opis h2 { margin: 12px 8px 4px } #opis ol > p { padding: 8px; color: var(--szary) }
-#opis li { border-radius: .5rem } #opis li > button { display: grid; grid-template-columns: 52px 1fr auto; gap: 10px; align-items: baseline; width: 100%; padding: 5px 8px; text-align: left } #opis li > button:hover { background: oklch(94% .01 85) }
-#opis li span { font: 12px var(--mono); color: var(--szary); text-align: right } #opis li b { font-weight: 550 } #opis li small { font-size: 12px; color: var(--szary) }
-#opis .wyniki button { display: block } #opis .zdarzenie b { font-weight: 450; color: var(--szary) }
-#opis .teraz > button { background: oklch(95.5% .07 98) } #opis .wybrany { background: var(--kartka); box-shadow: inset 0 0 0 1px var(--linia) } #opis .wybrany > button { font-weight: 600 }
-.edycja { display: flex; gap: 4px; padding: 4px 8px 8px } .edycja input { font: 13px var(--mono) !important; text-align: right; appearance: textfield } .edycja input::-webkit-inner-spin-button { display: none } .edycja .cichy { padding: 6px 9px }
-#opis footer { display: flex; gap: 8px; align-items: center; padding: 10px 12px; border-top: 1px solid var(--linia) } #opis footer span { flex: 1; font-size: 13px; color: var(--szary) } #opis.zmieniony footer span { color: var(--tusz); font-weight: 550 }
-#opis .zapisz { background: var(--tusz); color: var(--papier); padding: 7px 11px; font-weight: 550; font-size: 13px; white-space: nowrap }
-#znaczniki .komenda { --maszt: 30px; top: calc(-1 * var(--maszt)); transform-origin: 0 calc(100% + var(--maszt)); pointer-events: auto; font: 550 12px/1.2 'Inter Variable', sans-serif; background: var(--tusz); color: var(--papier); padding: 5px 8px; border-radius: 6px 6px 6px 0; white-space: nowrap; box-shadow: 0 2px 6px oklch(24% .03 255 / .4) } #znaczniki .komenda::after { content: ''; position: absolute; left: 0; top: 100%; width: 2px; height: var(--maszt); background: inherit }
-#znaczniki .komenda:hover { background: oklch(38% .024 255) } #znaczniki .komenda.wybrany { background: var(--akcent) }
-.prawa button:disabled { cursor: not-allowed }
+#pacenotes { display: flex; flex-direction: column; padding: 0; overflow: hidden }
+#pacenotes header, .search { display: flex; gap: 8px; align-items: center; padding: 12px } #pacenotes header { display: grid; grid-template-columns: 1fr auto; padding-bottom: 4px } #pacenotes header label { display: grid; grid-template-columns: 74px minmax(0, 1fr); align-items: center; font-size: 13px; color: var(--grey) } #pacenotes header label:first-child { grid-column: 1 / -1 } #pacenotes header select { min-width: 0; height: 34px; font: inherit; color: var(--ink); border: 1px solid var(--line); border-radius: .5rem; background: var(--card); padding: 0 8px }
+#pacenotes input { flex: 1; min-width: 0; height: 34px; font: inherit; color: inherit; border: 1px solid var(--line); border-radius: .5rem; background: var(--card); padding: 0 10px }
+#pacenotes ol { list-style: none; padding: 0 8px; overflow: auto; flex: 1; min-height: 0 } #pacenotes h2 { margin: 12px 8px 4px } #pacenotes ol > p { padding: 8px; color: var(--grey) }
+#pacenotes li { border-radius: .5rem } #pacenotes li > button { display: grid; grid-template-columns: 52px 1fr auto; gap: 10px; align-items: baseline; width: 100%; padding: 5px 8px; text-align: left } #pacenotes li > button:hover { background: oklch(94% .01 85) }
+#pacenotes li span { font: 12px var(--mono); color: var(--grey); text-align: right } #pacenotes li b { font-weight: 550 } #pacenotes li small { font-size: 12px; color: var(--grey) }
+#pacenotes .results button { display: block } #pacenotes .event b { font-weight: 450; color: var(--grey) }
+#pacenotes .now > button { background: oklch(95.5% .07 98) } #pacenotes .selected { background: var(--card); box-shadow: inset 0 0 0 1px var(--line) } #pacenotes .selected > button { font-weight: 600 }
+.edit { display: flex; gap: 4px; padding: 4px 8px 8px } .edit input { font: 13px var(--mono) !important; text-align: right; appearance: textfield } .edit input::-webkit-inner-spin-button { display: none } .edit .quiet { padding: 6px 9px }
+#pacenotes footer { display: flex; gap: 8px; align-items: center; padding: 10px 12px; border-top: 1px solid var(--line) } #pacenotes footer span { flex: 1; font-size: 13px; color: var(--grey) } #pacenotes.changed footer span { color: var(--ink); font-weight: 550 }
+#pacenotes .save { background: var(--ink); color: var(--paper); padding: 7px 11px; font-weight: 550; font-size: 13px; white-space: nowrap }
+#markers .call { --mast: 30px; top: calc(-1 * var(--mast)); transform-origin: 0 calc(100% + var(--mast)); pointer-events: auto; font: 550 12px/1.2 'Inter Variable', sans-serif; background: var(--ink); color: var(--paper); padding: 5px 8px; border-radius: 6px 6px 6px 0; white-space: nowrap; box-shadow: 0 2px 6px oklch(24% .03 255 / .4) } #markers .call::after { content: ''; position: absolute; left: 0; top: 100%; width: 2px; height: var(--mast); background: inherit }
+#markers .call:hover { background: oklch(38% .024 255) } #markers .call.selected { background: var(--accent) }
+.right button:disabled { cursor: not-allowed }
 
 /* panel Build */
-#budowa li { display: flex; align-items: center; gap: 10px } #budowa .zadania li { padding: 10px 0 } #budowa .zadania li + li { border-top: 1px solid var(--linia) }
-#budowa li div { flex: 1; min-width: 0 } #budowa strong { font-weight: 600 } #budowa p { font-size: 12.5px; line-height: 1.4; color: var(--szary); overflow-wrap: anywhere }
-#budowa .grupa h3 { font-size: 12.5px; font-weight: 600; color: var(--szary); margin-top: 14px } #budowa .grupa:first-of-type h3 { margin-top: 4px }
-#budowa .info { color: var(--tusz); background: oklch(95% .06 98); border-radius: .5rem; padding: 8px 10px; margin-bottom: 4px }
-#budowa input { width: 72px; height: 32px; border: 1px solid var(--linia); border-radius: .5rem; background: var(--kartka); padding: 0 8px; font: 13px var(--mono) }
-#budowa .cichy:disabled { opacity: .45; cursor: default } #budowa .pewne { background: oklch(52% .18 28); color: white; white-space: normal; max-width: 130px }
-#budowa section { border-bottom: 1px solid var(--linia); padding-bottom: 12px; display: grid; gap: 6px } #budowa section header { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 33px }
-#budowa [data-wynik=blad] strong { color: oklch(46% .17 28) } #budowa [data-wynik=testy] strong, #budowa [data-wynik=stop] strong { color: oklch(48% .11 65) } #budowa [data-wynik=ok] strong { color: oklch(44% .1 150) }
-#budowa ul { padding: 0; list-style: none } #budowa section li, #budowa code, #budowa .krok { font: 11.5px/1.5 var(--mono); overflow-wrap: anywhere } #budowa code { color: var(--szary) }
-#budowa pre { font: 11px/1.5 var(--mono); background: var(--kartka); border: 1px solid var(--linia); border-radius: .5rem; padding: 8px; max-height: 120px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere }
-[data-panel=budowa].trwa svg { color: var(--akcent) }
-#podkursorem i { display: inline-block; width: 18px; height: 18px; border-radius: 4px; vertical-align: -4px; margin-right: 7px; box-shadow: inset 0 0 0 1px oklch(24% .02 255 / .25) }
+#build li { display: flex; align-items: center; gap: 10px } #build .tasks li { padding: 10px 0 } #build .tasks li + li { border-top: 1px solid var(--line) }
+#build li div { flex: 1; min-width: 0 } #build strong { font-weight: 600 } #build p { font-size: 12.5px; line-height: 1.4; color: var(--grey); overflow-wrap: anywhere }
+#build .group h3 { font-size: 12.5px; font-weight: 600; color: var(--grey); margin-top: 14px } #build .group:first-of-type h3 { margin-top: 4px }
+#build .info { color: var(--ink); background: oklch(95% .06 98); border-radius: .5rem; padding: 8px 10px; margin-bottom: 4px }
+#build input { width: 72px; height: 32px; border: 1px solid var(--line); border-radius: .5rem; background: var(--card); padding: 0 8px; font: 13px var(--mono) }
+#build .quiet:disabled { opacity: .45; cursor: default } #build .sure { background: oklch(52% .18 28); color: white; white-space: normal; max-width: 130px }
+#build section { border-bottom: 1px solid var(--line); padding-bottom: 12px; display: grid; gap: 6px } #build section header { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 33px }
+#build [data-result=error] strong { color: oklch(46% .17 28) } #build [data-result=checks] strong, #build [data-result=stop] strong { color: oklch(48% .11 65) } #build [data-result=ok] strong { color: oklch(44% .1 150) }
+#build ul { padding: 0; list-style: none } #build section li, #build code, #build .step { font: 11.5px/1.5 var(--mono); overflow-wrap: anywhere } #build code { color: var(--grey) }
+#build pre { font: 11px/1.5 var(--mono); background: var(--card); border: 1px solid var(--line); border-radius: .5rem; padding: 8px; max-height: 120px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere }
+[data-panel=build].running svg { color: var(--accent) }
+#under-cursor i { display: inline-block; width: 18px; height: 18px; border-radius: 4px; vertical-align: -4px; margin-right: 7px; box-shadow: inset 0 0 0 1px oklch(24% .02 255 / .25) }

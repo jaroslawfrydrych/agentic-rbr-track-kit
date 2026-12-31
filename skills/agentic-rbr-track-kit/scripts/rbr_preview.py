@@ -28,7 +28,7 @@ def main():
     if old != lock.read_bytes() or not (target/'node_modules/.package-lock.json').is_file():   # npm writes that file last
         print('Installing npm packages (three.js and three fonts)...', flush=True)
         if subprocess.run([npm, 'ci', '--no-audit', '--no-fund'], cwd=target).returncode: lock.unlink(); sys.exit('npm ci failed: see the text above.')
-    try: return subprocess.run([node, 'server.mjs', *(['--open'] if a.open else [])], cwd=target, env={**os.environ, 'PORT': str(a.port), 'PROJEKT': str(root)}).returncode
+    try: return subprocess.run([node, 'server.mjs', *(['--open'] if a.open else [])], cwd=target, env={**os.environ, 'PORT': str(a.port), 'PROJECT': str(root)}).returncode
     except KeyboardInterrupt: return 0
 
 if __name__ == '__main__': sys.exit(main())
