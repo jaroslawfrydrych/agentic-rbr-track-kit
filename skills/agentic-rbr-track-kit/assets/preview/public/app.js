@@ -84,6 +84,8 @@ for (const b of $$('[data-v]')) b.onclick = () => K.predkosc(+b.dataset.v)
 
 // ---------- notes ----------
 let uwagi = [], sesja = null, nowaSesja = false, kartka = null, szkic = ''
+// Images of the open note: dodane = not saved yet (data URLs), zdjete = saved ones to remove on Save. A new note keeps its draft.
+let szkicObrazy = [], dodane = szkicObrazy, zdjete = new Set()
 const F = $('#kartka'), pole = $('textarea', F)
 const skrot = (u) => u.trasa.split('; ').join(' / ')
 async function wezUwagi() {
@@ -94,7 +96,7 @@ function rysujUwagi() {
   const wyb = $('#sesja'); wyb.replaceChildren(...(nowaSesja || !stan.sesje.length ? [el('option', { value: '', textContent: 'New session' })] : []), ...stan.sesje.map((s) => { const [d, n] = s.id.split('_'); return el('option', { value: s.id, textContent: `${d}, session ${n} (${s.otwarte} of ${s.ile} open)` }) }))
   wyb.value = nowaSesja ? '' : sesja ?? ''
   $('#licznik').textContent = uwagi.filter((u) => u.status === 'open').length
-  $('#lista').replaceChildren(...(uwagi.length ? uwagi.map((u) => el('li', { className: u.status }, el('button', { onclick: () => otworz(u, true) }, el('b', { className: 'nr', textContent: u.nr }), el('span', { textContent: u.tekst }), el('small', { textContent: skrot(u) })))) : [el('p', { textContent: 'Click a place on the track to stick a note. It is saved in the markdown file of this session.' })]))
+  $('#lista').replaceChildren(...(uwagi.length ? uwagi.map((u) => el('li', { className: u.status }, el('button', { onclick: () => otworz(u, true) }, el('b', { className: 'nr', textContent: u.nr }), el('span', { textContent: u.tekst }), el('small', { textContent: [u.obrazy.length && `${u.obrazy.length} image${u.obrazy.length > 1 ? 's' : ''}`, skrot(u)].filter(Boolean).join(' · ') })))) : [el('p', { textContent: 'Click a place on the track to stick a note. It is saved in the markdown file of this session.' })]))
   $('#plik').hidden = !uwagi.length; $('#plik code').textContent = `notes/${sesja}.md`
   for (const z of znaczniki) if (z.uwaga) z.e.remove()
   znaczniki = znaczniki.filter((z) => !z.uwaga)
@@ -114,7 +116,8 @@ function otworz(u, lec) {   // u: a saved note, or a hit on a new place
   $('.co', F).textContent = u.obiekt.replaceAll('`', '')
   $('.gdzie', F).textContent = [p && `X ${p[0].toFixed(2)}  Y ${p[1].toFixed(2)}  Z ${p[2].toFixed(2)}`, nowa ? u.przejazdy.map((q) => `${pl(q.m)} m, ${pl(Math.abs(q.bok), 1)} m ${q.bok > 0 ? 'right' : 'left'}`).join(' / ') : skrot(u)].filter(Boolean).join('\n')
   $('.gdzie', F).style.whiteSpace = 'pre-line'
-  if (!tenSam) pole.value = nowa ? szkic : u.tekst
+  if (!tenSam) { pole.value = nowa ? szkic : u.tekst; dodane = nowa ? szkicObrazy : []; zdjete = new Set() }
+  rysujObrazy()
   $('.dopiski', F).hidden = !u.dopiski; $('.dopiski', F).textContent = u.dopiski ?? ''
   for (const q of ['.usun', '.status']) $(q, F).hidden = nowa
   $('.usun', F).className = 'usun'; $('.usun', F).textContent = 'Delete'; $('.status', F).textContent = u.status === 'done' ? 'Reopen' : 'Done'
@@ -122,6 +125,36 @@ function otworz(u, lec) {   // u: a saved note, or a hit on a new place
   S.podswietl(nowa ? u.ob : null); if (lec && p) K.doPunktu(p)
   K.odrysuj(); klatka(); pole.focus({ preventScroll: true })
 }
+function rysujObrazy() {
+  const miniatura = (src, usun) => el('span', {},
+    el('button', { type: 'button', className: 'duzy', ariaLabel: 'Show the image', onclick: () => { $('#podglad img').src = src; $('#podglad').showModal() } }, el('img', { src, alt: '' })),
+    el('button', { type: 'button', className: 'zdejmij', textContent: '×', ariaLabel: 'Remove the image', title: 'Remove', onclick: () => { usun(); rysujObrazy() } }))
+  const lista = dodane, zapisane = (kartka?.obrazy ?? []).filter((f) => !zdjete.has(f)), k = $('.obrazy', F)
+  k.replaceChildren(...zapisane.map((f) => miniatura(`/notes/images/${f}`, () => zdjete.add(f))), ...lista.map((d) => miniatura(d, () => lista.splice(lista.indexOf(d), 1))))
+  k.hidden = !k.childElementCount; K.odrysuj()   // the card changed its height
+}
+const TYPY_OBRAZOW = $('.wybierz', F).accept.split(',')
+async function dolacz(pliki) {
+  const lista = dodane   // the reading takes a moment: the images stay with the note that was open
+  for (const p of pliki) {
+    if (!TYPY_OBRAZOW.includes(p.type)) { komunikat('Only PNG, JPEG, GIF or WebP images.'); continue }
+    if (p.size > 15e6) { komunikat('This image is larger than 15 MB.'); continue }
+    if (lista.length >= 10) { komunikat('At most 10 images at once. Save, then add more.'); break }
+    lista.push(await new Promise((ok, zle) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => zle(r.error); r.readAsDataURL(p) }))
+  }
+  if (lista === dodane && kartka) rysujObrazy()
+}
+const doWyslania = () => dodane.map((d) => d.slice(d.indexOf(',') + 1))
+$('.dolacz', F).onclick = () => $('.wybierz', F).click()
+$('.wybierz', F).onchange = probuj(async (e) => { const pliki = [...e.target.files]; e.target.value = ''; await dolacz(pliki) })
+addEventListener('paste', probuj(async (e) => {
+  const pliki = [...e.clipboardData.files].filter((p) => p.type.startsWith('image/'))
+  if (!pliki.length || materialy.otwarte || (e.target === pole && e.clipboardData.types.includes('text/plain'))) return   // text pastes as usual
+  e.preventDefault()
+  if (!kartka) return komunikat('First click a place on the track or open a note, then paste.')
+  await dolacz(pliki)
+}))
+$('#podglad').onclick = () => $('#podglad').close()
 function zamknij() { if (!kartka) return; if (!kartka.nr) szkic = pole.value; kartka = null; F.hidden = true; punkt.e.hidden = true; S.podswietl(null); obraz.focus() }
 const poZmianie = async () => { stan = await api('stan'); await wezUwagi() }
 F.onsubmit = probuj(async (e) => {
@@ -129,13 +162,13 @@ F.onsubmit = probuj(async (e) => {
   if (!k || !tekst.trim() || F.inert) return
   F.inert = true
   try {
-    if (k.nr) await api(`sesje/${sesja}/uwagi/${k.nr}`, 'PATCH', { tekst })
-    else { const w = await api('uwagi', 'POST', { sesja: nowaSesja ? null : sesja, miejsce: k.miejsce, przejazdy: k.przejazdy, obiekt: k.obiekt, tekst }); sesja = w.id; nowaSesja = false; pole.value = szkic = '' }
+    if (k.nr) await api(`sesje/${sesja}/uwagi/${k.nr}`, 'PATCH', { tekst, obrazy: doWyslania(), zdjete: [...zdjete] })
+    else { const w = await api('uwagi', 'POST', { sesja: nowaSesja ? null : sesja, miejsce: k.miejsce, przejazdy: k.przejazdy, obiekt: k.obiekt, tekst, obrazy: doWyslania() }); sesja = w.id; nowaSesja = false; pole.value = szkic = ''; dodane = szkicObrazy = [] }
   } finally { F.inert = false }
   zamknij(); if (!k.nr) szkic = ''; await poZmianie()
 })
 $('.zamknij', F).onclick = zamknij
-$('.status', F).onclick = probuj(async () => { const k = kartka; await api(`sesje/${sesja}/uwagi/${k.nr}`, 'PATCH', { status: k.status === 'done' ? 'open' : 'done', ...(pole.value.trim() && pole.value !== k.tekst && { tekst: pole.value }) }); zamknij(); await poZmianie() })
+$('.status', F).onclick = probuj(async () => { const k = kartka; await api(`sesje/${sesja}/uwagi/${k.nr}`, 'PATCH', { status: k.status === 'done' ? 'open' : 'done', ...(pole.value.trim() && pole.value !== k.tekst && { tekst: pole.value }), obrazy: doWyslania(), zdjete: [...zdjete] }); zamknij(); await poZmianie() })
 $('.usun', F).onclick = probuj(async (e) => { const b = e.target; if (!b.classList.contains('pewne')) { b.classList.add('pewne'); b.textContent = 'Delete for good?'; return } await api(`sesje/${sesja}/uwagi/${kartka.nr}`, 'DELETE'); zamknij(); await poZmianie() })
 
 // ---------- HTML markers above the scene ----------
@@ -193,12 +226,13 @@ obraz.onpointerup = (e) => {
   const t = trafienie(e.clientX, e.clientY); if (!t) return zamknij()
   otworz({ miejsce: t.p, ob: t.ob, obiekt: obiektTxt(t), przejazdy: L.przejazdy(t.p[0], t.p[1]).map(({ m, bok }) => ({ m, bok })) })
 }
-obraz.ondblclick = (e) => { const t = trafienie(e.clientX, e.clientY); if (kartka && !kartka.nr && !pole.value.trim()) zamknij(); if (t) K.doPunktu(t.p, K.s.tryb === 'gora' ? 'lot' : K.s.tryb) }
+obraz.ondblclick = (e) => { const t = trafienie(e.clientX, e.clientY); if (kartka && !kartka.nr && !pole.value.trim() && !dodane.length) zamknij(); if (t) K.doPunktu(t.p, K.s.tryb === 'gora' ? 'lot' : K.s.tryb) }
 obraz.addEventListener('wheel', (e) => { e.preventDefault(); K.kolko(e.deltaY * (e.deltaMode ? 20 : 1) * (e.ctrlKey ? 5 : 1), e.clientX, e.clientY) }, { passive: false })
 
 // ---------- keyboard ----------
 const RUCH = /^(Arrow|Key[WASDQE]$|Page|Shift)/
 addEventListener('keydown', (e) => {
+  if ($('#podglad').open) return   // Escape closes the picture, not the note behind it
   if (materialy.otwarte && !(/^Digit[1-4]$/.test(e.code) && !e.metaKey && !e.ctrlKey && !e.altKey)) return materialy.klawisz(e)
   if (e.key === 'Escape') { if (kartka) zamknij(); else if ($('.panel:not([hidden])')) panel($('.panel:not([hidden])').id); return }
   if (e.target.matches('textarea, select, input:not([type=range], [type=checkbox])')) { if (e.target === pole && e.key === 'Enter' && (e.metaKey || e.ctrlKey)) F.requestSubmit(); return }
@@ -238,7 +272,7 @@ function rysujStan() {
 let odswiezam = false
 async function odswiezScene() { odswiezam = true; stan = await api('odswiez', 'POST'); rysujStan() }
 guzik.onclick = probuj(async () => { if (stan.wersja !== wersja && !stan.nieaktualne) return location.reload(); await odswiezScene() })
-const MA = { materialy: !!stan.materialy, opis: !!stan.opis }, niezapisane = () => !!(kartka && pole.value.trim()) || !!opis?.zmiany()
+const MA = { materialy: !!stan.materialy, opis: !!stan.opis }, niezapisane = () => !!(kartka && (pole.value.trim() || dodane.length || zdjete.size)) || !!opis?.zmiany()
 async function sprawdz() {
   try {
     const n = await api('stan'), zm = JSON.stringify(n.sesje) !== JSON.stringify(stan.sesje); stan = n; rysujStan(); opis?.sprawdz(n.opis); budowa.sprawdz(n)

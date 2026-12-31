@@ -63,6 +63,7 @@
   <h2>Mouse</h2>
   <dl>
     <dt>Click</dt><dd>new note at this place</dd>
+    <dt><kbd>Ctrl/⌘</kbd><kbd>V</kbd></dt><dd>attach a copied picture to the open note</dd>
     <dt>Double click</dt><dd>fly to the place</dd>
     <dt>Drag</dt><dd>look around (top view: pan)</dd>
     <dt>Wheel</dt><dd>forward and back (top view: zoom)</dd>
@@ -82,9 +83,13 @@
   <header><strong></strong><button type="button" class="zamknij" aria-label="Close">×</button></header>
   <p class="co"></p><p class="gdzie"></p>
   <textarea rows="3" placeholder="What should be fixed here?" aria-label="Note text" required></textarea>
+  <div class="obrazy" hidden></div>
+  <button type="button" class="dolacz" title="Or paste a picture from the clipboard with Ctrl+V (⌘V on macOS)">Add image <kbd>Ctrl/⌘ V</kbd></button>
+  <input class="wybierz" type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden>
   <pre class="dopiski" hidden></pre>
   <footer><button type="button" class="usun">Delete</button><button type="button" class="status"></button><button type="submit">Save <kbd>⌘↵</kbd></button></footer>
 </form>
+<dialog id="podglad" aria-label="Attached image, a click closes it"><img alt="Attached image"></dialog>
 <main id="materialy" hidden aria-label="Surfaces">
   <nav id="tekstury" class="karta" aria-label="Textures"></nav>
   <section class="stol">

@@ -1,6 +1,6 @@
 // 3D preview of a stage with notes. Run it with scripts/rbr_preview.py of the kit, or `npm start` in this folder.
 // Options: PORT=5180, BLENDER=path, PROJEKT=another stage project, --open (opens the web browser).
-// Reads the scene only from a copy, and by itself writes only <project>/notes/*.md and data/ in this folder.
+// Reads the scene only from a copy, and by itself writes only <project>/notes/ (*.md and images/) and data/ in this folder.
 // Three things change more, each only when the user clicks: Surfaces (grip paint file), Pacenotes (files in <project>/pacenotes) and Build (runs the tasks of tools/build.json).
 // Comments and messages are in English; the names in the code are Polish, as in the project the tool comes from.
 import { execFile } from 'node:child_process'
@@ -10,7 +10,7 @@ import http from 'node:http'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { budowa } from './build.mjs'
-import { ID_SESJI, magazyn, opisTrasy } from './notes.mjs'
+import { ID_SESJI, magazyn, opisTrasy, typObrazu } from './notes.mjs'
 import { opis } from './pacenotes.mjs'
 import { trasa } from './stage.mjs'
 import { materialy } from './surfaces.mjs'
@@ -31,8 +31,8 @@ const KIT = (() => { try { return JSON.parse(readFileSync(path.join(TU, 'kit.jso
 const bud = budowa(PROJEKT, KIT, { BLENDER })
 const mat = materialy(PROJEKT, KIT), pilot = opis(PROJEKT, TRASA.nazwa)
 const uwagi = magazyn(path.join(PROJEKT, 'notes'), TRASA.nazwa)
-const KATALOGI = { '/data/': DANE, '/tekstury/': TRASA.tekstury, '/vendor/three/': path.join(TU, 'node_modules/three/build'), '/vendor/czcionki/': path.join(TU, 'node_modules/@fontsource-variable'), '/': path.join(TU, 'public') }
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.bin': 'application/octet-stream', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' }
+const KATALOGI = { '/data/': DANE, '/tekstury/': TRASA.tekstury, '/vendor/three/': path.join(TU, 'node_modules/three/build'), '/vendor/czcionki/': path.join(TU, 'node_modules/@fontsource-variable'), '/notes/images/': path.join(PROJEKT, 'notes/images'), '/': path.join(TU, 'public') }
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.bin': 'application/octet-stream', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' }
 
 let eksport = { trwa: false, blad: null }
 const mtime = (p) => { try { return statSync(p).mtimeMs } catch { return null } }
@@ -70,6 +70,16 @@ async function cialo(req, limit = 1e5) {
   throw new Blad(400, 'Invalid JSON')
 }
 const tekst = (t) => { if (typeof t !== 'string' || !t.trim()) throw new Blad(400, 'Empty note'); return t }
+// New images of a note arrive as base64 strings in the JSON of the request.
+const LIMIT_UWAGI = 6e7
+function obrazki(a = []) {
+  if (!Array.isArray(a) || a.length > 10) throw new Blad(400, 'At most 10 images at once')
+  return a.map((s) => {
+    const bajty = Buffer.from(typeof s === 'string' ? s : '', 'base64'), typ = typObrazu(bajty)
+    if (!typ) throw new Blad(415, 'Only PNG, JPEG, GIF or WebP images')
+    return { bajty, typ }
+  })
+}
 const liczby = (a, n) => Array.isArray(a) && a.length === n && a.every(Number.isFinite)
 
 async function api(req, res, url) {
@@ -88,17 +98,17 @@ async function api(req, res, url) {
     if (m === 'DELETE') { await cialo(req); bud.zatrzymaj(); return json(res, 202, await bud.stan()) }
   }
   if (co === 'uwagi' && m === 'POST') {
-    const b = await cialo(req)
+    const b = await cialo(req, LIMIT_UWAGI)
     if (b.sesja != null && !(ID_SESJI.test(b.sesja) && uwagi.lista().some((s) => s.id === b.sesja))) throw new Blad(404, 'No such session')
     if (!liczby(b.miejsce, 3) || !Array.isArray(b.przejazdy) || !b.przejazdy.every((p) => liczby([p?.m, p?.bok], 2))) throw new Blad(400, 'Invalid location')
-    return json(res, 201, uwagi.dodaj(b.sesja ?? null, { miejsce: b.miejsce, trasa: opisTrasy(b.przejazdy), obiekt: String(b.obiekt ?? '').slice(0, 300), tekst: tekst(b.tekst) }, TRASA))
+    return json(res, 201, uwagi.dodaj(b.sesja ?? null, { miejsce: b.miejsce, trasa: opisTrasy(b.przejazdy), obiekt: String(b.obiekt ?? '').slice(0, 300), tekst: tekst(b.tekst), obrazy: obrazki(b.obrazy) }, TRASA))
   }
   if (co === 'sesje' && ID_SESJI.test(id ?? '') && uwagi.lista().some((s) => s.id === id)) {
     if (m === 'GET') return json(res, 200, uwagi.czytaj(id))
     if (m === 'PATCH' || m === 'DELETE') {
-      const b = await cialo(req), nr = +nrT
+      const b = await cialo(req, m === 'PATCH' ? LIMIT_UWAGI : undefined), nr = +nrT
       if (m === 'PATCH' && b.status != null && !['open', 'done'].includes(b.status)) throw new Blad(400, 'Invalid status')
-      const ok = m === 'DELETE' ? uwagi.usun(id, nr) : uwagi.zmien(id, nr, { status: b.status, tekst: b.tekst == null ? null : tekst(b.tekst) })
+      const ok = m === 'DELETE' ? uwagi.usun(id, nr) : uwagi.zmien(id, nr, { status: b.status, tekst: b.tekst == null ? null : tekst(b.tekst), obrazy: obrazki(b.obrazy), zdjete: Array.isArray(b.zdjete) ? b.zdjete : [] })
       if (!ok) throw new Blad(404, 'No such note')
       return json(res, 200, uwagi.lista().some((s) => s.id === id) ? uwagi.czytaj(id) : [])
     }
