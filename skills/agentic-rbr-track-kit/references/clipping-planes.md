@@ -57,7 +57,7 @@ If a wood is expensive, make the wood cheaper: [vegetation.md](vegetation.md).
 ## How to place and check one
 
 1. Find what is really hidden first. Put the camera on the driven line every 20 m, at the driver's height, looking ahead and to both sides. Take the **worst** view, not the mean.
-2. Put the plane **inside or just behind** the solid object, never in front of it. Keep its top and ends inside the outline of the object, seen from every camera.
+2. Put the plane **inside or just behind** the solid object, never in front of it. Keep its top and ends inside the outline of the object, seen from every camera. The 3D preview draws the planes (Layers, *Clipping walls*; click one with Notes open to read whether it is one-sided or two-sided), but it hides nothing behind them.
 3. On a stage with several laps or parallel sections check **both** sides. A two-sided plane also hides the road from there. Choose one-sided when it must work in one direction only, and check which way the front faces.
 4. Compare renders with and without the hidden objects, pixel by pixel. Blender does not clip by itself: remove the hidden objects for the second render.
 5. Count what you gain: triangles **and** plant layers behind the plane. Below a few percent do not add it.

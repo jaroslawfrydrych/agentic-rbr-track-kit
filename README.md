@@ -143,7 +143,7 @@ The preview has been run on macOS only. Windows and Linux should work, but nobod
 | − and + | speed, or zoom in the top view |
 | Space | go or stop in Drive |
 | C | look along the track; in the top view show the whole track |
-| L | layers: collisions, brake wall, driveline, tapes, plants, replay cameras and more |
+| L | layers: collisions, brake wall, clipping walls, driveline, tapes, plants, replay cameras and more |
 | U, O, B | notes, pacenotes, build |
 
 - **Notes.** Open Notes, click a place and write what is wrong. The note goes to `notes/*.md` in your project with the coordinates and the metre of the stage. Paste a screenshot (Ctrl+V, ⌘V on macOS) or add an image file to show what you mean. Then tell the agent: *"Do the open notes."* It marks each one as done.

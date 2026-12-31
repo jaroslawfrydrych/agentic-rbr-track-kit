@@ -9,7 +9,7 @@ import bpy
 import numpy as np
 from mathutils.bvhtree import BVHTree
 
-FORMAT = 2   # raise it together with FORMAT in server.mjs when the data change: the server then makes them again
+FORMAT = 3   # raise it together with FORMAT in server.mjs when the data change: the server then makes them again
 OUT, TEKST, MTIME, TRASA = sys.argv[sys.argv.index('--')+1:]; TRASA = json.loads(TRASA)
 os.makedirs(OUT, exist_ok=True); os.makedirs(TEKST, exist_ok=True); t0 = time.time()
 KOLEKCJE = {'buildings': 'budynki', 'people': 'kibice', 'interactive': 'trasa', 'start_clock': 'trasa', 'plants': 'zielen', 'plants_far': 'zielen', 'backdrop': 'tlo', 'painted_lines': 'linie'}   # other collections = 'otoczenie' (Surroundings)
@@ -29,8 +29,8 @@ def dodaj(klucz, nr, poz, reszta=()):
     g = grupy.setdefault(klucz, dict(ob=[], n=[], poz=[], reszta=[])); g['ob'].append(nr); g['n'].append(len(poz)); g['poz'].append(poz.astype('<f4')); g['reszta'].append(reszta)
 
 MAT, PLIKI = {}, {}
-def mat(m):   # (texture 1, texture 2, invisible)
-    if m is None: return (None, None, False)
+def mat(m):   # (texture 1, texture 2, invisible, clipping wall)
+    if m is None: return (None, None, False, None)
     if m.name not in MAT:
         s = next((n for n in m.node_tree.nodes if n.bl_idname == 'ShaderNodeRBR'), None) if m.node_tree else None; t = {}
         for i in (s.inputs if s else ()):
@@ -42,7 +42,8 @@ def mat(m):   # (texture 1, texture 2, invisible)
                     x = os.path.splitext(os.path.relpath(plik, TRASA['tekstury']))[0].replace('../', '').replace('/', '__')
                     t[i.name] = x; e = tekstury.setdefault(x, dict(clamp=False, alfa=False)); PLIKI[x] = plik
                     e['clamp'] |= bool(q.inputs['V Clamp'].default_value); e['alfa'] |= q.node_tree.nodes['formatAlphaMode'].outputs[0].default_value > 0
-        MAT[m.name] = (t.get('Texture 1') or t.get('Texture'), t.get('Texture 2'), bool(s and s.is_geom_block_invisible))
+        MAT[m.name] = (t.get('Texture 1') or t.get('Texture'), t.get('Texture 2'), bool(s and s.is_geom_block_invisible),
+            ('one-sided' if s.inputs[0].default_value else 'two-sided') if s and s.mesh_type == 'CLIPPING_PLANE' else None)   # the only input of this type is backface cull
     return MAT[m.name]
 
 SIATKI = {}
@@ -83,13 +84,13 @@ for o in bpy.context.scene.objects:
         if k: kolizja(o, 'kol_ruchome', siatka(k)[0], s.interactive_object_physics)
     me, klucz = o.data, None
     if ty == 'FENCE': me, klucz = o.evaluated_get(dg).to_mesh(), '*'+o.name   # the mesh of a tape comes from its modifier
-    mats = [mat(m) for m in me.materials] or [(None, None, False)]
-    if o.hide_render and not any(m[2] for m in mats): continue   # collision shapes of movable things lie under the ground
+    mats = [mat(m) for m in me.materials] or [(None, None, False, None)]
+    if o.hide_render and not any(m[2] or m[3] for m in mats): continue   # collision shapes of movable things lie under the ground
     v, uv, uv2, kol, M = siatka(me, klucz); v = swiat(o, v); w = warstwa(o); nr = {}
     for i in np.unique(M):
-        t1, t2, niew = mats[min(i, len(mats)-1)]; z = np.repeat(M == i, 3); w_ = 'kol_niewidoczne' if niew else w
-        if w_ not in nr: nr[w_] = obiekt(o, w_, 'invisible surface' if niew else '')
-        if niew: dodaj((w_, None, None), nr[w_], v[z])
+        t1, t2, niew, scian = mats[min(i, len(mats)-1)]; z = np.repeat(M == i, 3); w_ = 'clipping' if scian else 'kol_niewidoczne' if niew else w
+        if w_ not in nr: nr[w_] = obiekt(o, w_, scian or ('invisible surface' if niew else ''))
+        if niew or scian: dodaj((w_, None, None), nr[w_], v[z])
         else: dodaj((w_, t1 or '', t2), nr[w_], v[z], (uv[z],)+((uv2[z],) if t2 else ())+(kol[z],))
 b = bpy.data.objects.get('Brake Wall')
 if b:   # in the scene the wall is flat at Z = 0, often far below the road: the preview stands it on the ground

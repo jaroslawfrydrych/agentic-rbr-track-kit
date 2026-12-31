@@ -40,7 +40,7 @@ if (!stan.materialy) Object.assign($('[data-widok=materialy]'), { disabled: true
 
 // ---------- layers ----------
 const WSZYSTKIE = Object.keys(NAZWY), KOL = WSZYSTKIE.filter((w) => w.startsWith('kol_') || w === 'brake_wall')
-const ZESTAWY = { Appearance: WSZYSTKIE.filter((w) => !KOL.includes(w) && w !== 'kamery'), Collisions: ['linia', 'teren', 'linie', 'tasmy', ...KOL], Everything: WSZYSTKIE }
+const ZESTAWY = { Appearance: WSZYSTKIE.filter((w) => !KOL.includes(w) && w !== 'kamery' && w !== 'clipping'), Collisions: ['linia', 'teren', 'linie', 'tasmy', ...KOL], Everything: WSZYSTKIE }
 let widoczne = new Set(pamiec.warstwy ?? ZESTAWY.Appearance)
 if (!pamiec.opisNaTrasie) { widoczne.add('opis'); zapamietaj({ opisNaTrasie: true }) }   // a layer newer than the saved settings
 function warstwy() {
@@ -52,6 +52,7 @@ $('#warstwy').append(el('div', { className: 'zestawy' }, ...Object.entries(ZESTA
     const i = el('i'); if (kolor) i.style.background = kolor
     return el('label', {}, el('input', { type: 'checkbox', value: id, onchange: (e) => { e.target.checked ? widoczne.add(id) : widoczne.delete(id); warstwy() } }), nazwa, i)
   })]))
+if (!S.dane.obiekty.some(([, w]) => w === 'clipping')) $('#warstwy [value=clipping]').parentElement.after(el('small', { textContent: 'This scene has no clipping walls.' }))
 warstwy()
 for (const w of ['linie', 'kol_strefy']) if (!S.jest(w)) $(`#warstwy [value=${w}]`).parentElement.remove()   // optional: most stages have none
 
