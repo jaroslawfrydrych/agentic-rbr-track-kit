@@ -153,7 +153,7 @@ Presets and the general set-up: [exporter.md](exporter.md), section 6.
 - For something the driver should respect but can push, such as a concrete block or a heavy fence, use `TRAFFIC_PIG`.
 - For something that must not move, use a static shape.
 - Road signs, small posts, light fences and thin trees near the road: a second user found them wrong as fixed objects and asked for heavy movable ones, `TRAFFIC_PIG` [user decision, one site]. The driver feels the hit and the object falls. Large trees, walls and buildings stay fixed.
-- Many movable objects may cost frame rate. One accepted stage has 1,372 of them [measured]; nobody measured the frame rate there.
+- Many movable objects were not the cause of a low frame rate: a package without its roughly 430 movable objects gained nothing [game, one site, limited by the graphics card]. Another accepted stage has 1,372 [measured]; nobody measured the frame rate there.
 - Scenes made with the old add-on store the kind as a number: `obj["rbr_object_settings"].to_dict()["interactive_object_kind"]`; 1 cone, 2 pig, 3 sign, 6 banner, 7 log [code].
 
 ### Temporary fence

@@ -81,11 +81,14 @@ Textures that shimmer, bleed, repeat or show streaks at a distance: [lod.md](lod
 - **Kerb side darker than its top:** wanted. Together with the band in the shadow map it makes the kerb readable, see [shadows.md](shadows.md).
 
 ## Plants
+How to build every kind of plant, from tufts to far woods, with sizes: [vegetation.md](vegetation.md). Here are the rules for their look.
+
 - Moving plants near the road are **Object Block** materials, not Geom Block. Movement comes from vertex attributes: frequency, amplitude and phase offset. `rbr_scatter` writes them (`--sway`).
 - If a material reads these attributes, **every** mesh using it must have them, also still trees (amplitude 0). A missing one is an export error for each object, although Blender looks fine.
 - Amplitude is 0 at the base. In the two official examples the top had up to 0.2, frequency 0.16–0.24, with a random phase per clump (measured). Such small amplitudes were not noticeable in the game; the reference project then chose 0.4–0.5, not yet verified in the game.
 - Blades are narrow, almost upright and darker than the ground texture. Wide, tilted, bright blades look like fern from close up and like leaves from above. If the plane is wider in proportion than its picture, the lean grows by the same ratio [eyeballed, on renders].
 - Plants from an atlas: a cell stretched 2 times still looks good, 4.3 times is blurred [eyeballed].
+- Every transparent plane costs frame rate over its whole area, also where the picture is empty. Rich trees near the road, flat strips and single planes behind: [performance.md](performance.md).
 - Grass is clumps of 2–3 crossed planes with alpha. Turn crossed bushes so that they miss trunks and posts.
 - Grass clumps left out of the shadow bake can glow against darkened ground. `rbr_shadows` darkens each tuft of `rbr_scatter` by the shadow at its foot; for clumps of your own, copy the ground tone under the clump after baking.
 - The same holds for every plant without a shadow map. One site used the ground's shadow times its light, plus darker copies of the plant material for half shade (×.76) and deep shade (×.55) [eyeballed].
