@@ -36,7 +36,7 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; cha
 
 let eksport = { trwa: false, blad: null }
 const mtime = (p) => { try { return statSync(p).mtimeMs } catch { return null } }
-const FORMAT = 2   // same as FORMAT in export.py
+const FORMAT = 3   // same as FORMAT in export.py
 const mtimeDanych = () => { try { const z = JSON.parse(readFileSync(path.join(DANE, 'zrodlo.json'), 'utf8')); return z.format === FORMAT ? z.mtime : null } catch { return null } }
 
 async function odswiez() {

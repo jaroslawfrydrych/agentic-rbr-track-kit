@@ -6,6 +6,7 @@ export const WARSTWY = [
   ['Stage', [['linia', 'Driveline', '#e8622c'], ['opis', 'Pacenotes', '#212a3a'], ['trasa', 'Tyres, signs, equipment'], ['tasmy', 'Tapes'], ['kibice', 'Spectators'], ['kamery', 'Replay cameras', '#6ff3ff']]],
   ['Surroundings', [['teren', 'Terrain and surfaces'], ['linie', 'Painted lines'], ['budynki', 'Buildings'], ['zielen', 'Trees and bushes'], ['otoczenie', 'Fences, lamps, stairs'], ['tlo', 'Distant background']]],
   ['Collisions', [['kol_stale', 'Hard: walls, posts, fences', '#d8352a'], ['kol_ruchome', 'Movable: tyres, signs', '#e79a12'], ['kol_miekkie', 'Soft: bushes, people', '#2f9e5b'], ['kol_strefy', 'Shortcut zones', '#0f9fb5'], ['kol_niewidoczne', 'Invisible surface', '#2f6fe0'], ['brake_wall', 'Brake wall', '#b02a8f']]],
+  ['Performance', [['clipping', 'Clipping walls', '#7a3fd0']]],
 ]
 export const NAZWY = Object.fromEntries(WARSTWY.flatMap(([, w]) => w.map(([id, n]) => [id, n])))
 const KOLORY = Object.fromEntries(WARSTWY.flatMap(([, w]) => w.map(([id, , k]) => [id, k])))
@@ -67,7 +68,7 @@ export async function wczytaj(anizotropia, postep, odrysuj) {
       const alfa = dane.tekstury[g.t1].alfa
       mat = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: { ...MG, t1: { value: tekstura(g.t1) }, t2: { value: g.t2 ? tekstura(g.t2) : null } }, defines: { ...(g.t2 && { DWIE: 1 }), ...(alfa && { ALFA: 1 }) }, side: THREE.DoubleSide, alphaToCoverage: alfa })
       if (g.warstwa === 'linie') Object.assign(mat, { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 })
-    } else mat = g.warstwa.startsWith('kol_') || g.warstwa === 'brake_wall' ? bryla(KOLORY[g.warstwa], 0.45) : bryla(g.warstwa === 'tasmy' ? '#e2432f' : KOLORY[g.warstwa] ?? '#8a8f96', 1)
+    } else mat = g.warstwa.startsWith('kol_') || g.warstwa === 'brake_wall' || g.warstwa === 'clipping' ? bryla(KOLORY[g.warstwa], 0.45) : bryla(g.warstwa === 'tasmy' ? '#e2432f' : KOLORY[g.warstwa] ?? '#8a8f96', 1)
     const m = new THREE.Mesh(bg, mat); m.frustumCulled = false; m.matrixAutoUpdate = false; if (mat.transparent) m.renderOrder = 5
     scena.add(m); (siatki[g.warstwa] ??= []).push(m)
     if (g.warstwa === 'brake_wall') {
