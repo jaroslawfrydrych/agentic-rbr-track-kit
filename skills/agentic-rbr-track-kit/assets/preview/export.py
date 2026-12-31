@@ -105,14 +105,16 @@ if b:   # in the scene the wall is flat at Z = 0, often far below the road: the 
 l = np.load(STAGE['driveline']); i0, im, ik = (int(np.searchsorted(l['d'], l[x])) if l[x].dtype.kind == 'f' else int(l[x]) for x in ('start', 'finish', 'stop'))
 ik = min(ik, len(l['d'])-1)
 
-# Every frame_set below evaluates the whole scene. Thousands of plants make that take minutes, and no camera needs them: drop the meshes from this copy (it is never saved).
 print(f'meshes ready after {time.time()-t0:.0f} s', flush=True)
-_targets = {c.target for o in bpy.context.scene.objects for c in o.constraints if getattr(c, 'target', None)} | {o.parent for o in bpy.context.scene.objects if o.type == 'CAMERA'}
-bpy.data.batch_remove([o for o in bpy.context.scene.objects if o.type == 'MESH' and o not in _targets])
 
 # Direction of the replay cameras: a frame = a metre of the driveline, a camera is on from its marker to the next one. Segments are in scene metres.
-sc = bpy.context.scene; sc.render.resolution_x, sc.render.resolution_y, sc.render.pixel_aspect_x, sc.render.pixel_aspect_y = 1920, 1080, 1, 1
-markers = sorted((z for z in sc.timeline_markers if z.camera), key=lambda z: z.frame); ranges, cameras = {}, []
+# Every frame_set evaluates its whole scene, and with thousands of plants that takes minutes. So the cameras get a scene of their own; Blender adds their targets, paths and parents itself.
+# Do not delete the other objects instead: batch_remove did not finish in 7 minutes with 105,000 objects.
+full = bpy.context.scene; sc = bpy.data.scenes.new('preview_cameras')
+for o in full.objects:
+    if o.type == 'CAMERA': sc.collection.objects.link(o)
+sc.render.resolution_x, sc.render.resolution_y, sc.render.pixel_aspect_x, sc.render.pixel_aspect_y = 1920, 1080, 1, 1
+markers = sorted((z for z in full.timeline_markers if z.camera), key=lambda z: z.frame); ranges, cameras = {}, []
 for a, b_ in zip(markers, markers[1:]+[None]): ranges.setdefault(a.camera.name, []).append((a.frame, max(a.frame, b_.frame if b_ else int(l['d'][ik]))))
 def car_at(m): return np.array([np.interp(m, l['d'], l['P'][:, i]) for i in range(3)])+(0, 0, .7)
 def draw_frame(p, axes, cd, g):   # 16:9 view pyramid of depth g with a triangle above the upper edge, as in Blender
@@ -123,10 +125,10 @@ def draw_frame(p, axes, cd, g):   # 16:9 view pyramid of depth g with a triangle
         for k in range(len(w)): cameras.extend((w[k], w[(k+1) % len(w)]))
 for o in [o for o in sc.objects if o.type == 'CAMERA']:
     s_ = o.data.rbr_camera_settings; center = None
-    for f0, f1 in ranges.get(o.name) or [(sc.frame_current,)*2]:
+    for f0, f1 in ranges.get(o.name) or [(full.frame_current,)*2]:
         path = []
         for i, f in enumerate(np.linspace(f0, f1, 13 if s_.follow_path else 3)):
-            sc.frame_set(int(f)); e = o.evaluated_get(bpy.context.evaluated_depsgraph_get()); p = np.array(e.matrix_world.translation); path.append(p)
+            sc.frame_set(int(f)); e = o.evaluated_get(sc.view_layers[0].depsgraph); p = np.array(e.matrix_world.translation); path.append(p)
             if center is None: center = p
             if i % (6 if s_.follow_path else 1): continue   # start, middle and end of the range
             if s_.look_at_car and o.name in ranges:   # the rotation in Blender does not count: the game aims at the car
