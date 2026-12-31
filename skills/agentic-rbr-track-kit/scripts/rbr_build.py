@@ -5,7 +5,7 @@ Usage: rbr_build.py TASK [--version X.Y.Z] [--logs FOLDER]   run a task (from th
        rbr_build.py --self-test
 A step is one line of text: `python NAME OPTIONS` or `blender NAME OPTIONS`. NAME is a script of this kit without .py, or a path in your project such as tools/my_trees.py.
 Blender steps open model/stage.blend, except rbr_scene, which builds it. {version} is replaced by --version. A * in an option finds files in the project, newest first, one is used.
-A step with "check" in its script name only warns when it fails; any other failed step stops the task.
+A step with "check" in its script name only warns when it fails; any other failed step stops the task. For a script of your own with another name write "check" first: `check python tools/walls.py`.
 Prints one line per step: name, exit code, seconds. The text of each step is in the log folder, and result.json there has the summary. Exit code: 0 done, 3 done but a check failed, 1 failed.
 Standard library only."""
 import argparse, json, os, pathlib, re, shlex, subprocess, sys, tempfile, time
@@ -38,14 +38,15 @@ def recipe(root):
 
 def command(step, root, version=None, blender='blender'):
     """-> (name, command line). Wrong steps raise ValueError before anything runs."""
-    kind, name, *opt = shlex.split(step)+['']*(len(shlex.split(step)) < 2)
+    w = shlex.split(step); soft = w[:1] == ['check']; kind, name, *opt = [*w[soft:], '', ''][:max(len(w)-soft, 2)]
     if kind not in ('python', 'blender') or not name: raise ValueError(f'step {step!r}: write "python NAME ..." or "blender NAME ..."')
     f = HERE/f'{name}.py' if re.fullmatch(r'rbr_\w+', name) else (root/name).resolve()
     if not f.is_file() or not (f.parent == HERE or root in f.parents): raise ValueError(f'step {step!r}: no script {f}')
     if '{version}' in step and not version: raise ValueError(f'step {step!r}: give --version')
     opt = [o.replace('{version}', version or '') for o in opt]; opt = [o for o in opt if o]
-    if kind == 'python': return f.stem, [sys.executable, str(f), *opt]
-    return f.stem, [blender, '-b', *([] if f.stem == 'rbr_scene' else ['model/stage.blend']), '--python-exit-code', '1', '--python', str(f), '--', *opt]
+    label = f'check_{f.stem}' if soft and 'check' not in f.stem else f.stem
+    if kind == 'python': return label, [sys.executable, str(f), *opt]
+    return label, [blender, '-b', *([] if f.stem == 'rbr_scene' else ['model/stage.blend']), '--python-exit-code', '1', '--python', str(f), '--', *opt]
 
 def files(cmd, root):   # * in an option: only known when the step starts, an earlier step may write the file
     out = []
@@ -89,8 +90,9 @@ def self_test():
         c, r = go('python tools/good.py {version} a*.ini', 'python tools/check_x.py', 'python tools/good.py'); assert c == 3 and r['result'] == 'checks' and r['notes'] == ['check_x: one bad place'] and len(r['steps']) == 3
         assert "'1.2.3'" in (root/'logs/01_good.txt').read_text() and 'a1.ini' in (root/'logs/01_good.txt').read_text()
         c, r = go('python tools/bad.py', 'python tools/good.py'); assert c == 1 and r['notes'] == ['bad: no luck'] and len(r['steps']) == 1 and not (root/'logs/02_check_x.txt').exists()
+        c, r = go('check python tools/bad.py', 'python tools/good.py'); assert c == 3 and r['notes'] == ['check_bad: no luck'] and len(r['steps']) == 2
         assert go('python tools/good.py nothing*.x')[0] == 1
-        for s in ('zsh x', 'python', 'python ../x.py', 'python rbr_nothing', 'python /etc/hosts'):
+        for s in ('zsh x', 'python', 'check', 'check python', 'check check python tools/good.py', 'python ../x.py', 'python rbr_nothing', 'python /etc/hosts'):
             try: command(s, root); raise SystemExit(f'accepted {s!r}')
             except ValueError: pass
         for t in DEFAULT.values():
@@ -108,12 +110,12 @@ if __name__ == '__main__':
     root = load().root
     r = recipe(root)
     if a.list or not a.task:
-        for k, t in r.items(): print(f'{k:10} {t.get("label", k)}: {t.get("about", "")}\n           '+' > '.join(s.split()[1] if len(s.split()) > 1 else s for s in t['steps']))
+        for k, t in r.items(): print(f'{k:10} {t.get("label", k)}: {t.get("about", "")}\n           '+' > '.join(' '.join(s.removeprefix('check ').split()[1:2]) or s for s in t['steps']))
         sys.exit()
     if a.task not in r: sys.exit(f'no task {a.task!r} in {RECIPE}: {", ".join(r)}')
     if a.version and not re.fullmatch(r'(0|[1-9]\d*)(\.(0|[1-9]\d*)){2}', a.version): sys.exit('--version: three numbers such as 0.19.0')
     from rbr_init import blender
-    b = blender(); need = any(s.startswith('blender') for s in r[a.task]['steps'])
+    b = blender(); need = any('blender' in s.split()[:2] for s in r[a.task]['steps'])
     if need and not b: sys.exit('Blender not found: install it or set the BLENDER variable')
     try: steps = [command(s, root, a.version, b) for s in r[a.task]['steps']]
     except ValueError as e: sys.exit(str(e))

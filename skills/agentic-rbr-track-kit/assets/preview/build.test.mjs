@@ -1,14 +1,15 @@
 // node --test. Runs the real scripts/rbr_build.py of the kit with small steps; needs python3 (PYTHON=path for another one).
 import { spawnSync } from 'node:child_process'
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { build, foreign, commandOf } from './build.mjs'
 
-const KIT = { python: process.env.PYTHON ?? 'python3', scripts: process.env.KIT_SCRIPTS ?? path.join(path.dirname(fileURLToPath(import.meta.url)), '../../scripts') }
+const INSTALLED = new URL('kit.json', import.meta.url)   // in a project the scripts are not next to the preview
+const KIT = existsSync(INSTALLED) ? JSON.parse(readFileSync(INSTALLED, 'utf8')) : { python: process.env.PYTHON ?? 'python3', scripts: process.env.KIT_SCRIPTS ?? path.join(path.dirname(fileURLToPath(import.meta.url)), '../../scripts') }
 const waitFor = async (f) => { for (let i = 0; i < 200; i++) { const w = await f(); if (w) return w; await new Promise((r) => setTimeout(r, 50)) } assert.fail('time is up') }
 
 test('recognises real build commands only', () => {

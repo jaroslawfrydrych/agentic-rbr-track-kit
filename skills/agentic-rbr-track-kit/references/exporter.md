@@ -89,7 +89,7 @@ Page: [physical-materials](https://richardburnsrally.github.io/blender-track-exp
 - The docs give no friction numbers. Tune in the game.
 
 ### How to fill the 16 x 16 grid
-The map follows the picture: a cell that shows grass gets grass, a cell that shows a patch gets the grip of the patch. One grip for a whole mixed texture is wrong: the car then grips on painted grass as on asphalt. `rbr_grip.py` does this from masks; the same rules hold when you paint by hand.
+The map follows the picture: a cell that shows grass gets grass, a cell that shows a patch gets the grip of the patch. One grip for a whole mixed texture is wrong: the car then grips on painted grass as on asphalt. `rbr_grip.py` does this from masks, or from the colours of the picture (`"from": "picture"`); the same rules hold when you paint by hand.
 
 1. **Ask of every cell what the wheel stands on there.** Give the cell the surface that covers at least half of it [eyeballed limit]. Do not paint a pattern that the picture does not show.
 2. **Verge textures get at least three grips across**: the first surface, a dirty strip of it at the edge, the second surface. Follow the wavy edge cell by cell, not a straight line.
@@ -101,7 +101,7 @@ The map follows the picture: a cell that shows grass gets grass, a cell that sho
 8. **Texture 2 has its own maps** and blends by the vertex alpha. Fill both textures.
 9. **At most 256 different maps per collision mesh**; damp, wet and wear count too. Four strips per verge texture stay far below it.
 10. **A new picture needs a new map.** An old map on a new picture is worse than none.
-11. **Small details need small regions.** One cell of a map over the whole tile is far larger than a 0.24 m pothole. Give the tile a map, and give its 4 × 4 parts maps of their own [one site]. For a pothole with a loose bottom use a `GRAVEL_*` name [unverified].
+11. **Small details need small regions.** One cell of a map over the whole tile is far larger than a 0.24 m pothole. Give the tile a map, and give its 4 × 4 parts maps of their own (`"quarters": true` in `grip`) [one site]. For a pothole with a loose bottom use a `GRAVEL_*` name [unverified].
 
 **Grass.** Use one grass grip on the whole stage: `GRASS_HARD_DRY` is the default here, in every weather preset [user's choice after comparing with other stages, unverified in the game]. Let the exporter derive damp and wet. Give grass cells the same name in verge textures and on the grass itself, or the grip jumps at an invisible line. Grass tufts are only a picture and need no physics. Trampled or bare ground is dirt, not softer grass.
 

@@ -1,7 +1,8 @@
 """Exports model/stage.blend with the RBR Track Exporter and prints its errors and warnings, then checks the brake wall in the exported .col. Exit code 1 = errors. The scene file is not changed.
 Usage: Blender -b model/stage.blend --python-exit-code 1 --python scripts/rbr_export.py -- [--trial] [--to FOLDER]
 --trial: quick check with a temporary id and uncompressed textures into model/export/trial; never publish it. Without it: name, track_id and country come from stage.json,
-output goes to model/export/stage, or to --to (for example the game folder)."""
+output goes to model/export/stage, or to --to (for example the game folder).
+tools/export_extra.py, if the project has it, runs on the scene in memory right before the export (names: lib, cfg, sc, line, out, trial, np, bpy); rbr_lighten.py has ready functions for it."""
 import argparse, collections, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy, rbr_brake_wall
@@ -22,6 +23,10 @@ out = os.path.abspath(a.to or cfg.path('model/export/'+('trial' if a.trial else 
 s = sc.rbr_scene_settings; dirs = bpy.context.preferences.addons[ADDON].preferences.export_directories; d = dirs.add(); d.name = 'rbr_kit'; d.directory = out
 s.export_to = 'rbr_kit'; s.track_name = ('TRIAL ' if a.trial else '')+cfg.name; s.track_id = TRIAL_ID if a.trial else cfg.track_id; s.compress_textures = not a.trial
 if cfg.country: s.country_code = cfg.country.upper()
+x = cfg.path('tools/export_extra.py')
+if os.path.isfile(x):   # the project's own changes to the exported copy, like tools/scene_extra.py for the scene
+    import numpy as np, rbr_scene_lib
+    bpy.context.view_layer.update(); exec(compile(open(x, encoding='utf-8').read(), x, 'exec'), dict(lib=rbr_scene_lib, cfg=cfg, sc=sc, line=np.load(cfg.path('model/line.npz')), out=out, trial=a.trial, np=np, bpy=bpy, __file__=x, __name__='export_extra')); print('tools/export_extra.py: done')
 bpy.context.view_layer.update(); failed = None
 try: result = bpy.ops.rbr.export_track()
 except RuntimeError as e: failed = str(e).strip()

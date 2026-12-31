@@ -5,6 +5,7 @@ Usage (the preview server runs it on a COPY of the scene; nothing is saved to th
 Coordinates stay as in Blender (X, Y, Z up). geo.bin: per group positions f32x3, and for groups with a texture uv f32x2, [uv2 f32x2], colour u8x4.
 scene.json: groups with offsets, object ranges, driveline."""
 import json, os, sys, time
+from fnmatch import fnmatchcase
 import bpy
 import numpy as np
 from mathutils.bvhtree import BVHTree
@@ -12,14 +13,17 @@ from mathutils.bvhtree import BVHTree
 FORMAT = 4   # raise it together with FORMAT in server.mjs when the data change: the server then makes them again
 OUT, TEXTURE_DIR, MTIME, STAGE = sys.argv[sys.argv.index('--')+1:]; STAGE = json.loads(STAGE)
 os.makedirs(OUT, exist_ok=True); os.makedirs(TEXTURE_DIR, exist_ok=True); t0 = time.time()
-COLLECTION_LAYER = {'buildings': 'buildings', 'people': 'spectators', 'interactive': 'props', 'start_clock': 'props', 'plants': 'plants', 'plants_far': 'plants', 'backdrop': 'backdrop', 'painted_lines': 'lines'}   # other collections = 'surroundings' (Surroundings)
+COLLECTION_LAYER = {'buildings': 'buildings', 'people': 'spectators', 'interactive': 'props', 'start_clock': 'props', 'plants': 'plants', 'plants_far': 'plants', 'backdrop': 'backdrop', 'painted_lines': 'lines'}   # other collections = 'surroundings'
+COLLECTION_LAYER |= STAGE['layers']['collections']; NAME_LAYER = STAGE['layers']['objects']   # stage.json, "preview"
 COLLECTION_OF = {}   # o.users_collection searches the whole scene every time (75,000 objects = many minutes)
 for k_ in bpy.data.collections:
     for o in k_.objects: COLLECTION_OF.setdefault(o.name, k_.name)
 dg = bpy.context.evaluated_depsgraph_get()
 groups, objects, textures = {}, [], {}
 
+def named(o): return next((w for p, w in NAME_LAYER.items() if fnmatchcase(o.name, p)), None)
 def layer(o):
+    if w := named(o): return w
     if o.name == 'ground': return 'terrain'
     if o.data.rbr_mesh_settings.mesh_type == 'FENCE': return 'tapes'
     return COLLECTION_LAYER.get(COLLECTION_OF.get(o.name), 'surroundings')
@@ -39,7 +43,7 @@ def mat(m):   # (texture 1, texture 2, invisible, clipping wall)
                 if i.name in ('Texture', 'Texture 1', 'Texture 2') and q.bl_idname == 'ShaderNodeRBRTexture' and q.node_tree:
                     im = q.node_tree.nodes['dry/new'].image; file = f"{os.path.dirname(STAGE['scene'])}/{im.filepath[2:]}" if im and im.filepath.startswith('//') else ''
                     if not os.path.isfile(file): continue   # for example the digits of the start clock: the game puts them in
-                    x = os.path.splitext(os.path.relpath(file, STAGE['textures']))[0].replace('../', '').replace('/', '__')
+                    x = os.path.splitext(os.path.relpath(os.path.realpath(file), os.path.realpath(STAGE['textures'])))[0].replace('../', '').replace('/', '__')
                     t[i.name] = x; e = textures.setdefault(x, dict(clamp=False, alpha=False)); FILES[x] = file
                     e['clamp'] |= bool(q.inputs['V Clamp'].default_value); e['alpha'] |= q.node_tree.nodes['formatAlphaMode'].outputs[0].default_value > 0
         MAT[m.name] = (t.get('Texture 1') or t.get('Texture'), t.get('Texture 2'), bool(s and s.is_geom_block_invisible),
@@ -56,7 +60,7 @@ def mesh(me, key=None):   # triangle corners in local space, once per shared mes
         def uv(x):
             if x not in me.uv_layers: return np.zeros((n*3, 2), '<f4')
             a = np.empty(len(me.loops)*2, 'f4'); me.uv_layers[x].data.foreach_get('uv', a); return a.reshape(-1, 2)[L].astype('<f4')
-        k = np.ones((n*3, 4)); c = me.color_attributes.get('Color')
+        k = np.ones((n*3, 4)); c = me.color_attributes.get('Color') or me.color_attributes.active_color
         if c: a = np.empty(len(c.data)*4, 'f4'); c.data.foreach_get('color', a); k = a.reshape(-1, 4)[L if c.domain == 'CORNER' else V]
         MESHES[key] = co.reshape(-1, 3)[V], uv('UVMap'), uv('UV2'), (k.clip(0, 1)*255).round().astype('u1'), M
     return MESHES[key]
@@ -75,7 +79,7 @@ SPHERE = sphere()
 
 for o in bpy.context.scene.objects:
     if o.type == 'EMPTY' and o.rbr_object_settings.soft_collision:
-        collision(o, 'col_zones' if COLLECTION_OF.get(o.name) == 'shortcut_zones' else 'col_soft', SPHERE if o.empty_display_type == 'SPHERE' else CUBE, o.rbr_object_settings.collision_physics.physics)
+        collision(o, 'col_zones' if COLLECTION_OF.get(o.name) == 'shortcut_zones' or named(o) == 'col_zones' else 'col_soft', SPHERE if o.empty_display_type == 'SPHERE' else CUBE, o.rbr_object_settings.collision_physics.physics)
     if o.type != 'MESH': continue
     s = o.data.rbr_mesh_settings; ty = s.mesh_type
     if ty == 'STATIC_SHAPE_COLLISION': collision(o, 'col_static', mesh(o.data)[0], s.collision_physics.physics); continue
