@@ -89,6 +89,18 @@ Before you set a height by hand, measure the pavement every 5 m along the kerb. 
 
 Side textures: "Stretched sides" in [look.md](look.md).
 
+**A kerb sunk to the road level.** The groove or hump is only 1-3 cm, so smoothing removes it: 3.3 cm became 0.9 cm on one site [measured]. Measure it against control lines moved 2-6 m to the side, give it two point rows of its own, and set its height as the last step. Keep other extra points, such as those for holes, at least 20 cm from the middle of the kerb, or one lands inside the stone.
+
+## Patches and surface direction
+All of this comes from one site and was checked in renders.
+
+- **Direction.** Lay the UV of asphalt and of paving in a curve along the real road: U across, V along, in metres, from a smoothed axis half way between the edges. At a junction the main road wins. Test the direction against the road edge, not against the axis you used to make it.
+- **Triangles between two axis places.** If the corners of one triangle fall on distant places of the axis, the texture is torn. Give such a triangle one rigid frame.
+- **Joints.** Parallel carriageways share one length along the road. Neighbouring areas of the same surface use one direction and one origin: on a shared edge the UV may differ only by whole tiles.
+- **Sharp border between two surfaces:** an edge in the mesh, a second row of points 0.3 m from it, and a material of its own. Vertex blending alone gives a soft, toothed border.
+- **Single patches:** use the second texture of the ground material, weight 1 inside and 0 on the ring of points around it, UV in true scale. Do not clamp the UV in the ring. Two overlapping patches cancel each other, so keep them apart.
+- **Flat decals on terrain:** divide them until they follow the ground within 1 cm. One 3.7 m quad was 9-10 cm off [measured]. Leave a gap at the kerb face.
+
 ## Small bridges and culverts
 All from one site; the look was checked in renders.
 

@@ -39,6 +39,11 @@ What to collect, where to look, and what you may do with it. Record every file i
 - **An object seems to stand on the road:** compare the surface class with the orthophoto before you move it. A verge may be classed as asphalt [one site].
 - **Road width from an orthophoto:** "green or not green" counts a dry brown verge as road and made one stage 0.5 m too wide; gravel painted in the verge texture added as much again [measured, one stage]. Take the edge where the brightness is half way between road and verge, then measure a render from above with the same rule every 5 m. The median difference should be under 0.1 m.
 - An automatic 3D model from LiDAR and orthophoto is good for looking and measuring. It is not a game mesh.
+- **Small hollows:** smoothing ground points took about a quarter off their depth. A second pass over the differences, with a sigma of 0.3-0.4 m, brought it back [measured, one site].
+- **Two flights, one hollow:** compare how far each flight deviates from its own smooth surface, not the absolute heights.
+- **Tree heights:** use the vegetation classes only (3-5), cells of 0.5 m and the maximum within 3.5 m. With all classes the heights came out 4-16 m too large [measured, one site].
+- **Size from a photo with perspective** was about 1.2 times too large against the orthophoto [one case]. Check one length in the orthophoto.
+- **Colour from an orthophoto under trees** is too dark. Set the colour there from the same surface in the open.
 - List the places where the chosen flight has no points. Compare them with a second flight, after correcting the measured height difference, and record which places were filled that way.
 
 ### Which orthophoto

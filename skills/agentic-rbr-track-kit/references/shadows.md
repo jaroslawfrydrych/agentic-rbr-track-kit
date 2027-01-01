@@ -90,6 +90,7 @@ A kerb looks flat without a dark line at its foot, and the plain bake does not g
 - `--kerb 0` turns the band off, `--kerb-width` sets its width. The script finds kerbs by the face attribute `kerb` from `mesh.npz`. If you write your own mesh, fill it: 0 no, 1 side, 2 top.
 - Raising the pixels per metre instead costs atlas space and still shows little.
 - Compare close views with and without the band. It should read as dirt and shade, not as a painted line.
+- Do not paint a second dark band into the picture of the kerb side: the side then looks cut in half. One even, darker tone is enough. In photos of one site the side had 0.70-0.77 of the brightness of the top [measured].
 
 ## Walls, fences and gates
 
@@ -141,6 +142,8 @@ Hide from render during the bake, then restore:
 | Atlas too large | shorten the falloff before you lower the pixels per metre |
 | Dark ground after the bake | expected: ground became 3-6% darker [measured]. Compare textures and photos after the bake, not before |
 | An object far from the road has no shadow | the strength has fallen to 0 there, and Any ground gets no map. Set full strength and `NEAR` for the ground triangles under it (14 triangles for one vehicle [measured]): strength 1 on all corners of the triangles under the object and 1.5 m around it. Call `view_layer.update()` before you read `matrix_world`, or the place is wrong. `rbr_shadows.py` does not do this; use a script in `tools/` [measured, one site, not tested in the game] |
+| Light and dark wedges on the asphalt beside a kerb | neighbouring triangles lie in different islands of the shadow UV, and one texel is 25 cm: jumps of 0.05-0.14 in brightness [measured, one site]. To tell this from a fault in the texture, render once with the shadow strength at 0 |
+| A new material in a copy of a baked scene has no shadow | copy it from a baked material of the same ground, then change the texture |
 
 ## Checks
 

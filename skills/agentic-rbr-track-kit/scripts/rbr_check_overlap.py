@@ -26,7 +26,7 @@ words = lambda o: set(re.split(r'[^a-z]+', o.name.lower()))
 backdrop = lambda o: any(x.bl_idname == 'ShaderNodeRBR' and x.mesh_type == 'SUPER_BOWL' for m in o.data.materials if m and m.node_tree for x in m.node_tree.nodes)   # far land and horizon lie outside the ground on purpose
 kind = lambda o: o.data.rbr_mesh_settings.mesh_type; M = [o for o in bpy.context.scene.objects if o.type == 'MESH' and o is not g]; hidden = {o.data.rbr_mesh_settings.interactive_object_colmesh for o in M}
 for o in M:
-    if o in hidden or kind(o) in ('STATIC_SHAPE_COLLISION', 'FENCE') or backdrop(o) or not len(o.data.polygons) or o.name.startswith(tuple(a.ignore)): continue
+    if o in hidden or kind(o) in ('STATIC_SHAPE_COLLISION', 'FENCE') or backdrop(o) or not len(o.data.polygons) or o.name.startswith(('hand_flag_', *a.ignore)): continue   # flags of rbr_effects.py are held by spectators, above the ground
     n += 1; V = [o.matrix_world @ v.co for v in o.data.vertices]; W = np.array(V); c = (W.min(0)+W.max(0))/2; moving = kind(o) == 'INTERACTIVE_OBJECT'; S[o] = (V, W); report = lambda what: rows.append((what, o.name, *(c[:2]+cfg.origin).round(1)))
     q = [(v.z-h.z) for v in V for h in [G.ray_cast(Vector((v.x, v.y, v.z+50)), Vector((0, 0, -1)))[0]] if h]   # height of every vertex above the ground
     if not q: report('outside the ground mesh'); continue

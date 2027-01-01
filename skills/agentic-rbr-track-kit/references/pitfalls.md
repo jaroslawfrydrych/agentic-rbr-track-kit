@@ -67,6 +67,9 @@ Method: make the **whole list of differences** first, in `docs/REVIEW.md`; then 
 - UV and texture must come from the same version. After a change of an atlas, rerun the script that writes the UVs.
 - A work copy without one of the texture folders can build without an error and give other plants. Compare the list of textures with the original.
 - Several agents in one folder: agree who owns which file, hand over small patches with exact anchors, and never copy an older version of a file over a newer one. One session applies the patches and builds.
+- Some steps skip files that are newer than their source. If a texture changes but its layout does not, a mask made from it is now older and can be left out without an error: make it again or `touch` it.
+- Files ignored by git (`.npz`, textures, renders, the package) do not travel with a merge. After a build in a clone, copy them separately and compare checksums.
+- Release from a clone in this order: merge, compare the trees, compare the scene, then tag and push. Run it under `set -e`: after a failed `--ff-only` merge the next commands still ran and the tag went to the wrong commit.
 - Adding a random texture or object in the middle of a list changes all later ones. Use a separate seed and add at the end.
 - To remove one random person, still draw the random numbers and only skip placing them. A shorter input row changes all later groups [code].
 - A checker that reuses the detection code of the generator repeats its mistakes and reports nothing. Measure the visible mesh again in the checker.
@@ -85,6 +88,8 @@ Method: make the **whole list of differences** first, in `docs/REVIEW.md`; then 
 - A render script that runs another script with `exec` can lose its camera and give pictures of the sky only. Read `scene.camera` after it.
 - To try another texture in a preview render, change the image **inside** the `ShaderNodeRBRTexture` node (type `CUSTOM GROUP`, image in its `node_tree`). EEVEE reads it there. Do not save the `.blend`.
 - A marker bound to a camera overrides the camera you set for a render. Remove the markers or set the frame.
+- Saving a `.blend` through a symbolic link can replace the link with a file. The original then stays old.
+- Run `rbr_check_overlap` on the finished scene, after all objects are placed.
 - `--factory-startup` disables the add-on. Start without it.
 - Blender's Python has numpy but not cv2 or scipy. Compute outside and pass files.
 - A `.blend` moved to another folder renders pink: texture paths are relative. Render it from `model/`.
@@ -133,6 +138,8 @@ Use this when a view has to match a frame closely.
 - Fit position, height, angles and focal length together (`scipy.optimize.least_squares`, `loss='soft_l1'`) to kerbs and lines from the mesh and to trunks and lamps from LiDAR.
 - Straight kerbs fix only the sideways position. Trunks and lamps fix the position along the road.
 - It is easy to match a trunk to the wrong one. Try start positions every 1 m along the road and match the trunks again for each.
+- No fixed points? Objects of known size give the scale: a wheelbase, a door, the spacing of fence posts.
+- Find out how the frame was cropped (3:2 photo, 16:9 video) before you fit the focal length.
 - Repeat without one point at a time (0.3 m difference on one site) and compare with a render.
 
 ## Reporting

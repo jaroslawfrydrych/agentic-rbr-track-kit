@@ -227,12 +227,13 @@ Page: [objects-fences](https://richardburnsrally.github.io/blender-track-exporte
 - Two bands need two fences. Sink a fence into the ground to lower its band.
 - **Nets and fences you model yourself need alpha.** On a Geom Block the transparent parts were drawn solid in the game, although Blender showed them clear. As the visual mesh of an interactive object (`INTERACTIVE_OBJECT_VISUAL`) they were transparent [game, one stage].
 
-## 8. Swaying plants
+## 8. Swaying plants and flags
 
-How to use them is in "Plants" in [look.md](look.md). What the exporter side adds:
+How to use them is in "Plants" in [look.md](look.md), for flags in [effects.md](effects.md). What the exporter side adds:
 
 - The Object Block inputs are Amplitude, Frequency and Phase Offset, fed by Attribute nodes. `rbr_scene_lib` wires them and `rbr_scatter --sway` sets the values.
-- The preview offset is `sin(frequency * time + phase) * amplitude * 0.075 m`, along X only [read from the add-on code]. An amplitude of 0.09 is then about 7 mm.
+- The preview offset is `sin(frequency * time + phase) * amplitude * 0.075 m`, along X only [read from the add-on code]. An amplitude of 0.09 is then about 7 mm. Frequency is in radians per second.
+- UV Velocity (a scrolling texture) is exported only for Geom Block and Water Object, not for Object Block [exporter documentation].
 - Amplitude at the top of the plants, median: 0.09 in the asphalt sample, 0.016 in the gravel sample [measured].
 
 ## 9. Weather and light

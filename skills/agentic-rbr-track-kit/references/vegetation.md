@@ -67,6 +67,8 @@ So `rbr_scatter` is right for hedges, loose groups and a thin front row. Do not 
 - Trees far outside the fence need no trunk geometry. They had 12-16 triangles each there.
 - Trees whose crown is almost hidden by others are not worth a search: removing 105 of them saved 0.02 layers.
 
+- A card shows a whole tree seen from the side and stands vertically. Give each crossed card its own picture; a mirrored copy of the same one is easy to spot [renders].
+
 ### Trim the card to the crown
 
 Only 44% of the card area of bare trees was not empty [measured].

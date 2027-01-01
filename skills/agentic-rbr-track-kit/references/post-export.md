@@ -42,19 +42,21 @@ They are in `MAPS/GENERIC OBJECTS/SCRIPTS/`:
 | Walking marshal | `LOAD_MARSHAL_WALK` | `RUN_CYCLETWOSTATE_NOIDLE` |
 | Start marshals | `LOAD_START_RACE01B` | `RUN_THREESTATE` |
 | | `LOAD_START_RACE01C` | `RUN_STARTRACE01C` |
+| Bird, see [effects.md](effects.md) | `LOAD_BIRD` | `RUN_THREESTATE` |
 | Finish marshals | `LOAD_END_RACE01A`, `…01B` | `RUN_END_RACE01A`, `…01B` |
 
 ### `.dls`
 - The `u32` at byte 16 is the start of the trigger section. There: 12 `u32` counters `c`, then 8 `u32` pointers `p`.
-- `c[4]` ids, `c[5]` on/off entries, `c[6]` triggers, `c[9]` pacenotes.
-- Id: `<2I`, id and kind (0 character, 13 camera), in this order. On/off: `<IfI`, the last number 0 = on, 1 = off. Trigger: `<Iff`.
+- `c[4]` ids, `c[5]` ranges, `c[6]` single triggers, `c[9]` pacenotes.
+- Id: `<2I`, id and kind (0 character, 13 camera), in this order. Range: `<IfI`, the last number 0 = start, 1 = end. Trigger: `<Iff`.
+- For a character both tables only tell its RUN script when to go on: a range calls it twice, at the start and at the end. It does **not** show and hide the character [inferred from the scripts of the game and from birds in a built-in stage, not tested].
 - The simplest safe way: write the new tables at the end of the file and change the pointers and counters.
 
 ### Placement
 - "Centre stage" in the exporter moves the whole stage. Get the offset by comparing the first point in the `.trk` file with the same point in Blender. Without it the characters stand somewhere else.
 - Place table and chair **from the figure**, not the other way round: the seated pose has a fixed offset.
 - Chairs of the finish set differ from those of the start set, and the finish set stands about 1.17 times higher. Check each set alone.
-- Start the animation about 114 m before the figure. With several laps make one trigger for each lap.
+- Start the animation about 114 m before the figure. With several laps make one trigger for each lap. Exception: birds get one trigger 26 m before the bird, because they fly off once.
 - Test the figure's box against the driven line like any other obstacle.
 
 ## Pacenotes
@@ -104,3 +106,5 @@ These are made in Blender **before** the export.
 - Test each camera every 2 m of its shot: rays to the centre and sides of the car at .9 m and to the wheels at .35 m. Count alpha textures correctly, or every bush blocks the view.
 - Penalise anything large close to the lens. A score that worked: the share of the field around the car (±2.5-6.5 m, at .7 and 2.8 m height) hidden by objects nearer than 0.6 of the distance; its weight of 8 is a [guess]. Choose the sequence by dynamic programming, so that shots are not too short and do not jump across the road too often.
 - Review a contact sheet: beginning, middle and end of every shot.
+- If the user gives a fixed frame, use a static camera **without** `look_at_car`. Report the metres where the car is hidden and shorten the shot next to it.
+- The choice of cameras depends on the scene. After you move or add objects, run it again.

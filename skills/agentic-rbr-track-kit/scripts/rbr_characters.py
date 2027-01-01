@@ -1,16 +1,18 @@
-"""Adds the game's own animated people (marshals, press, start and finish crew) to a copy of a finished export. The exporter cannot do this. Blender is not needed.
+"""Adds the game's own animated people (marshals, press, start and finish crew) and birds to a copy of a finished export. The exporter cannot do this. Blender is not needed.
 Usage: rbr_characters.py IN OUT [--force]   IN and OUT are stage folders with one track-*_?.lbs (one tint set). IN is only read. --force replaces an earlier result in OUT
        rbr_characters.py --places           before the export: prints and checks the places, and where a table fits the start and finish crew
        rbr_characters.py --self-test        synthetic data, no project needed
 Input: stage.json, model/line.npz, model/mesh.npz; sources/route/characters.csv if present; for the checks model/collision_objects.npz and spectators in
 model/objects_*.npz (people, person, spectator or crowd in the group or object name).
-characters.csv: E,N,kind in the project CRS; other columns are ignored, lines with # are comments. kind: marshal_stand, marshal_walk, media, start, finish.
+characters.csv: E,N,kind in the project CRS; other columns are ignored, lines with # are comments. kind: marshal_stand, marshal_walk, media, start, finish, bird.
 The start and finish crew are always added; a row only moves them. Without a row the start crew stands 2.2 m before the start line, 2.76 m left of the driven line [seen in the
 game on one site], the finish crew 36 m before End of Stage [measured on one stage of the original game], 3.2 m right of the line [one site]. Put a finish row beside your own STOP boards.
 The start crew works only on the left of the driving direction, the finish crew only on the right. All others stand 4.5 m or more from the driven line [one site] and
 nobody in a collision box, a bush or a spectator. A person beside several laps gets one trigger for each lap.
+bird: one row is one bird. It sits on the road, also on the driven line, and flies off when the car comes. A flock is 3 to 5 rows, 0.4 to 0.7 m apart [measured on one stage of the
+original game]. A bird flies off once in a run, so only the first passing gets a trigger: on a later lap it is not there to fly off again [read from the script of the game].
 Output: OUT, the whole export with a new .lbs (segments 15 and 14) and .dls (new tables at the end). Run it again after every export, and after rbr_pacenotes.py. Format: references/post-export.md.
-Seen working in the game on one site: the start and the finish crew. Unverified in the game: all other people, and stages without replay cameras (the finish crew is then switched off
+Seen working in the game on one site: the start and the finish crew. Unverified in the game: all other people, the birds, and stages without replay cameras (the finish crew is then switched off
 at the end of the line). The people come with the game; nothing is copied into the stage."""
 import argparse, contextlib, csv, glob, io, os, pathlib, re, shutil, struct, sys, tempfile
 import numpy as np
@@ -23,14 +25,16 @@ S = 'MAPS/GENERIC OBJECTS/SCRIPTS/'
 PEOPLE = {'marshal_stand': ('LOAD_MARSHAL_STAND', 'RUN_SINGLESTATE_NOIDLE', 51, (-.32, .04, -.33), (.63, 1.76, .66)),
           'marshal_walk': ('LOAD_MARSHAL_WALK', 'RUN_CYCLETWOSTATE_NOIDLE', -115, (-.28, -.01, -1.34), (1.96, 1.77, 2.09)),
           'media': ('LOAD_MEDIA_STAND', 'RUN_SINGLESTATE_NOIDLE', 0, (0, 0, 0), (1.4, 1.8, 1.4)),
+          'bird': ('LOAD_BIRD', 'RUN_THREESTATE', 0, (0, 0, 0), (.9, .3, .9)),   # box: typical for the birds of one stage of the original game
           'start1': ('LOAD_START_RACE01B', 'RUN_THREESTATE', 75, (-5.04, -.01, -3.48), (6.9, 1.92, 6.4)),
           'start2': ('LOAD_START_RACE01C', 'RUN_STARTRACE01C', 75, (-5.62, -.03, -3.44), (6.9, 1.92, 6.4)),
           'finish1': ('LOAD_END_RACE01B', 'RUN_END_RACE01B', -64, (-2.6, -.04, -5.47), (7.96, 1.79, 9.09)),
           'finish0': ('LOAD_END_RACE01A', 'RUN_END_RACE01A', -64, (-2.6, -.04, -5.47), (7.96, 1.79, 9.09))}
-TURN = {'marshal_stand': (-72, 65), 'marshal_walk': (-50, 50), 'media': (-36, 40), 'start1': (-92, None), 'start2': (-92, None), 'finish1': (None, 92), 'finish0': (None, 92)}   # degrees added to the driving direction for people on the left, on the right
+TURN = {'marshal_stand': (-72, 65), 'marshal_walk': (-50, 50), 'media': (-36, 40), 'bird': (0, 0), 'start1': (-92, None), 'start2': (-92, None), 'finish1': (None, 92), 'finish0': (None, 92)}   # degrees added to the driving direction for people on the left, on the right
 NAMED = {'start1': ('start_animation1', 0xbb59), 'start2': ('start_animation2', 0xbb5a), 'finish1': ('end_animation1', 0xb067), 'finish0': ('end_animation0', 0xb069)}
-KINDS = ('marshal_stand', 'marshal_walk', 'media', 'start', 'finish')
+KINDS = ('marshal_stand', 'marshal_walk', 'media', 'start', 'finish', 'bird')
 LEAD, FINISH_ON = 114., 200.            # the animation starts this far before the person; the finish crew is on from this far before End of Stage
+LEAD_BIRD, BIRD_STEP = 26., 3.7         # birds on the line of one add-on stage fly off 14 to 61 m before the bird, mostly 18 to 31 m [measured]; each bird of a flock up to 10 m earlier than that
 START_BACK, START_LEFT, START2 = 2.2, 2.76, (.17, .60)   # start crew: before the line, left of the driven line; the second figure from the first: along, left
 FINISH_BACK, FINISH_RIGHT = 36., 3.2
 TABLE = {'start': (-1.342, .230, 2.37), 'finish': (1.16, .59, 180.)}   # table centre from the figure: along, left, turn to the left in degrees (measured on one stage of the original game)
@@ -116,10 +120,11 @@ def places(line, L, z, origin, col=None, W=()):
     """[(kind, xy, z, yaw, metres of every lap that passes, on the left)]. Prints a list; stops when somebody stands wrong."""
     P, d = line['P'], line['d']; tree = cKDTree(P[:, :2]); out, bad = [], []; W = np.asarray(W, float).reshape(-1, 2)
     bx = col['boxes'] if col is not None else np.empty((0, 8)); so = np.concatenate([col[k][:, [0, 1, 3]] for k in ('soft', 'bushes')]) if col is not None else np.empty((0, 3))   # x, y, radius or half side
-    for (r, p), h in zip(L, z):
+    for j, ((r, p), h) in enumerate(zip(L, z)):
         od, i, t = nearest(P, tree, p); q = p-P[i, :2]; left = bool(t[0]*q[1]-t[1]*q[0] > 0); k = TURN[r][0 if left else 1]; why = []
         m = np.hypot(*(P[:, :2]-p).T); near = np.flatnonzero(m < od+12); mm = [float(d[g[m[g].argmin()]]) for g in np.split(near, np.flatnonzero(np.diff(d[near]) > 40)+1)]
-        c = p-bx[:, :2]; co, si = np.cos(bx[:, 6]), np.sin(bx[:, 6]); lim = CLEAR if r in KINDS else CLEAR_CREW; man = np.hypot(*(W-p).T).min() if len(W) else np.inf
+        if r == 'bird': k, mm = j*137.5 % 360, mm[:1]   # every bird looks another way; RUN_THREESTATE plays once
+        c = p-bx[:, :2]; co, si = np.cos(bx[:, 6]), np.sin(bx[:, 6]); lim = 0 if r == 'bird' else CLEAR if r in KINDS else CLEAR_CREW; man = np.hypot(*(W-p).T).min() if len(W) else np.inf
         if k is None: why.append(f'must stand on the {"right" if left else "left"} of the driving direction')
         if od < lim: why.append(f'closer than {lim:g} m to the driven line')
         if ((abs(c[:, 0]*co+c[:, 1]*si) < bx[:, 3]/2+.3) & (abs(-c[:, 0]*si+c[:, 1]*co) < bx[:, 4]/2+.3)).any(): why.append('in a collision box')
@@ -146,14 +151,14 @@ def add(lbs, dls, people, move, last):
     if 18 not in kinds: sys.exit('.lbs has no segment 18: not a finished export')
     G, O, ids, onoff, trig, nid = [('start_race', 0xbb57), ('end_race', 0xb062)], [], [], [], [], 0xc036; off = on0[-1][1] if on0 else last
     for j, (r, p, z, yaw, mm, left) in enumerate(people):
-        lo, ru, y0, c, h = PEOPLE[r]; a = np.radians(yaw-y0); co, si = np.cos(a), np.sin(a); x, y = p[0]+move[0], p[1]+move[1]; name, i = NAMED.get(r, ('Untitled', None))
+        lo, ru, y0, c, h = PEOPLE[r]; a = np.radians(yaw-y0); co, si = np.cos(a), np.sin(a); x, y = p[0]+move[0], p[1]+move[1]; name, i = NAMED.get(r, ('bird' if r == 'bird' else 'Untitled', None))
         if i is None:
             i = nid+1; nid += 2
             if r.startswith('marshal'): G.append(('marshal_left_flat' if left else 'marshal_Right_Flat', i-1))
         v = (x, z, y, 0, yaw, 0, 1, 1, 1, x+c[0]*co+c[2]*si, z+c[1], y-c[0]*si+c[2]*co, abs(co)*h[0]+abs(si)*h[2], h[1], abs(si)*h[0]+abs(co)*h[2])
         O.append(name.encode()+b'\0'+struct.pack('<3I', i, 0, 0)+f'{S}{lo}.LUA'.encode()+b'\0'+f'{S}{ru}.LUA'.encode()+b'\0'+struct.pack('<15fI', *v, 0xffffffff)); ids.append((i, 0))
         if r.startswith('finish'): onoff += [(j, max(end-FINISH_ON, 1.), 0), (j, off, 1)]
-        elif not r.startswith('start'): trig += [(j, max(m-LEAD, 1.), .3) for m in mm]
+        elif not r.startswith('start'): trig += [(j, max(m-(LEAD_BIRD+j*BIRD_STEP % 10 if r == 'bird' else LEAD), 1.), .3) for m in mm]
     I = ids+ids0
     if len({a for a, _ in I}) < len(I): sys.exit('.dls: an id of a character is already in use')
     s15 = struct.pack('<I', len(G))+b''.join(n.encode()+b'\0'+struct.pack('<3I', i, 0, 0) for n, i in G); s14 = struct.pack('<I', len(O))+b''.join(O)
@@ -216,6 +221,7 @@ def self_test():
     stop('WRONG', places, line, L, z, org, box(1.5, 2*r+6, 0.)); places(line, L, z, org, box(1.5, 2*r+6, np.pi/2)); stop('WRONG', places, line, L, z, org, None, [(.3, 2*r+6)])
     stop('WRONG', places, line, [('marshal_stand', np.array((0., 2*r+3)))], z, org); stop('WRONG', places, line, [('start1', np.array((0., 2*r+6)))], z, org); stop('before the finish', crew, {**line, 'finish': np.array(1120.)}, [])
     stop('WRONG', places, line, L, z, org, {**box(500, 500, 0.), 'bushes': np.array([(1.2, 2*r+6, 100, 1.5, 1)])})
+    birds = [('bird', np.array((.5*i, 2*r+.3*i))) for i in range(3)]; B = places(line, L+birds, [100.]*9, org)[6:]; assert [len(b[4]) for b in B] == [1]*3 and len({round(b[3]) for b in B}) == 3   # on the line, two laps, one trigger
     own, tab = crew(line, [('finish', np.array((r+4, r))), ('start', np.array((r-3, r)))]); places(line, own, z[:4], org); assert np.allclose(own[2][1], (r+4, r)) and np.allclose(own[3][1], own[2][1])   # the car drives north there
     assert np.allclose(own[1][1]-own[0][1], (-.60, .17), atol=.01) and np.allclose(tab['finish'], (r+4-.59, r+1.16, -90), atol=.5) and np.allclose(tab['start'], (r-3-.23, r-1.342, 92.37), atol=.5)
     stop('WRONG', places, line, crew(line, [('finish', np.array((r-4, r)))])[0], z[:4], org)
@@ -235,6 +241,8 @@ def self_test():
             (src/'other.ini').write_text('x'); out = t/f'out{cam}'; m = write(src, out, W, line); assert np.allclose(m, (-350, 20), atol=.01) and (out/'other.ini').read_text() == 'x' and {k: (src/f'track-1_{T}.{k}').read_bytes() for k in old} == old
             i, o, tr, _ = tables((out/f'track-1_{T}.dls').read_bytes()); assert [x[1] for x in o if x[2] == 1 and x[0] in (2, 3)] == [1190. if cam else 1200.]*2 and [round(x[1]) for x in tr if x[0] == 4] == [186, 786] and o == sorted(o, key=lambda x: x[1])
         lb = (out/f'track-1_{T}.lbs').read_bytes(); assert [a[2] for a, _ in segments(lb)] == [11, 3, 6, 15, 14, 18]
+        new = add(old['lbs'], old['dls'], W+B, m, 1200.); verify(old['lbs'], old['dls'], *new, W+B, m); q = read14(next(x for a, x in segments(new[0]) if a[2] == 14))[6:]; i, _, tr, _ = tables(new[1])
+        assert [(x[0], x[2][-13:]) for x in q] == [('bird', 'LOAD_BIRD.LUA')]*3 and all(260 <= x[1] <= 276 for x in tr if x[0] > 5) and sum(x[0] > 5 for x in tr) == 3
         new = add(old['lbs'], old['dls'], W, m, 1200.)
         try: verify(old['lbs'], old['dls'], new[0][:20]+b'!'+new[0][21:], new[1], W, m); raise AssertionError('a changed segment was not seen')
         except ValueError: pass

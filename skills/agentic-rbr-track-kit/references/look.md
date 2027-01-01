@@ -17,6 +17,7 @@ A real place is uneven. Hard cuts, repeated patterns and surfaces that are too c
 - Colours sampled from an orthophoto carry its shadows, cars and tree crowns. Use clean parts only.
 - **The game multiplies by about 1.2.** Keep vertex colour at or below 1/1.2 (`MAX_WHITE` in `rbr_scene_lib.py`), or light surfaces glow.
 - Do not brighten or saturate textures to make a Blender render match a photo. On one stage the renders looked right and the user found the whole stage glaring in the game [game]. Judge saturation in the game, early.
+- **Pale tints go grey under the baked shadow.** Above about 0.74 a difference between the channels is hard to see; if green and blue differ there, a yellow rim can appear at the edge of the shadow [Blender preview, one site, not seen in the game].
 
 ## Verges and transitions
 The method was read from an official example scene and used in the reference project:
@@ -59,6 +60,16 @@ For an old road without a kerb, where photos or video show earth and rubble on t
 - Neighbouring objects of one kind must differ: the reference project used up to 4 variants per colour set of tyre stacks.
 - Tyre stacks stand close to the car, so the tread must be dense and readable, with real tyre proportions. A plain dark cylinder was rejected by the user of the reference project. Fix it in the `tyre` texture first, not with more triangles.
 - Scatter plants in clumps with gaps, not on a grid.
+- Before you accept a ground texture, lay it out 4 × 4 and look at it from the driver's eye height. One clear stain becomes a pattern.
+- Do not draw repairs or patches into a tile: in an 8 m tile they form a visible grid on a large square. Keep the tile plain and place patches separately, see "Patches and surface direction" in [mesh.md](mesh.md).
+
+## Textures from photos
+- A photo is not always the better texture. It repeats its stains and can show joints twice. For paving, draw the raster and take only tone, grain and wear from photos.
+- A perfectly even raster looks new. Measure in the photos how much the tone differs from stone to stone and how crooked the joints are, and draw that.
+- Take the colour of plants and surfaces from photos of the target season and weather. The layout may come from another year.
+- Compare from the driver's height, next to an onboard frame of the same place. A texture that looks good from above can fail there.
+- Ask the user for photos like this. Ground: straight down, dry, overcast, with something of known size in the picture. Plants: the whole plant against the sky, overcast, at least 2500 px high.
+- A mask made by a colour limit on a **drawn** texture is wrong after you replace the drawing with a photo. Keep the old mask, or make it from the layout.
 
 Textures that shimmer, bleed, repeat or show streaks at a distance: [lod.md](lod.md).
 
@@ -85,7 +96,7 @@ How to build every kind of plant, from tufts to far woods, with sizes: [vegetati
 
 - Moving plants near the road are **Object Block** materials, not Geom Block. Movement comes from vertex attributes: frequency, amplitude and phase offset. `rbr_scatter` writes them (`--sway`).
 - If a material reads these attributes, **every** mesh using it must have them, also still trees (amplitude 0). A missing one is an export error for each object, although Blender looks fine.
-- Amplitude is 0 at the base. In the two official examples the top had up to 0.2, frequency 0.16–0.24, with a random phase per clump (measured). Such small amplitudes were not noticeable in the game; the reference project then chose 0.4–0.5, not yet verified in the game.
+- Amplitude is 0 at the base. In the two official examples the top had up to 0.2, frequency 0.16–0.24, with a random phase per clump (measured). Such small amplitudes were not noticeable in the game; the reference project then chose 0.4–0.5, not yet verified in the game. A few other stages read later use up to about 1 at frequency 0.8–1.2 (measured). Flags need more: [effects.md](effects.md).
 - Blades are narrow, almost upright and darker than the ground texture. Wide, tilted, bright blades look like fern from close up and like leaves from above. If the plane is wider in proportion than its picture, the lean grows by the same ratio [eyeballed, on renders].
 - Plants from an atlas: a cell stretched 2 times still looks good, 4.3 times is blurred [eyeballed].
 - Every transparent plane costs frame rate over its whole area, also where the picture is empty. Rich trees near the road, flat strips and single planes behind: [performance.md](performance.md).

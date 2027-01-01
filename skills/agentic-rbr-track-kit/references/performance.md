@@ -118,6 +118,8 @@ Results add up, each row includes the ones above.
 | 2. Light backdrop, 906 → 93 objects | same, backdrop not counted | 91 |
 | 3. Cards trimmed to the crown, two instead of three beyond 15 m from the line | 6.1 → 3.7 | 102 |
 
+A later version of the same stage has more detailed trees, fences, kerbs and small objects, with 12-24% more triangles. It ran at 95 FPS in the same place and generally above 80 [game, another session]. Sessions differ by about 10 FPS, so this does not prove a loss. It fits the main lesson: triangles are not the main cost.
+
 82 to 91 can be session spread. The recipes with all sizes: [vegetation.md](vegetation.md).
 
 Rules for doing it:
