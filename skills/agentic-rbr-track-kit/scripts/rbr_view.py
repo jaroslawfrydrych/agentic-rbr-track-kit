@@ -1,7 +1,7 @@
 """Renders stills of model/stage.blend into model/views: driver view along the driveline or given cameras. A preview: the game adds its own sky, fog and headlights.
-Usage: Blender -b model/stage.blend --python-exit-code 1 --python scripts/rbr_view.py -- [--at 100 250 ...] [--every 200] [--height 1.2] [--back 0] [--mm 24] [--cam NAME,E,N,H,E2,N2,H2,MM ...] [--replay [.55 ...]] [--part 0/3] [--size 1600x1000]
+Usage: Blender -b model/stage.blend --python-exit-code 1 --python scripts/rbr_view.py -- [--at 100 250 ...] [--every 200] [--height 1.2] [--back 0] [--mm 24] [--cam NAME,E,N,H,E2,N2,H2,MM ...] [--replay [.55 ...]] [--part 0/3] [--size 1600x1000] [--ground NAME]
 --at: metres from the first line point. --every: one frame each so many metres. --back: camera this far behind the point (with --height 4: chase view).
---cam: camera and target in the coordinates of stage.json, H = height above the ground, MM = focal length.
+--cam: camera and target in the coordinates of stage.json, H = height above the ground (outside the mesh: above its median height), MM = focal length. --ground: ground object, default "ground".
 --replay: every replay camera of the scene, at these fractions of its shot, with a plain stand-in car on the line. --part I/N: only every Nth picture from I, to share the work between N processes."""
 import argparse, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -11,10 +11,10 @@ import rbr_scene_lib as lib
 from rbr_config import load
 
 ap = argparse.ArgumentParser(prog='rbr_view.py'); ap.add_argument('--at', type=float, nargs='*', default=[]); ap.add_argument('--every', type=float); ap.add_argument('--height', type=float, default=1.2); ap.add_argument('--back', type=float, default=0.)
-ap.add_argument('--mm', type=float, default=24.); ap.add_argument('--cam', nargs='*', default=[]); ap.add_argument('--replay', type=float, nargs='*'); ap.add_argument('--part', default='0/1'); ap.add_argument('--size', default='1600x1000'); a = ap.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
-cfg = load(); sc = bpy.context.scene; ob = bpy.data.objects.get('ground')
-if a.cam and not ob: sys.exit('no object "ground": open model/stage.blend')
-g = lib.Ground(ob) if a.cam else None; shots = []; f = cfg.path('model/line.npz')
+ap.add_argument('--mm', type=float, default=24.); ap.add_argument('--cam', nargs='*', default=[]); ap.add_argument('--replay', type=float, nargs='*'); ap.add_argument('--part', default='0/1'); ap.add_argument('--ground', default='ground'); ap.add_argument('--size', default='1600x1000'); a = ap.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
+cfg = load(); sc = bpy.context.scene; ob = bpy.data.objects.get(a.ground)
+if a.cam and not ob: sys.exit(f'no object "{a.ground}": open model/stage.blend or give --ground NAME')
+g = lib.Ground(ob) if a.cam else None; mid = float(np.median([(ob.matrix_world @ v.co).z for v in ob.data.vertices])) if a.cam else 0.; shots = []; f = cfg.path('model/line.npz')
 if a.replay == []: a.replay = [.55]
 drive = a.at or a.every or not a.cam and a.replay is None
 if drive or a.replay:
@@ -29,7 +29,7 @@ for c in a.cam:
     pts = []
     for x, y, z in ((e, n1, h), (e2, n2, h2)):
         x, y = x-cfg.origin[0], y-cfg.origin[1]; k = g.z(x, y)
-        if k is None: sys.exit(f'--cam {c}: no ground under {x+cfg.origin[0]:.1f}, {y+cfg.origin[1]:.1f}')
+        if k is None: k = mid; print(f'--cam {n}: no ground under {x+cfg.origin[0]:.1f}, {y+cfg.origin[1]:.1f}, using the median height {mid:.1f}')
         pts.append(Vector((x, y, k+z)))
     shots.append((n, *pts, mm))
 marks = sorted((m for m in sc.timeline_markers if m.camera), key=lambda m: m.frame); replay = []
