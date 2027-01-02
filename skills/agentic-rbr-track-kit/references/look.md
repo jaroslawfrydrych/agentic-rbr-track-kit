@@ -33,6 +33,7 @@ Also:
 - asphalt patches are elongated, with irregular edges and a similar tone;
 - old surfaces get sand, moss or grass in the joints **if photos show it**;
 - use the same blend for asphalt to concrete, and for gravel pulled onto the road.
+- where a narrow path meets the road, look for triangles that touch **both** edges of the path: every vertex is an edge vertex, so the whole triangle gets the edge colour and shows as a light or muddy wedge. Give those triangles plain asphalt [checked in Blender renders, four places on one site].
 
 **Concrete slabs that fade into grass.** One site, look checked in renders only:
 - Let the **grass overlap the outermost slabs**: grass is Texture 2 on the slab side, and its alpha rises to 1 at the shared edge. The triangles on the grass side stay pure grass.
