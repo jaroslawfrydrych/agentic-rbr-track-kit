@@ -1,6 +1,7 @@
-"""Draws the bundled winter spectators and officials: low poly people in real poses, mesh and texture both made by this script (no photos, no foreign meshes).
-The shipped .png files were refined by hand afterwards on the same layout: a run without --far-only, --only or --out replaces them all with the drawn version.
-Usage: python scripts/rbr_people.py [--only NAME ...] [--out FOLDER]      (Python with numpy, scipy, Pillow; no Blender)
+"""Draws the bundled spectators and officials: low poly people in real poses, mesh and texture both made by this script (no photos, no foreign meshes).
+Usage: python scripts/rbr_people.py [--season summer|autumn|winter] [--only NAME ...] [--out FOLDER]      (Python with numpy, scipy, Pillow; no Blender)
+--season: clothes for warm weather (summer) or cool and wet weather (autumn, also spring): files person_NAME_SEASON.*. Each keeps the face of the shipped winter person_NAME.png, lit again for a head without a winter hat. Clothes: functions summer() and autumn().
+The shipped winter .png files were refined by hand on the same layout, so a winter run never overwrites an existing one: use --out, or --far-only for the light meshes.
 Output: FOLDER (default assets/objects)/person_NAME.npz + .png (512 x 1024) and person_NAME_far.npz, the light version for people far from the road: same texture, about a quarter of the triangles. Read by rbr_assets.person().
 One person = lofts (skins between rings): torso, arms, legs, boots, hands, head, hat, plus things they carry. New person: add a line to PEOPLE.
 Frame: feet on z = 0, front = -Y, metres, the person's left hand at +X. Soft light from an overcast sky, folds and the shade under arms and hats are painted into the texture;
@@ -11,6 +12,7 @@ from PIL import Image, ImageDraw, ImageFont
 from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinates
 
 W, H = 512, 1024
+SRC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'assets', 'objects')
 FAR = 300   # triangles of the light version
 PANEL = dict(torso=(0, 0, 512, 340), head=(0, 344, 256, 256), arm_l=(260, 344, 124, 256), arm_r=(388, 344, 124, 256), leg_l=(0, 604, 124, 256), leg_r=(128, 604, 124, 256), hat=(260, 604, 252, 124), extra=(260, 732, 252, 128),
              boot_l=(0, 864, 100, 156), boot_r=(104, 864, 100, 156), hand_l=(208, 864, 60, 76), hand_r=(208, 944, 60, 76), pack=(272, 864, 150, 156), prop=(426, 864, 86, 86), pom=(426, 954, 86, 66))   # x, y, width, height in the texture
@@ -154,6 +156,25 @@ def panels(c, *parts):
 def fingerless(skin, c=(.10, .10, .11)): return lambda q, s, N: (mix(skin_only(skin)(q, s, N)[0], c, soft(s[:, 1]-.105, .004)), .003*soft(s[:, 1]-.105, .004))
 
 
+def flesh(c): return lambda q, s, N: (A(*c)*(1+.05*N(s[:, 0]*25, s[:, 1]*25, 2))[:, None], np.zeros(len(q)))   # arms and calves
+
+
+def short_hair(c, skin):
+    """Hair of a bare head. Skin below an irregular hairline: over the forehead, back at the temples, down in front of the ears."""
+    def g(q, s, N):
+        a = abs(np.arctan2(q[:, 0], -q[:, 1])); line = np.interp(a, (0, .5, .85, 1.1, 1.35), (.160, .163, .160, .134, .05)); strand = N(s[:, 0]*190, s[:, 1]*14, 3); m = soft(line-q[:, 2]+.006*N(s[:, 0]*160, s[:, 1]*20, 2), .009)
+        k = A(*c)*(1+.20*strand+.10*N(s[:, 0]*22, s[:, 1]*9, 2))[:, None]; return A(*skin)*(1-m[:, None])+k*m[:, None], .0012*strand*m
+    return g
+
+
+def bare(skin, f, at): return lambda q, s, N: [c+(k-c)*(m if k.ndim == 1 else m[:, None]) for m in [soft(s[:, 1]-at, .005)] for c, k in zip(flesh(skin.tone)(q, s, N), f(q, s, N))]   # cloth f down to `at` metres from the start of the limb, skin below
+
+
+def neck(f):   # the face without the deep shade that a winter collar throws on the neck
+    def g(q, s, N): k, h = f(q, s, N); return k/(1-.38*soft(q[:, 2]-.004-.25*np.clip(q[:, 1]+.05, 0, .1), .018))[:, None], h
+    g.skin = f.skin; return g
+
+
 def knit(c, cuff=.055, pattern=None, rib=.0075):
     def f(q, s, N):
         y = s[:, 1]; r = abs(np.sin(np.pi*s[:, 0]/rib)); v = np.sin(2*np.pi*(y/.0075+r)); k = np.broadcast_to(A(*c), (len(q), 3)).copy()
@@ -249,6 +270,9 @@ def boots(c, sole=(.10, .09, .08), lace=(.35, .33, .30)):
     return f
 
 
+def trainers(c, sole=(.88, .88, .86), sock=(.84, .84, .83)): return lambda q, s, N: (mix(boots(c, sole, (.9, .9, .88))(q, s, N)[0], sock, soft(.100-q[:, 2], .006)), .002*N(s[:, 0]*20, s[:, 1]*20))
+
+
 def backpack(c, trim=(.55, .08, .06)):
     def f(q, s, N):
         x, y, z = q.T; k = A(*c)*(1+.08*N(s[:, 0]*50, s[:, 1]*50))[:, None]; back = y > .2; h = .006*N(s[:, 0]*6, s[:, 1]*8); e = np.maximum(abs(x)-.095, abs(z-1.15)-.085); h = h+.014*soft(e, .012)*back
@@ -283,12 +307,14 @@ POSE = dict(
 
 CUT = dict(   # torso rings: height, half width, half depth, shift to the back
     jacket=((.845, .188, .138, .005), (.875, .208, .158, .005), (1.06, .208, .160, .000), (1.24, .218, .164, .004), (1.36, .208, .154, .010), (1.430, .176, .130, .014), (1.480, .130, .106, .014), (1.512, .094, .092, .006), (1.580, .084, .088, -.002)),
-    coat=((.600, .222, .178, .004), (.630, .230, .184, .002), (.90, .212, .164, .000), (1.07, .198, .152, .000), (1.24, .208, .156, .004), (1.36, .198, .148, .010), (1.430, .168, .124, .014), (1.480, .124, .100, .014), (1.512, .090, .088, .006), (1.570, .082, .086, .000)))
+    coat=((.600, .222, .178, .004), (.630, .230, .184, .002), (.90, .212, .164, .000), (1.07, .198, .152, .000), (1.24, .208, .156, .004), (1.36, .198, .148, .010), (1.430, .168, .124, .014), (1.480, .124, .100, .014), (1.512, .090, .088, .006), (1.570, .082, .086, .000)),
+    tee=((.835, .176, .134, .005), (.865, .190, .148, .003), (1.06, .182, .142, .000), (1.24, .198, .150, .004), (1.36, .196, .142, .010), (1.425, .166, .116, .014), (1.468, .110, .092, .014), (1.492, .077, .076, .010), (1.500, .073, .072, .008)))
 
 
 def build(pose='pockets', cut='jacket', slim=1., scale=1., head=1., look=(0, 0, 0), lean=(0, 0, 0), shift=0., feet=((-.115, 0., -12), (.115, 0., 12)), jacket=None, sleeve=None, legs=None, shoes=None, skin=None, glove=None,
-          hat=None, pom=None, peak=None, hood=None, hood_up=False, form=None, long_hair=None, scarf=None, pack=None, bag=None, item=None):
-    b = Person(); z0 = .93; R = rot(*lean); sh = A(shift, 0, 0)
+          hat=None, pom=None, peak=None, hood=None, hood_up=False, form=None, long_hair=None, scarf=None, pack=None, bag=None, item=None, crop=None, closed=None, shorts=False):
+    """crop: hair in place of a hat. closed: the head keeps the rings of a raised hood, so its texture stays in place. shorts: bare calves."""
+    closed, tee = hood_up if closed is None else closed, cut == 'tee'; b = Person(); z0 = .93; R = rot(*lean); sh = A(shift, 0, 0)
     body = lambda p: ((np.asarray(p, float)-(0, 0, z0)) @ R.T)+(0, 0, z0)+sh*np.clip(np.asarray(p, float)[..., 2:]/z0, 0, 1)
     # torso: 12 sides, closed below and inside the collar
     t = [ellipse(12, w*slim, d*slim, (0, y, z), p=2.45 if z < 1.48 else 2.) for z, w, d, y in CUT[cut]]
@@ -296,11 +322,11 @@ def build(pose='pockets', cut='jacket', slim=1., scale=1., head=1., look=(0, 0, 
     low = t[0].mean(0); b.loft('torso', [*t, t[-1]*(.80, .80, 1)-(0, 0, .050)], body, jacket, tip0=low+(0, 0, .03), tip1=(0, 0, 1.50))   # the inside of the collar is closed: back faces are not drawn
     # legs and boots
     for i, (x, y, turn) in enumerate(feet):
-        sg, n = (-1, 1)[i], 'rl'[i]; hip = A(sg*.088, .006, .93)+sh; an = A(x, y+.012, .085); M = rot(0, turn); kn, _ = elbow(hip, an, .427, .424, hip*.5+an*.5+M @ A(0, -1, 0)); top = hip if cut == 'jacket' else hip+(kn-hip)*.55
-        pts = [top, top+(kn-top)*.5, kn+(hip-kn)*.10, kn+(an-kn)*.14, kn+(an-kn)*.60, an]; side = M @ A(0, -1, 0); g = limb(pts, [.100, .088, .068, .066, .064, .068] if cut == 'jacket' else [.074, .072, .066, .064, .063, .067], side); hips = (g-an) @ M
+        sg, n = (-1, 1)[i], 'rl'[i]; hip = A(sg*.088, .006, .93)+sh; an = A(x, y+.012, .085); M = rot(0, turn); kn, _ = elbow(hip, an, .427, .424, hip*.5+an*.5+M @ A(0, -1, 0)); top = hip if cut != 'coat' else hip+(kn-hip)*.55
+        pts = [top, top+(kn-top)*.5, kn+(hip-kn)*.10, kn+(an-kn)*.14, kn+(an-kn)*.60, an]; side = M @ A(0, -1, 0); g = limb(pts, [.086, .090, .074, .054, .056, .040] if shorts else [.086 if tee else .100, .088, .068, .066, .064, .068] if cut != 'coat' else [.074, .072, .066, .064, .063, .067], side); hips = (g-an) @ M
         b.loft(f'leg_{n}', g, paint=lambda q, s, N, c=an, M=M: legs((q-c) @ M, s, N))
         o = lambda w, f, ba, z: np.array([(w*np.sin(a), -np.cos(a)*(f if np.cos(a) > 0 else ba), z) for a in np.arange(8)/8*2*np.pi])   # outline of the sole, starts at the toe
-        sole, mid, top_, leg_ = o(.050, .190, .085, 0.), o(.053, .192, .088, .030), o(.046, .125, .080, .088), o(.050, .055, .062, .135); mid[[1, 7]] *= (1.25, 1.04, 1); sole[[1, 7]] *= (1.25, 1.04, 1); top_[:, 2] -= np.clip(-top_[:, 1]-.05, 0, 1)*.25
+        sole, mid, top_, leg_ = o(.050, .190, .085, 0.), o(.053, .192, .088, .030), o(.046, .125, .080, .088), o(.050, .055, .062, .135)*((.84, .84, .9) if tee else 1); mid[[1, 7]] *= (1.25, 1.04, 1); sole[[1, 7]] *= (1.25, 1.04, 1); top_[:, 2] -= np.clip(-top_[:, 1]-.05, 0, 1)*.25
         b.loft(f'boot_{n}', [sole, mid, top_, leg_], lambda q, M=M, x=x, y=y: q @ M.T+(x, y, 0), shoes)
     # the head has its own frame; hands that hold a camera follow it
     N_ = body(A(0, -.006, 1.500)[None])[0]; HR = R @ rot(*look); on = lambda p: N_+(np.asarray(p, float)*head) @ HR.T+HR @ A(0, -.012, .060)
@@ -308,14 +334,16 @@ def build(pose='pockets', cut='jacket', slim=1., scale=1., head=1., look=(0, 0, 
     if world: cam = on(A(.012, -.155, .106)[None])[0]; arms = ((cam+HR @ A(-.112, .020, -.110), HR @ A(.30, -.22, .9), (-.50, -.05, 1.0)), (cam+HR @ A(.062, -.075, -.130), HR @ A(-.20, -.10, 1), (.36, -.25, 1.0)))
     # arms and hands
     for i, (wr, hd, pole) in enumerate(arms):
-        sg, n = (-1, 1)[i], 'rl'[i]; wr = A(*wr); up = .03 if wr[2] > 1.4 else 0; S = body(A(sg*.168*slim, .012, 1.385+up)[None])[0]; E, Wr = elbow(S, wr if world else body(wr[None])[0], .275, .255, body(A(*pole)[None])[0]); a, f = unit(E-S), unit(Wr-E)
-        pts = [S+R @ A(-sg*.080, 0, .046), S+R @ A(-sg*.022, 0, .014), S+a*.055, S+a*.13, E-a*.035, E+f*.035, E+f*.15, Wr]; g = limb(pts, [.048, .066, .077, .073, .066, .064, .058, .047], np.cross(a, f) if np.linalg.norm(np.cross(a, f)) > .05 else A(1, 0, 0))
+        sg, n = (-1, 1)[i], 'rl'[i]; wr = A(*wr)
+        if tee and hd is None and pose != 'folded': wr, hd = A(sg*.196, -.085, .885), (-sg*.22, -.10, -1)   # no pockets in a T-shirt: the hand goes into those of the trousers
+        up = .03 if wr[2] > 1.4 else 0; S = body(A(sg*.168*slim, .012, 1.385+up)[None])[0]; E, Wr = elbow(S, wr if world else body(wr[None])[0], .275, .255, body(A(*pole)[None])[0]); a, f = unit(E-S), unit(Wr-E)
+        pts = [S+R @ A(-sg*.080, 0, .046), S+R @ A(-sg*.022, 0, .014), S+a*.055, S+a*.13, E-a*.035, E+f*.035, E+f*.15, Wr]; g = limb(pts, [.046, .062, .070, .065, .050, .046, .043, .030] if tee else [.048, .066, .077, .073, .066, .064, .058, .047], np.cross(a, f) if np.linalg.norm(np.cross(a, f)) > .05 else A(1, 0, 0))
         b.loft(f'arm_{n}', g, paint=sleeve or jacket, tip1=Wr-f*.012)
         if hd is None: continue
         d = unit(A(*hd)) if world else unit(R @ A(*hd)); side = unit(np.cross(d, f)) if np.linalg.norm(np.cross(d, f)) > .2 else A(1, 0, 0); c = np.cross(side, d); w = glove or skin_only(skin)
         b.loft(f'hand_{n}', limb([Wr-f*.02, Wr+d*.045, Wr+d*.095, Wr+d*.135+c*.012], [(.024, .027), (.022, .043), (.019, .041), (.016, .036)], side, 6, 1), paint=w, tip1=Wr+d*.150+c*.020)
     # head: everything on it shares its frame
-    r = np.array([head_ring(h[0], rise=h[5]) for h in HEAD[:None if hood_up else 12]]); b.loft('head', r, lambda q: on(q-np.c_[0*q[:, 0], relief(q, **(form or {})), 0*q[:, 0]]), skin, u=FACE_U, tip1=(0, .004, .228) if hood_up else None, dense=FACE_V)   # under a hat the top is never seen
+    r = np.array([head_ring(h[0], rise=h[5]) for h in HEAD[:None if closed else 12]]); b.loft('head', r, lambda q: on(q-np.c_[0*q[:, 0], relief(q, **(form or {})), 0*q[:, 0]]), skin, u=FACE_U, tip1=(0, .004, .228) if closed else None, dense=FACE_V)   # under a hat the top is never seen
     if hat and not hood_up:
         low, slack = head_ring(.146-(.062 if not long_hair else .052)*BACK**.8, .0055), A(0, .006, 0)   # knitted hat: follows the skull, cuff turned up, a little slack at the crown
         cap = [low, low*(1.035, 1.035, 1)+(0, 0, .010), head_ring(.146-.062*BACK**.8+.046, .0125)*(1, 1, 0)+(0, 0, 1)*(.146-.050*BACK**.8+.046)[:, None], head_ring(.198-.012*BACK, .0130, grow=1.02)+slack*.6, head_ring(.216, .0150, grow=1.06)+slack+(0, 0, .006), head_ring(.216, .004, grow=.62)+slack+(0, 0, .022)]
@@ -324,6 +352,9 @@ def build(pose='pockets', cut='jacket', slim=1., scale=1., head=1., look=(0, 0, 
         if peak:   # of a cap, over the forehead: a thin tongue, curved down at the sides
             o = lambda y, w, t, z: np.array([(w*np.cos(a), y, z-5*(w*np.cos(a))**2+t*np.sin(a)) for a in np.arange(8)/8*2*np.pi])[::-1]
             b.loft('pom', [o(-.070, .068, .006, .160), o(-.120, .062, .006, .156), o(-.150, .040, .005, .149)][::-1], on, peak, tip0=(0, -.158, .146))
+    if crop:   # hair: hairline above the forehead and the ears, down to the nape
+        line = .138-.084*BACK**.9; rise = lambda z, k: np.maximum(line+.012*k, z+0*PHI)
+        b.loft('hat', [head_ring(line, .0012), head_ring(rise(.100, 1), .0030+.004*BACK), head_ring(rise(.170, 2), .0060), head_ring(rise(.196, 2.5), .0110), head_ring(.216, .0120)+(0, 0, .004), head_ring(.216, .004, grow=.62)+(0, 0, .017)], on, crop, u=HEAD_U, tip1=(0, .008, .238))
     if hood_up:
         e = lambda y, w, h, c: ellipse(10, h, w, (0, y, c), (0, 0, 1), (1, 0, 0), 2.2); b.loft('extra', [e(-.040, .068, .092, .112), e(-.088, .083, .118, .112), e(-.060, .102, .138, .112), e(.030, .112, .150, .108), e(.105, .080, .118, .090)], on, hood, tip1=(0, .135, .075))
     elif hood: b.loft('extra', [ellipse(7, .045, .050, (-.105, .070, 1.500), (0, 1, 0), (0, 0, 1)), ellipse(7, .062, .070, (-.050, .100, 1.505), (0, 1, 0), (0, 0, 1)), ellipse(7, .062, .070, (.050, .100, 1.505), (0, 1, 0), (0, 0, 1)), ellipse(7, .045, .050, (.105, .070, 1.500), (0, 1, 0), (0, 0, 1))], body, hood, tip0=(-.125, .040, 1.500), tip1=(.125, .040, 1.500))
@@ -461,19 +492,69 @@ for n_, o_ in dict(   # the same mesh with another face and other clothes, for a
     timer=dict(sleeve=cloth((.12, .12, .14), .012), jacket=vest(ORANGE, cloth((.12, .12, .14), .009), **MARSHAL), legs=trousers((.24, .25, .28)), skin=someone(face, S3, eyes=HAZEL, brow=BROWN, beard=.50, moustache=.3, age=.3), hat=knit((.40, .41, .43), cuff=.055, pattern=melange(.10))),
     clerk=dict(sleeve=cloth((.15, .15, .17), .012), legs=trousers((.27, .30, .19), camo=((.15, .17, .12), (.23, .17, .12), (.38, .38, .25))), skin=someone(face, S2, brow=BROWN, beard=.15, age=.1), hat=knit((.24, .27, .17))),
     control=dict(sleeve=cloth((.11, .17, .33), .012), jacket=vest(ORANGE, cloth((.11, .17, .33), .008), **MARSHAL), legs=trousers(JEANS, .10), skin=someone(face, S4, brow=BROWN, beard=.30, glasses=True, age=.4), hat=knit((.11, .15, .28)))).items(): PEOPLE[n_+'2'] = PEOPLE[n_] | o_
+BROWN2, FAIR, WHITE, SAND, RED, SKY, DENIM = (.34, .25, .17), (.62, .48, .31), (.86, .86, .84), (.60, .53, .41), (.66, .11, .12), (.40, .58, .76), (.30, .38, .50)
+HAIR = dict(film=BROWN, hood=(.17, .125, .09), woman=BLOND, red=GREY, parka=BROWN2, child=FAIR, marshal=(.20, .15, .11), media=BROWN, senior=(.74, .73, .71), cup=BROWN, teen=FAIR, wave=BROWN2, big=(.34, .22, .14), radio=GREY, starter=BROWN, timer=BROWN, clerk=GREY, control=(.24, .18, .13), girl=BLOND, starter2=GREY, timer2=BROWN, clerk2=BROWN2, control2=BROWN)
+NO = dict(hat=None, pom=None, peak=None, hood=None, hood_up=False, scarf=None, sleeve=None)   # what stays in the wardrobe
+cap = lambda c, p=None: dict(hat=cloth(c, .003), peak=cloth(p or c, .001), crop=None)
+
+
+def summer(skin):
+    """Warm and dry: T-shirts, shorts or light trousers, trainers, a few baseball caps, bare hands."""
+    tee = lambda c, at=.20, **k: dict(cut='tee', jacket=cloth(c, .007), sleeve=bare(skin, cloth(c, .007), at), glove=skin, **k); short = lambda c, **k: dict(shorts=True, legs=lambda q, s, N: bare(skin, trousers(c), .47*s[:, 1].max())(q, s, N), **k)
+    duty = lambda under, front=(('SAFETY', .17, .17),), **k: tee(under) | dict(jacket=vest(ORANGE, cloth(under, .007), **(k or dict(front=front))))
+    grey, white = trainers((.42, .43, .45)), trainers(WHITE); d = dict(
+        film=tee((.16, .22, .36)) | short(SAND) | dict(shoes=white), hood=tee((.20, .20, .22)) | dict(legs=trousers(DENIM, .10), shoes=white), woman=tee(WHITE, .15, pose='joined') | dict(jacket=strapped(cloth(WHITE, .008), 'cross', (.26, .16, .10)), legs=trousers(DENIM, .08), shoes=white),
+        red=tee(RED) | dict(jacket=strapped(cloth(RED, .008), 'pack')) | short((.28, .29, .30)) | dict(shoes=grey) | cap((.14, .20, .36)), parka=tee(OLIVE) | dict(legs=trousers(SAND), shoes=grey), child=tee((.95, .74, .16)) | short((.18, .27, .44)) | dict(shoes=white) | cap((.16, .36, .66)),
+        senior=dict(cut='tee', pose='joined', jacket=cloth((.56, .66, .74), .008, True), sleeve=bare(skin, cloth((.56, .66, .74), .008), .24), glove=skin, legs=trousers(SAND), shoes=boots((.36, .27, .19))) | cap((.80, .77, .68)), cup=tee((.26, .50, .46), .14) | short(DENIM) | dict(shoes=white), teen=tee((.80, .80, .79)) | short((.15, .15, .17)) | dict(shoes=white),
+        wave=tee(WHITE) | dict(jacket=lambda q, s, N: (mix(cloth(WHITE, .007)(q, s, N)[0], (.80, .10, .15), soft(q[:, 2]-1.22, .006)), cloth(WHITE, .007)(q, s, N)[1])) | short(DENIM) | dict(shoes=grey), big=tee((.17, .17, .18)) | short((.34, .34, .25)) | dict(shoes=grey) | cap((.16, .16, .17)), girl=tee((.90, .52, .62), .14) | short(DENIM) | dict(shoes=trainers((.84, .50, .60))),
+        marshal=duty((.16, .17, .20), (('SAFETY', .17, .14), ('512', .62, .60))) | dict(legs=trousers(DARK), shoes=grey), media=tee((.24, .30, .42)) | dict(jacket=vest(LIME, cloth((.24, .30, .42), .007), (1.00, 1.11), (('MEDIA', .25, .17), ('132', .42, .58)), (('MEDIA', .6, .5),), (.16, .30, .14))) | short(SAND) | dict(shoes=grey) | cap((.20, .21, .23)),
+        radio=tee((.22, .23, .25)) | dict(jacket=vest(LIME, cloth((.22, .23, .25), .007), (1.00, 1.11), (('SAFETY', .17, .17),)), legs=trousers((.15, .16, .22)), shoes=grey) | cap((.85, .36, .08)),
+        starter=duty((.15, .155, .17), **MARSHAL) | dict(shoes=grey) | cap((.11, .11, .13)), timer=duty((.34, .09, .13), **MARSHAL) | dict(shoes=grey), clerk=duty((.20, .20, .22), **MARSHAL), control=duty((.13, .13, .15), **MARSHAL) | short((.20, .20, .22)) | dict(shoes=grey),
+        starter2=duty((.18, .24, .40), **MARSHAL) | short(SAND) | dict(shoes=grey) | cap((.45, .10, .11)), timer2=duty(WHITE, **MARSHAL) | dict(shoes=grey), clerk2=duty((.24, .27, .17), **MARSHAL) | cap((.27, .30, .19)), control2=duty((.20, .30, .48), **MARSHAL) | dict(legs=trousers(JEANS, .10), shoes=grey)); return d
+
+
+def autumn(skin):
+    """Cool or wet, also spring: light jackets and hoodies, long trousers, no winter hats, scarves or gloves."""
+    coat = lambda c, **k: dict(jacket=cloth(c, .008, True, pockets=True), sleeve=cloth(c, .010), glove=skin, **k); duty = lambda c, **k: dict(jacket=vest(ORANGE, cloth(c, .009), **(k or MARSHAL)), sleeve=cloth(c, .011), glove=skin); fleece = lambda c: dict(hood=cloth(c, .006), glove=skin); d = dict(
+        film=coat((.17, .25, .36)) | fleece((.17, .25, .36)), hood=coat((.24, .32, .27)) | fleece((.24, .32, .27)) | dict(hood_up=True), woman=coat((.62, .50, .36)) | dict(jacket=strapped(cloth((.62, .50, .36), .006, True), 'cross', (.26, .16, .10)), legs=trousers(JEANS, .08)), red=coat((.56, .12, .12)) | dict(jacket=strapped(cloth((.56, .12, .12), .008, True), 'pack')) | cap((.20, .21, .23)),
+        parka=coat(OLIVE) | dict(cut='jacket'), child=coat((.90, .68, .14)) | fleece((.90, .68, .14)), senior=coat((.42, .38, .31)) | cap((.30, .28, .25)), cup=coat((.20, .40, .40)), teen=coat((.44, .45, .47)) | fleece((.44, .45, .47)) | dict(hood_up=True), wave=coat((.20, .22, .26)) | dict(jacket=lambda q, s, N: (mix(cloth((.20, .22, .26), .008, True)(q, s, N)[0], (.74, .10, .13), soft(1.26-q[:, 2], .006)), cloth((.20, .22, .26), .008, True)(q, s, N)[1])),
+        big=coat((.26, .30, .24)) | fleece((.26, .30, .24)) | cap((.16, .16, .17)), girl=coat((.78, .36, .50)) | fleece((.78, .36, .50)), marshal=duty((.15, .16, .18), front=(('SAFETY', .17, .14), ('512', .62, .60))), media=coat((.20, .26, .36)) | dict(jacket=vest(LIME, cloth((.20, .26, .36), .008), (1.00, 1.11), (('MEDIA', .25, .17), ('132', .42, .58)), (('MEDIA', .6, .5),), (.16, .30, .14))) | cap((.20, .21, .23)),
+        radio=coat(CHAR) | dict(jacket=vest(LIME, cloth(CHAR, .008), (1.00, 1.11), (('SAFETY', .17, .17),))) | cap((.85, .36, .08)), starter=duty((.15, .155, .17)) | cap((.11, .11, .13)), timer=duty((.34, .09, .13)), clerk=duty((.20, .20, .22)) | dict(sleeve=RACING), control=duty((.14, .145, .16)) | dict(sleeve=RACING),
+        starter2=duty((.10, .14, .26)) | cap((.45, .10, .11)), timer2=duty((.20, .21, .24)), clerk2=duty((.15, .15, .17)) | cap((.27, .30, .19)), control2=duty((.11, .17, .33))); return d
+
+
+CLOTHES = dict(summer=summer, autumn=autumn)
+
+
 def save(name, out, P, UV, F, k):
     uv = UV/(W, H)*(1, -1)+(0, 1); v = P[F]*k; flat = np.linalg.norm(np.cross(v[:, 1]-v[:, 0], v[:, 2]-v[:, 0]), axis=1) < 1e-8; F, v = F[~flat], v[~flat]
     assert np.isfinite(v).all() and uv.min() >= 0 and uv.max() <= 1 and -.01 < v[..., 2].min() < .01 and .9 < v[..., 2].max() < 2.1, name
     np.savez_compressed(os.path.join(out, f'person_{name}.npz'), v=v.astype('float32'), uv=uv[F].astype('float32'), color=np.ones_like(v, 'float32'), boxes=np.zeros((0, 6))); print(f'{name}: {len(v)} triangles, {v[..., 2].max():.2f} m')
 
 
-def make(name, out, far_only=False):
+def head_uv(b): return next(uv for (i, g), uv in ((x, b.UV[x[0]]) for x in b.grid.items()) if g[0] == 'head')
+
+
+def dress(name, season):
+    """The person in other clothes: (Person, scale, function that puts the shipped face on the drawn texture)."""
+    k = PEOPLE[name]; old, _ = build(**k); x, y, w, h = PANEL['head']; part = lambda im: im[y:y+h, x:x+w]; was = part(shade(old, sum(map(ord, name)))[3])
+    face_ = part(np.asarray(Image.open(os.path.join(SRC, f'person_{name}.png')).convert('RGB'))/255.); cheek = np.s_[62:194]; ratio = [np.median(a[24:118][:, cheek], (0, 1)) for a in (face_, was)]; tint = ratio[0]/ratio[1]   # the shipped faces were refined by hand: bare arms take their tone
+    tone = lambda q, s, N: None; tone.skin = tuple((A(*k['skin'].skin)*tint).clip(0, 1)); skin = skin_only(tone); skin.tone = tone.skin; look = A(*skin.tone)
+    b, scale = build(**k | NO | dict(closed=k.get('hood_up', False), skin=neck(k['skin']), crop=short_hair(HAIR[name], skin.tone)) | CLOTHES[season](skin)[name]); assert np.allclose(head_uv(b), head_uv(old)), f'{name}: the face would slide'
+    def finish(im):
+        new = part(im); blur = lambda a: gaussian_filter(a, (5, 5, 0)); low = np.clip((np.arange(h)-192)/22, 0, 1)[:, None, None]; new[:] = ((face_*(blur(new)/blur(was)).clip(.75, 1.9))*(1-low)+new.mean(2, keepdims=True)*look/look.mean()*low).clip(0, 1); return im   # same face, new light; the neck is drawn
+    return b, scale, finish
+
+
+def make(name, out, far_only=False, season='winter'):
     if name not in PEOPLE: raise SystemExit(f'person {name}: use one of {tuple(PEOPLE)}')
-    b, k = build(**PEOPLE[name]); save(name+'_far', out, *light(b, FAR), k)
+    b, k, finish = dress(name, season) if season in CLOTHES else (*build(**PEOPLE[name]), lambda im: im); file = name+f'_{season}'*(season in CLOTHES); png = os.path.join(out, f'person_{file}.png')
+    if not far_only and file == name and os.path.isfile(png): raise SystemExit(f'{png} exists and may be refined by hand: use --out FOLDER')
+    save(file+'_far', out, *light(b, FAR), k)
     if far_only: return
-    P, UV, F, im = shade(b, sum(map(ord, name))); save(name, out, P, UV, F, k); Image.fromarray((im*255+.5).astype('uint8')).save(os.path.join(out, f'person_{name}.png'), optimize=True)
+    P, UV, F, im = shade(b, sum(map(ord, name))); save(file, out, P, UV, F, k); Image.fromarray((finish(im)*255+.5).astype('uint8')).save(png, optimize=True)
 
 
 if __name__ == '__main__':
-    ap = argparse.ArgumentParser(prog='rbr_people.py'); ap.add_argument('--only', nargs='*'); ap.add_argument('--far-only', action='store_true', help='only the light versions, a few seconds'); ap.add_argument('--out', default=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'assets', 'objects')); a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
-    for name in a.only or PEOPLE: make(name, a.out, a.far_only)
+    ap = argparse.ArgumentParser(prog='rbr_people.py'); ap.add_argument('--only', nargs='*'); ap.add_argument('--far-only', action='store_true', help='only the light versions, a few seconds'); ap.add_argument('--out', default=SRC); ap.add_argument('--season', choices=('winter', *CLOTHES), default='winter'); a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
+    for name in a.only or PEOPLE: make(name, a.out, a.far_only, a.season)

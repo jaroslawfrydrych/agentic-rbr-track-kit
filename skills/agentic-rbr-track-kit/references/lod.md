@@ -29,7 +29,7 @@ The distances come from the [exporter features](https://richardburnsrally.github
 | Grass | tufts beside the road only | ground texture only | ground texture only |
 | Buildings | real outline, windows and doors in the texture, separate deep parts | box with a facade texture | plain shape in the Super Bowl |
 | Lamps, masts | geometry, collision shape | same mesh, material `ANY` | Super Bowl |
-| People | full figure | the light figure: `A.person(..., far=True)`, 280-300 triangles [measured] | none |
+| People | full figure, only up to 5 m from the driving line [user decision] | the light figure from 5 m on, about 300 triangles [measured]; `A.person` chooses it by itself | none |
 | Vehicles | the hero ones in detail | 700-900 triangles, one atlas each | flat shape or none |
 
 Ground zones in detail: [mesh.md](mesh.md). The metres above are [guess]; the ground numbers are from the reference project [measured].

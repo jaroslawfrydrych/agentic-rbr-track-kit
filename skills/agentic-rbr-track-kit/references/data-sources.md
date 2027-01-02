@@ -27,6 +27,7 @@ What to collect, where to look, and what you may do with it. Record every file i
 | Trees, lamps, poles | city map or orthophoto | LiDAR for height |
 | Bumps, repairs | onboard video, photos, the user | LiDAR |
 | Tyres, tape, start, finish | onboard video, road book | the user |
+| Spectators: places, clothes, flags, safety marshals | onboard video, photos, trackside films | the user |
 | Distant hills | coarse DEM | - |
 
 - LiDAR noise is about 5 cm per point on one site. Do not carry it into the road mesh.

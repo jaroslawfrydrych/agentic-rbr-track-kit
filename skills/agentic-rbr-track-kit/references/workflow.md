@@ -90,7 +90,8 @@ To see the pipeline run without any data, use `scripts/rbr_demo.py` with a new f
    - onboard video, best from several separate runs with a camera fixed to the car;
    - close photos of surfaces, edges, gates, buildings, stage furniture;
    - where bumps, holes and repairs are, and what has changed since;
-   - season and weather.
+   - season and weather, and how the people in the material are dressed;
+   - spectators, flags and safety marshals: where the onboards and photos show them ("People" in [course-objects.md](course-objects.md)).
 2. Collect public data yourself: orthophoto and LiDAR closest to the target date, road edges, building models. Helpers: `rbr_wms_tiles`, `rbr_lidar_find`, `rbr_ortho_reproject`.
 3. Read CRS and height system from **each** file; never assume them.
 4. Check year and route version of every video and photo. One venue is often used in several layouts.
@@ -197,9 +198,9 @@ Run the methods in [pitfalls.md](pitfalls.md), "Review and checks". List first, 
 **Goal:** a place that looks used.
 
 1. Moving grass and bushes near the road; see "Plants" in [look.md](look.md).
-2. Spectators, if wanted: own or clearly licensed models. Take positions from the onboard; a tape alone does not prove that people stood there. Set a minimum distance from the line and show the user the plan from above.
+2. Spectators, if wanted: the bundled people or other clearly licensed models. Take positions from the onboard; a tape alone does not prove that people stood there. Clothes, flags, safety marshals and the 5 m rule for full figures: "People" in [course-objects.md](course-objects.md). Set a minimum distance from the line and show the user the plan from above.
 3. Dirt and gravel pulled onto the road where cars cut corners, only with evidence from photos or the user.
-4. The standard event set, on every stage: boards, tent and marshals at time control, start and STOP, banners, tyre marks, a white E46 in the queue, feather flags, a national flag in each group of spectators, birds ([course-objects.md](course-objects.md), "Standard event set"). On a stage that already exists, list what is missing and ask before you add or move anything.
+4. The standard event set, on every stage: boards, tent and marshals at time control, start and STOP, banners, tyre marks, a white E46 in the queue, feather flags, a national flag in some groups of spectators, birds ([course-objects.md](course-objects.md), "Standard event set"). On a stage that already exists, list what is missing and ask before you add or move anything.
 5. Finishing checklist. These are proposals from one project's review, not proven recipes. Go through them with the user, one small step at a time:
    - **Short cuts:** find where leaving the road saves time ("Leak check" in [pitfalls.md](pitfalls.md)). Block it with something that really stood there, or agree the change on a plan first. Pavements and grass need a physics material with the right grip.
    - **Kerbs and corners:** sand and dirt along the kerbs through blending.
