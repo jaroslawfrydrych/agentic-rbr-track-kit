@@ -71,9 +71,9 @@ The RBR Shader does not compute sunlight on your geometry. Light and shade must 
 
 In the preview code of the add-on the shine depends on the sun and on the view, not on the headlights [code]. The world setting `specular_alpha` scales it. If headlights overexpose the road, try less gloss and darker textures first [unverified].
 
-**Normal maps.** RBRHUD 0.5.0.23 and later (RallySimFans plugin v76, 2026-12-13) reads an optional `<texture>_normal.dds`, according to its changelog. Plain RBR ignores it and exporter 1.0.0-rc.8 does not write it, so it has to be added again after every export. The channel layout, DDS format and folder are not known here. Do not guess them; find the author's instructions first. Not tested.
+**Normal maps.** RBRHUD 0.5.0.23 and later reads an optional `<texture>_normal.dds`. Plain RBR ignores it and exporter 1.0.0-rc.8 does not write it. `rbr_normals.py` adds the maps after every export; format, settings and the test are in [normal-maps.md](normal-maps.md).
 
-The F4 editor of RBRHUD (Tools / TrackSettingsEditor) lists `normal_strength`, `gloss_strength`, `vcol_strength` and `normal_sun_fraction`. Their ranges are not documented; the changelog names a file `docs/stage-normal-maps-authoring.md` that we did not find online [unverified].
+The F4 editor of RBRHUD (Tools / TrackSettingsEditor) lists `normal_strength`, `gloss_strength`, `vcol_strength` and `normal_sun_fraction`. They are global for the stage and their ranges are not documented [unverified].
 
 ## 3. Physical materials (grip)
 

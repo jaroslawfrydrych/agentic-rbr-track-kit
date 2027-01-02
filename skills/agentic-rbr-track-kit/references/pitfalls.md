@@ -123,6 +123,9 @@ Method: make the **whole list of differences** first, in `docs/REVIEW.md`; then 
 - Railings, walls and drops at bridges: "Small bridges and culverts" in [mesh.md](mesh.md).
 
 ## Vehicles and packages
+
+- Normal maps are lost at every export and every `rbr_characters` run. Add them last, just before the zip ([normal-maps.md](normal-maps.md)).
+- A normal map with inverted green looks right in daylight and along one direction of the road. Test at night with headlights in two directions at right angles [game].
 - Build parked and background cars as simple models. A photo stretched over a box looks wrong from every other side. Ready ones: "Bundled objects" in [course-objects.md](course-objects.md).
 - A parked car is static: one or two `METAL_BARRIER` boxes. The whole car stands on one surface, clear of the driven line, not half on a kerb.
 - On a rally car's door sticker the number sits at the end nearer the front of the car: left on the left side, right on the right side. Never mirror the text.

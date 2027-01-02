@@ -4,7 +4,7 @@ The exporter writes neither character animations nor full pacenotes for every ne
 
 The formats below were read from finished stages [code]. Animated marshals at the start and STOP were seen in the game [game]. Everything else here is unverified in the game.
 
-Order after every export: `rbr_weather`, `rbr_pacenotes`, `rbr_characters IN OUT`, `rbr_zip X.Y.Z --from <parent folder of OUT>`. `rbr_pacenotes` without `--to` takes the newest `.dls` under `model/export`, which may be the copy with people, so run it before `rbr_characters` or name the folder.
+Order after every export: `rbr_weather`, `rbr_pacenotes`, `rbr_characters IN OUT`, `rbr_normals OUT` if you use [normal maps](normal-maps.md), `rbr_zip X.Y.Z --from <parent folder of OUT>`. `rbr_pacenotes` without `--to` takes the newest `.dls` under `model/export`, which may be the copy with people, so run it before `rbr_characters` or name the folder.
 
 ## Rules
 

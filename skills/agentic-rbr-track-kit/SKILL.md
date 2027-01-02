@@ -41,6 +41,7 @@ If `stage.json` exists: read `docs/STAGE.md`, `docs/GAPS.md` and the latest entr
 | Animated characters, pacenotes, replay cameras: added after the export | [post-export.md](references/post-export.md) |
 | City, countryside, tarmac, gravel, snow | [environments.md](references/environments.md) |
 | Materials, physics, driveline, collisions, export, in-game test | [exporter.md](references/exporter.md) |
+| Relief on the road in headlights and low sun (RBRHUD normal maps) | [normal-maps.md](references/normal-maps.md) |
 | Waving flags, feather flags, birds on the road, smoke | [effects.md](references/effects.md) |
 | Baking shadows (last step) | [shadows.md](references/shadows.md) |
 | Official sample stages and how to learn from them | [samples.md](references/samples.md) |

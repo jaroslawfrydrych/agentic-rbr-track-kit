@@ -80,6 +80,7 @@ What each script does, which files connect them, and how to write a script for o
 | `rbr_pacenote_draft` | first draft of the pacenotes from the angles of the driving line; `--pack` = numbers of your codriver pack, `--place CALL E N` = gate, bridge | `model/line.npz`, `model/classes.npz` | `model/pacenotes_draft.ini` or `--out` | Python |
 | `rbr_characters` | add the game's animated people and birds to a copy of a finished export; `--places` checks the places and shows where the crew tables fit | finished export, `line.npz`, `mesh.npz`, `sources/route/characters.csv` if present, `collision_objects.npz`, `objects_*.npz` | new stage folder | Python |
 | `rbr_zip` | pack the full export for the game PC; `--from FOLDER` packs another copy, such as the one with people | `model/export/stage` | `model/export/*_v<version>.zip` | Python |
+| `rbr_normals` | optional: normal maps for the road textures, added to the finished export for players with RBRHUD; `--png FOLDER` only shows them, see [normal-maps.md](normal-maps.md) | finished export, `model/textures/`, `normal_maps` in `stage.json` | the same `track-*_textures.rbz` with the maps | Python |
 | `rbr_install` | replace an installed stage, all or nothing, with rollback; ask the user first | NEW.zip, OLD.zip, stage folder in the game | swapped files; the old version is kept beside them | Python (standard library) |
 | `rbr_build` | run a list of steps; `--list`, `--init` | `tools/build.json` | what the steps write, `model/build_logs/` | Python, starts Blender itself |
 | `rbr_preview` | 3D preview in the web browser: notes, grip painting, pacenotes, build buttons; see below | `stage.json`, a copy of `stage.blend`, the last export, `model/grip.json` | `notes/*.md`, `notes/images/`, `sources/route/grip_paint.json`, `pacenotes/*.ini`, `tools/preview/` | Python, Node.js 20+, Blender |
@@ -184,6 +185,7 @@ Optional settings of `stage.json` for the tools after the scene:
 - `preview`: layers of the 3D preview for a scene with its own names. Objects win over collections, the first match counts. A wrong layer name prints the list.
 - `weather`: only for `rbr_weather --all-weathers`: fog start and end in metres for a weather, colour factors for a time of day (`m`, `n`, `e`, `night`).
 - `package`: what `rbr_zip` adds to the copy in the zip. `{version}` in the readme is replaced. `tracks` are values for `Tracks<ID>.ini`.
+- `normal_maps`: folder of the pictures and settings of each road texture for `rbr_normals`; `{}` is enough for the textures of the kit. Keys: [normal-maps.md](normal-maps.md).
 
 Default surface classes: `grass`, `asphalt`, `concrete`, `paving`, `pavement`, `gravel`, `dirt`. Add or change one in `stage.json`. An entry replaces the whole class, so always give all three keys, with a code that no other class uses:
 
@@ -289,7 +291,8 @@ thin_tufts('tufts_', line['P']); merge_materials()
 | `materials.json` | scene, shadows |
 | the picture of a ground texture | `rbr_grip`, scene, shadows, export |
 | `grip_paint.json` | `rbr_grip`, scene, shadows, export (tasks `scene`, then `export`) |
-| pacenotes only | `rbr_pacenotes`; then `rbr_characters` again if you use it |
+| pacenotes only | `rbr_pacenotes`; then `rbr_characters` and `rbr_normals` again if you use them |
+| `normal_maps` in `stage.json` | `rbr_normals` |
 | the picture of another texture | export; the scene too if transparency was added or removed |
 | `physical` or `grip` names in `stage.json` | `rbr_grip`, `rbr_surface`, scene, shadows, export |
 | weather in `scene_extra.py` | scene, shadows, export |
