@@ -66,7 +66,7 @@ export async function load(anisotropy, progress, redraw) {
     if (g.t1) {
       attr('uv', Float32Array, 2); if (g.t2) attr('uv2', Float32Array, 2); attr('tint', Uint8Array, 4, true)
       const alpha = data.textures[g.t1].alpha
-      mat = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: { ...FOG, t1: { value: texture(g.t1) }, t2: { value: g.t2 ? texture(g.t2) : null } }, defines: { ...(g.t2 && { TWO: 1 }), ...(alpha && { ALPHA: 1 }) }, side: THREE.DoubleSide, alphaToCoverage: alpha })
+      mat = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: { ...FOG, t1: { value: texture(g.t1) }, t2: { value: g.t2 ? texture(g.t2) : null } }, defines: { ...(g.t2 && { TWO: 1 }), ...(alpha && { ALPHA: 1 }) }, side: data.textures[g.t1].one_sided ? THREE.FrontSide : THREE.DoubleSide, alphaToCoverage: alpha })
       if (g.layer === 'lines') Object.assign(mat, { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 })
     } else mat = g.layer.startsWith('col_') || g.layer === 'brake_wall' || g.layer === 'clipping' ? solid(COLORS[g.layer], 0.45) : solid(g.layer === 'tapes' ? '#e2432f' : COLORS[g.layer] ?? '#8a8f96', 1)
     const m = new THREE.Mesh(bg, mat); m.frustumCulled = false; m.matrixAutoUpdate = false; if (mat.transparent) m.renderOrder = 5
@@ -106,7 +106,7 @@ export async function load(anisotropy, progress, redraw) {
   const treeNear = (x, y, range) => symbols.visible ? trees.reduce((n, d) => { const q = Math.hypot(d.p[0] - x, d.p[1] - y); return q < n.q ? { q, d } : n }, { q: range }).d : null
 
   const matHighlight = Object.assign(solid('#ffd21f', 0.6), { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })
-  const yellow = (mat) => { const { TWO, ALPHA } = mat.defines; return new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: mat.uniforms, defines: { HIGHLIGHT: 1, ...(TWO && { TWO }), ...(ALPHA && { ALPHA }) }, side: THREE.DoubleSide, alphaToCoverage: !!ALPHA, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }) }
+  const yellow = (mat) => { const { TWO, ALPHA } = mat.defines; return new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: mat.uniforms, defines: { HIGHLIGHT: 1, ...(TWO && { TWO }), ...(ALPHA && { ALPHA }) }, side: mat.side, alphaToCoverage: !!ALPHA, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }) }
   let highlighted = []
   function highlight(ob) {
     for (const m of highlighted) { scene.remove(m); m.geometry.dispose(); if (m.material !== matHighlight) m.material.dispose() }

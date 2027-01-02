@@ -24,7 +24,7 @@ Default for a stage you generate [user decision]. A place the user names, or one
 | Feather flags | at the start, at the finish and at spectator zones; elsewhere only where the reference material shows them |
 | Birds | on the road. Ask the user where. No answer: one flock in each of 2 different open spaces that the route crosses, such as a square, a yard or a wide junction, on the driven line |
 
-- Write every place you chose yourself into `docs/DECISIONS.md` as "kit default" and show it on the plan from above.
+- Write every place you chose yourself into a change in `knowledge/changes/` as "kit default" and show it on the plan from above.
 - On a stage that already exists propose the missing ones; do not add or move them without asking.
 - No open space on the route: tell the user and ask, do not put the birds in a narrow road.
 
@@ -44,11 +44,13 @@ Offset of a vertex = `sin(frequency * time + phase) * amplitude * 0.075 m` [read
 ```python
 import rbr_effects as X
 X.feather_flag('motodesk', [(x, y, z, rot)])     # texture model/textures/flag_motodesk.png
+X.feather_flag('logo', [(x, y, z, rot)], back='logo_back')     # the back gets its own texture, flag_logo_back.png
 X.hand_flag('poland', [(x, y, z, rot)], low=1.8, length=1.1, amplitude=2.5)   # in a raised hand, see below
 ```
 
 - Run it before `rbr_shadows`. Objects go to the collection `effects`; give that collection a class in `stage.json`, for example `"effects": "props"`.
-- `rot` in radians: the cloth goes from the pole towards local +X. A print reads correctly for a viewer who sees the cloth to the **right** of the pole: +90 degrees when they look west, -90 when they look east. From behind it is mirrored, like on a real flag.
+- `rot` in radians: the cloth goes from the pole towards local +X. A print reads correctly for a viewer who sees the cloth to the **right** of the pole: +90 degrees when they look west, -90 when they look east. From behind it is mirrored, like on a real flag, unless you give `back`.
+- **Readable from both sides** (`back`, feather flags only): draw the back picture on the same layout as the front (pole, seams and folds in the same place) and mirror only the print. Do not mirror the UV: the back uses the UV of the front. The back is a second cloth in the same place with reversed triangles, the same colour and the same sway. Each cloth has a material of its own with backface culling on, which the exporter passes on for Object Blocks [read in the add-on code], so only one of the two is drawn from any side [seen in Blender renders, not tested in the game]. A two-sided material here would flicker. The pole, the foot and the collision stay single; the cloth has twice the triangles (420 instead of 210). `tests/test_flag_back.py` in the repository of the kit checks the two cloths.
 - Feather flag: about 3.7 m high, cloth 0.75 m wide [eyeballed from photos and loading screens], with a soft collision at the pole. Keep hedges and tree crowns out of the space the cloth sweeps.
 - Hand flag: cloth 1.04 x 0.65 m (8:5), no collision. At most one flag per group of spectators, and not in every group, looks more natural than a flag for everyone [user decision, one stage]. Place it on the side where the cloth does not cover the spectator's own face.
 - **Put the flag in a hand.** A flag 0.3 m beside a person hung in the air in renders. Use the bundled person `wave`: the top of the raised hand is at local (-0.35, -0.15, 1.94) m, the same in the `far` version and in every season [measured]. Multiply by the scale of the person, turn by their `rot`, add their position: that is `x`, `y` and the height `h` of the hand. Then `z = h - 0.06 - low`, with the values of the example above [looked right in renders of one stage, not tested in the game]. Look at every flag from close up after you move spectators.
@@ -81,5 +83,5 @@ The exporter has no smoke emitter [read from its documentation]. It offers the s
 
 1. Do the flags move, and do the cloth and the stick stay joined?
 2. Which of the three amplitudes looks right from the car at speed?
-3. Is the cloth visible from both sides and free of dark edges?
+3. Is the cloth visible from both sides and free of dark edges? With `back`: does each side show its own print, without flicker, and do both sides move as one cloth?
 4. Do the birds sit on the road, and do they leave before the car reaches them? What is there on the second lap?

@@ -27,11 +27,15 @@ def _material(key, tex, **k): return bpy.data.materials.get(key) or lib.material
 def pole_x(z): t = np.clip((np.asarray(z, float)-BEND)/(TOP-BEND), 0, 1); return WIDTH*(1-np.sqrt(np.maximum(1-t*t, 0)))   # quarter of an ellipse
 
 
-def feather_flag(logo, places, amplitude=AMPLITUDE, frequency=FREQUENCY, collision=True, rows=18, cols=6):
+def feather_flag(logo, places, amplitude=AMPLITUDE, frequency=FREQUENCY, collision=True, rows=18, cols=6, back=None):
     """Feather flags about 3.7 m high at places (x, y, z, rot); cloth from the pole towards local +X, print on both sides (mirrored at the back, like real ones).
+    back: NAME of a second texture flag_NAME.png for the back, for a print that reads correctly from both sides. Same layout as the front (pole, seams and folds in the same place), only the print itself mirrored, because the back uses the same UV.
+    The back is a second cloth with reversed triangles in the same place. Both cloths get a material of their own with backface culling, so only one of them is drawn and they do not flicker.
     The exporter's preview moves sway along world X only. So the cloth should lie along world Y (rot near +-90 degrees): there it flaps, along X it would only stretch. Farther than 45 degrees from that is an error.
     Every flag gets its own mesh, so that no two move together."""
-    out = []; cloth_and_pole = [_material('fx_flag_'+logo, 'flag_'+logo, type='OBJECT_BLOCK', block='BOTH', sway=True), A.material(None, False)]
+    out = []; cloth = lambda key, tex: _material(key, 'flag_'+tex, type='OBJECT_BLOCK', block='BOTH', sway=True); pole = A.material(None, False); mats = [cloth('fx_flag_'+logo, logo), pole]
+    if back:   # names of their own: the same logo may also hang somewhere as a two-sided flag
+        mats = [cloth(f'fx_flag_{logo}_one_sided', logo), pole, cloth(f'fx_flag_{back}_one_sided', back)]; mats[0].use_backface_culling = mats[2].use_backface_culling = True
     for n, (x, y, z, rot) in enumerate(places):
         if abs(np.sin(rot)) < .7: raise SystemExit(f'feather_flag {logo} {n}: rot {np.degrees(rot):.0f} deg; the cloth must lie within 45 deg of world Y, or it stretches instead of flapping')
         v, u = np.meshgrid(np.linspace(0, 1, rows+1)**.8, np.linspace(0, 1, cols+1), indexing='ij'); h = LOW+v*(TOP-LOW); left = pole_x(h); X = left+u*(WIDTH-left); H = h+.22*u*(1-v)   # slanted lower edge
@@ -39,9 +43,11 @@ def feather_flag(logo, places, amplitude=AMPLITUDE, frequency=FREQUENCY, collisi
         F = np.r_[np.c_[a, b, c], np.c_[a, c, d]]; F = F[np.linalg.norm(np.cross(V[F[:, 1]]-V[F[:, 0]], V[F[:, 2]]-V[F[:, 0]]), axis=1) > 1e-7]   # no empty triangles at the tip
         away = (X-left).ravel()/WIDTH; s = np.c_[amplitude*away**1.3, np.full(len(V), frequency*(1+.06*np.sin(7*n))), -4.5*away-1.3*V[:, 2]+2.1*n]; uv = np.c_[V[:, 0]/WIDTH, (V[:, 2]-LOW)/(TOP-LOW)][F]
         shade = np.repeat(np.full(len(F), .93*lib.MAX_WHITE)[:, None], 9, 1).reshape(-1, 3, 3); uv = uv*[.98, .996]+[.01, .002]
+        mat = np.zeros(len(F), int)
+        if back: V, F, s, mat = np.r_[V, V], np.r_[F, F[:, ::-1]+len(V)], np.r_[s, s], np.r_[mat, mat+2]; uv, shade = (np.r_[q, q[:, ::-1]] for q in (uv, shade))   # vertices of its own: Blender does not keep two faces on the same ones
         Z = np.r_[0, 1.5, BEND, np.linspace(BEND, TOP-.01, 7)[1:]]; p = A.tube([(pole_x(q)-.012, 0, q) for q in Z], .013, A.DARK, 5)+A.slab(-.2, .2, -.2, .2, -.03, .05, A.BLACK)
         W = np.array([f[0] for f in p], float).reshape(-1, 3); G = np.arange(len(W)).reshape(-1, 4)[:, [0, 1, 2, 0, 2, 3]].reshape(-1, 3); c = np.repeat([f[1] for f in p], 2, 0)*lib.RAMP(lib.normals(W, G))[:, None]   # pole and foot: same mesh, no sway
-        me = lib.mesh(f'feather_flag_{logo}_{n}', np.r_[V, W], np.r_[F, G+len(V)], cloth_and_pole, np.r_[np.zeros(len(F), int), np.ones(len(G), int)], np.r_[uv, np.zeros((len(G), 3, 2))+.5],
+        me = lib.mesh(f'feather_flag_{logo}_{n}', np.r_[V, W], np.r_[F, G+len(V)], mats, np.r_[mat, np.ones(len(G), int)], np.r_[uv, np.zeros((len(G), 3, 2))+.5],
                       color=np.r_[shade, np.repeat(np.minimum(c, lib.MAX_WHITE)[:, None], 3, 1)], sway=np.r_[s, np.zeros((len(W), 3))]); out.append(lib.add_object(me.name, me, (x, y, z), rot, coll='effects'))
         if collision: lib.soft_collision(f'feather_flag_{logo}_{n}', x, y, z, .12, 2.)
     return out

@@ -38,7 +38,7 @@ def skin_of(R, k, tip0, tip1):
 
 
 class Person:
-    def __init__(s): s.P, s.Q, s.S, s.UV, s.F, s.part, s.grid, s.n = [], [], [], [], [], [], {}, 0
+    def __init__(s): s.P, s.Q, s.S, s.UV, s.F, s.part, s.grid, s.n, s.brim = [], [], [], [], [], [], {}, 0, None
 
     def loft(s, panel, rings, at=lambda p: p, paint=None, u=None, tip0=None, tip1=None, dense=None):
         """rings: (R, k, 3) points, counter-clockwise around the direction of the loft. at: local -> posed. tip0, tip1: closing points. The local point is kept for painting. dense: weight of every step in the texture."""
@@ -159,12 +159,15 @@ def fingerless(skin, c=(.10, .10, .11)): return lambda q, s, N: (mix(skin_only(s
 def flesh(c): return lambda q, s, N: (A(*c)*(1+.05*N(s[:, 0]*25, s[:, 1]*25, 2))[:, None], np.zeros(len(q)))   # arms and calves
 
 
-def short_hair(c, skin):
-    """Hair of a bare head. Skin below an irregular hairline: over the forehead, back at the temples, down in front of the ears."""
+def hairline(a, long=False): return np.interp(a, (0, .5, .70, .85, 1.02, 1.15, 1.35, 1.6, 1.8, 2.2, np.pi), (.173, .172, .158, .128, .095, .080, .070, .065, .055, .046, .040) if long else (.173, .175, .172, .168, .145, .105, .088, .088, .060, .046, .040))   # height at an angle from the front: forehead, temple, in front of the ear, above it, nape
+
+
+def short_hair(c):
+    """Hair of a bare head, for its mesh and for the edge drawn on the skin. Strands run out from a whorl at the back of the crown."""
     def g(q, s, N):
-        a = abs(np.arctan2(q[:, 0], -q[:, 1])); line = np.interp(a, (0, .5, .85, 1.1, 1.35), (.160, .163, .160, .134, .05)); strand = N(s[:, 0]*190, s[:, 1]*14, 3); m = soft(line-q[:, 2]+.006*N(s[:, 0]*160, s[:, 1]*20, 2), .009)
-        k = A(*c)*(1+.20*strand+.10*N(s[:, 0]*22, s[:, 1]*9, 2))[:, None]; return A(*skin)*(1-m[:, None])+k*m[:, None], .0012*strand*m
-    return g
+        x, y = q[:, 0], q[:, 1]-.035; a = np.arctan2(x, -y)/(2*np.pi)*256; l = np.hypot(x, y)*9-q[:, 2]*9   # 256: the noise closes around the head
+        k = .10*N(a*1.6+1.5*N(l*.5, a/8, 1), l, 3)+.05*N(a/4, l*.6, 2); return A(*c)*(1+k)[:, None], .0005*k/.09
+    g.colour = c; return g
 
 
 def bare(skin, f, at): return lambda q, s, N: [c+(k-c)*(m if k.ndim == 1 else m[:, None]) for m in [soft(s[:, 1]-at, .005)] for c, k in zip(flesh(skin.tone)(q, s, N), f(q, s, N))]   # cloth f down to `at` metres from the start of the limb, skin below
@@ -343,7 +346,7 @@ def build(pose='pockets', cut='jacket', slim=1., scale=1., head=1., look=(0, 0, 
         d = unit(A(*hd)) if world else unit(R @ A(*hd)); side = unit(np.cross(d, f)) if np.linalg.norm(np.cross(d, f)) > .2 else A(1, 0, 0); c = np.cross(side, d); w = glove or skin_only(skin)
         b.loft(f'hand_{n}', limb([Wr-f*.02, Wr+d*.045, Wr+d*.095, Wr+d*.135+c*.012], [(.024, .027), (.022, .043), (.019, .041), (.016, .036)], side, 6, 1), paint=w, tip1=Wr+d*.150+c*.020)
     # head: everything on it shares its frame
-    r = np.array([head_ring(h[0], rise=h[5]) for h in HEAD[:None if closed else 12]]); b.loft('head', r, lambda q: on(q-np.c_[0*q[:, 0], relief(q, **(form or {})), 0*q[:, 0]]), skin, u=FACE_U, tip1=(0, .004, .228) if closed else None, dense=FACE_V)   # under a hat the top is never seen
+    r = np.array([head_ring(h[0], rise=h[5]) for h in HEAD[:None if closed else 13 if crop else 12]]); b.loft('head', r, lambda q: on(q-np.c_[0*q[:, 0], relief(q, **(form or {})), 0*q[:, 0]]), skin, u=FACE_U, tip1=(0, .004, .228) if closed else None, dense=FACE_V)   # under a hat the top is never seen
     if hat and not hood_up:
         low, slack = head_ring(.146-(.062 if not long_hair else .052)*BACK**.8, .0055), A(0, .006, 0)   # knitted hat: follows the skull, cuff turned up, a little slack at the crown
         cap = [low, low*(1.035, 1.035, 1)+(0, 0, .010), head_ring(.146-.062*BACK**.8+.046, .0125)*(1, 1, 0)+(0, 0, 1)*(.146-.050*BACK**.8+.046)[:, None], head_ring(.198-.012*BACK, .0130, grow=1.02)+slack*.6, head_ring(.216, .0150, grow=1.06)+slack+(0, 0, .006), head_ring(.216, .004, grow=.62)+slack+(0, 0, .022)]
@@ -352,9 +355,10 @@ def build(pose='pockets', cut='jacket', slim=1., scale=1., head=1., look=(0, 0, 
         if peak:   # of a cap, over the forehead: a thin tongue, curved down at the sides
             o = lambda y, w, t, z: np.array([(w*np.cos(a), y, z-5*(w*np.cos(a))**2+t*np.sin(a)) for a in np.arange(8)/8*2*np.pi])[::-1]
             b.loft('pom', [o(-.070, .068, .006, .160), o(-.120, .062, .006, .156), o(-.150, .040, .005, .149)][::-1], on, peak, tip0=(0, -.158, .146))
-    if crop:   # hair: hairline above the forehead and the ears, down to the nape
-        line = .138-.084*BACK**.9; rise = lambda z, k: np.maximum(line+.012*k, z+0*PHI)
-        b.loft('hat', [head_ring(line, .0012), head_ring(rise(.100, 1), .0030+.004*BACK), head_ring(rise(.170, 2), .0060), head_ring(rise(.196, 2.5), .0110), head_ring(.216, .0120)+(0, 0, .004), head_ring(.216, .004, grow=.62)+(0, 0, .017)], on, crop, u=HEAD_U, tip1=(0, .008, .238))
+    if crop:   # hair: starts a little inside the edge that is drawn on the head, so no border of the mesh lies on skin; above the temples a dome
+        line = hairline(abs(PHI), bool(long_hair))+.010; b.brim = 1.; low = np.arcsin((np.maximum(line+.022, .150)-.150)/.093)   # the dome: a quarter of an ellipse, rows at equal shares of what is left of it
+        dome = lambda t, o: head_ring(.150, o)*A(1, 1, 0)*np.cos(t)[:, None]+A(0, 0, 1)*(.150+.093*np.sin(t))[:, None]; over = lambda z, o: np.where((z > .150)[:, None], dome(np.arcsin((np.maximum(z, .150)-.150)/.093), o), head_ring(z, o))
+        b.loft('hat', [head_ring(line, .0005), over(line+.012, .0040), *(dome(low+(np.pi/2-low)*t, o) for t, o in ((0, .0075), (.33, .0095), (.62, .0105), (.84, .0110)))], on, crop, u=HEAD_U, tip1=(0, .006, .2440))
     if hood_up:
         e = lambda y, w, h, c: ellipse(10, h, w, (0, y, c), (0, 0, 1), (1, 0, 0), 2.2); b.loft('extra', [e(-.040, .068, .092, .112), e(-.088, .083, .118, .112), e(-.060, .102, .138, .112), e(.030, .112, .150, .108), e(.105, .080, .118, .090)], on, hood, tip1=(0, .135, .075))
     elif hood: b.loft('extra', [ellipse(7, .045, .050, (-.105, .070, 1.500), (0, 1, 0), (0, 0, 1)), ellipse(7, .062, .070, (-.050, .100, 1.505), (0, 1, 0), (0, 0, 1)), ellipse(7, .062, .070, (.050, .100, 1.505), (0, 1, 0), (0, 0, 1)), ellipse(7, .045, .050, (.105, .070, 1.500), (0, 1, 0), (0, 0, 1))], body, hood, tip0=(-.125, .040, 1.500), tip1=(.125, .040, 1.500))
@@ -423,15 +427,17 @@ def between(x, keep, ring=False):
 
 def light(b, goal):
     """The same person with about `goal` triangles. Takes rows and columns out of the lofts, always the one that changes the shape least per triangle saved, and moves the rest so that the volume stays. Distances are measured at equal places of the texture, so the picture does not slide."""
-    part, at = [], 0; brim = min((b.Q[i][:, 2].min() for i, g in b.grid.items() if g[0] == 'hat'), default=.16)   # under a raised hood: the hair above the forehead
+    part, at = [], 0; brim = min((b.Q[i][:, 2].min() for i, g in b.grid.items() if g[0] == 'hat'), default=.16) if b.brim is None else b.brim   # under a raised hood: the hair above the forehead
     for i, (_, n, _) in enumerate(b.part):
         if i in b.grid:
             panel, k, t0, t1 = b.grid[i]; p, uv = b.P[i].reshape(-1, k, 3), b.UV[i].reshape(-1, k, 2); u, t = uv[0, :, 0], -uv[:, 0, 1]
             a = np.linalg.norm(np.gradient(p, axis=0), axis=2)*np.linalg.norm(np.gradient(p, axis=1), axis=2)*(3 if panel in ('head', 'hat') else 1)
-            part.append([p, uv, u, t, a[:, :-1], t0, t1, list(range(len(t))), list(range(k)), 3 if panel[:4] == 'hand' else 2+(t0 and t1), b.Q[i].reshape(-1, k, 3)[:, 0, 2] > brim+.005 if panel == 'head' else None])   # fewest rows: a hand of two is a spike
+            part.append([p, uv, u, t, a[:, :-1], t0, t1, list(range(len(t))), list(range(k)), 3 if panel[:4] == 'hand' else 2+(t0 and t1), b.Q[i].reshape(-1, k, 3)[:, 0, 2] > brim+.005 if panel == 'head' else None, {'head': -1, 'hat': 0}.get(panel) if b.brim == 1 else None])   # last: the edge of a bare head and of its hair that must stay in place, or the forehead opens between them; fewest rows: a hand of two is a spike
         else: part.append(None)
     def fit(q, rows, cols):
-        p, _, u, t, a, t0, t1, *_ = q; R, C = between(t, rows), between(u, cols, True); X = np.einsum('ij,jkc,lk->ilc', np.linalg.pinv(R), p[:, :-1], np.linalg.pinv(C))
+        p, _, u, t, a, t0, t1, *_ = q; R, C = between(t, rows), between(u, cols, True); Y = np.einsum('jkc,lk->jlc', p[:, :-1], np.linalg.pinv(C)); e = q[11]
+        if e is None: X = np.einsum('ij,jkc,lk->ilc', np.linalg.pinv(R), p[:, :-1], np.linalg.pinv(C))
+        else: m = np.arange(len(rows)) != e % len(rows); X = np.empty((len(rows), *Y.shape[1:])); X[e] = Y[e]; X[m] = np.einsum('ij,jlc->ilc', np.linalg.pinv(R[:, m]), Y-R[:, e][:, None, None]*Y[e])
         for on, j in ((t0, 0), (t1, -1)):
             if on: X[j] = X[j].mean(0)
         X[..., 2] = X[..., 2].clip(p[..., 2].min(), p[..., 2].max()); return X, (np.linalg.norm(np.einsum('ij,jkc,lk->ilc', R, X, C)-p[:, :-1], axis=2)*a).sum()
@@ -532,7 +538,10 @@ def save(name, out, P, UV, F, k):
     np.savez_compressed(os.path.join(out, f'person_{name}.npz'), v=v.astype('float32'), uv=uv[F].astype('float32'), color=np.ones_like(v, 'float32'), boxes=np.zeros((0, 6))); print(f'{name}: {len(v)} triangles, {v[..., 2].max():.2f} m')
 
 
-def head_uv(b): return next(uv for (i, g), uv in ((x, b.UV[x[0]]) for x in b.grid.items()) if g[0] == 'head')
+def head_rows(b):
+    """Of every pixel row of the head panel: height on the face; of every column: angle from the front."""
+    i = next(i for i, g in b.grid.items() if g[0] == 'head'); k = b.grid[i][1]; x, y, w, h = PANEL['head']; uv = b.UV[i].reshape(-1, k, 2); z = b.Q[i].reshape(-1, k, 3)[:, 8, 2]
+    return np.interp(np.arange(h)+.5, uv[::-1, 8, 1]-y, z[::-1]), np.interp(np.arange(w)+.5, uv[0, :, 0]-x, abs(np.r_[PHI, np.pi]))
 
 
 def dress(name, season):
@@ -540,9 +549,20 @@ def dress(name, season):
     k = PEOPLE[name]; old, _ = build(**k); x, y, w, h = PANEL['head']; part = lambda im: im[y:y+h, x:x+w]; was = part(shade(old, sum(map(ord, name)))[3])
     face_ = part(np.asarray(Image.open(os.path.join(SRC, f'person_{name}.png')).convert('RGB'))/255.); cheek = np.s_[62:194]; ratio = [np.median(a[24:118][:, cheek], (0, 1)) for a in (face_, was)]; tint = ratio[0]/ratio[1]   # the shipped faces were refined by hand: bare arms take their tone
     tone = lambda q, s, N: None; tone.skin = tuple((A(*k['skin'].skin)*tint).clip(0, 1)); skin = skin_only(tone); skin.tone = tone.skin; look = A(*skin.tone)
-    b, scale = build(**k | NO | dict(closed=k.get('hood_up', False), skin=neck(k['skin']), crop=short_hair(HAIR[name], skin.tone)) | CLOTHES[season](skin)[name]); assert np.allclose(head_uv(b), head_uv(old)), f'{name}: the face would slide'
+    b, scale = build(**k | NO | dict(closed=k.get('hood_up', False), skin=neck(k['skin']), crop=short_hair(HAIR[name])) | CLOTHES[season](skin)[name])
+    (z, a), (zo, _) = head_rows(b), head_rows(old); row = np.interp(-z, -zo, np.arange(h)); i = row.astype(int).clip(0, h-2); f = (row-i)[:, None, None]; face_, was = (p[i]*(1-f)+p[i+1]*f for p in (face_, was))   # a bare head reaches higher than one under a hat: rows by height
+    blur = lambda c, r=5: gaussian_filter(c, (r, r, 0), mode='nearest'); low = np.clip((row-192)/22, 0, 1)[:, None, None]; worn = k.get('hood_up') and b.brim is None
     def finish(im):
-        new = part(im); blur = lambda a: gaussian_filter(a, (5, 5, 0)); low = np.clip((np.arange(h)-192)/22, 0, 1)[:, None, None]; new[:] = ((face_*(blur(new)/blur(was)).clip(.75, 1.9))*(1-low)+new.mean(2, keepdims=True)*look/look.mean()*low).clip(0, 1); return im   # same face, new light; the neck is drawn
+        new = part(im); lit = blur(new); mine = face_*(lit/blur(was)).clip(.75, 1.9); over = blur(mine).mean(2)/lit.mean(2); over /= np.median(over[62:150, cheek]); jaw = (over < .96) & bool(k.get('long_hair')) & (z[:, None] < .070) & (a > .45); mine /= np.where(jaw, (over/.96).clip(.5, 1), (over/1.06).clip(1, 1.9))[..., None]
+        plain_ = np.where(jaw, ((1-over)/.12).clip(0, 1), 0) if worn else np.maximum(np.where(jaw, ((1-over)/.12).clip(0, 1), 0), ((z[:, None]-.136)/.012).clip(0, 1)); plain_ = blur(plain_[..., None], 2); drawn = np.clip((.075-z[:, None])/.012, 0, 1)[..., None]; mine = mine*(1-plain_)+(mine*(1-drawn)+lit*drawn).mean(2, keepdims=True)*look/look.mean()*plain_   # no tint of the old hat or scarf on the skin   # same face, new light; no glow where a hood had its deepest shade
+        if not worn:   # above the old hat: the forehead goes on from the last row of the face, then hair
+            N = Noise(7); Y, X = np.mgrid[:h, :w]; top = (.146 if k.get('hood_up') else .149)-.062*((1-np.cos(a))/2)**.8; j = np.abs(z[:, None]-top).argmin(0); edge = gaussian_filter(blur(mine, 2)[j, np.arange(w)], (9, 0), mode='nearest')/lit[j, np.arange(w)].mean(1, keepdims=True)
+            m = np.clip((z[:, None]-top)/.006+.5, 0, 1)[..., None]; shine = lit.mean(2); shine = np.maximum(shine, .93*shine[j, np.arange(w)])[..., None]; mine = mine*(1-m)+shine*edge*(1+.02*N(X/2, Y/2, 2))[..., None]*m
+            hx, hy, hw, hh = PANEL['hat']; turn = np.interp((np.arange(w)+.5-2)/(w-4), FACE_U, np.r_[PHI, np.pi]); edge_ = gaussian_filter(im[hy+hh-34:hy+hh-4, hx:hx+hw].mean(0), (6, 0), mode='nearest')[(np.interp(turn, np.r_[PHI, np.pi], HEAD_U)*(hw-4)+2).astype(int)][None]   # drawn hair takes the tone of the mesh above it
+            d = z[:, None]-hairline(a, bool(k.get('long_hair')))+.0022*N(X*1.1, Y/14, 2)+.0025*N(X/9, Y/40, 1); m = np.clip(d/.005+.5, 0, 1); hair_ = A(*HAIR[name])*(1+.10*N(X*1.1, Y/12, 2))[..., None]*(lit.mean(2)/look.mean())[..., None] if b.brim is None else edge_*(1+.10*N(X*1.1, Y/12, 2))[..., None]; mine = mine*(1-m[..., None])+hair_*m[..., None]
+            low_ = low*(1-m[..., None])
+        else: low_ = low
+        new[:] = (mine*(1-low_)+new.mean(2, keepdims=True)*look/look.mean()*low_).clip(0, 1); return im   # the neck is drawn
     return b, scale, finish
 
 

@@ -10,7 +10,7 @@ import bpy
 import numpy as np
 from mathutils.bvhtree import BVHTree
 
-FORMAT = 4   # raise it together with FORMAT in server.mjs when the data change: the server then makes them again
+FORMAT = 5   # raise it together with FORMAT in server.mjs when the data change: the server then makes them again
 OUT, TEXTURE_DIR, MTIME, STAGE = sys.argv[sys.argv.index('--')+1:]; STAGE = json.loads(STAGE)
 os.makedirs(OUT, exist_ok=True); os.makedirs(TEXTURE_DIR, exist_ok=True); t0 = time.time()
 COLLECTION_LAYER = {'buildings': 'buildings', 'people': 'spectators', 'interactive': 'props', 'start_clock': 'props', 'plants': 'plants', 'plants_far': 'plants', 'backdrop': 'backdrop', 'painted_lines': 'lines'}   # other collections = 'surroundings'
@@ -44,8 +44,9 @@ def mat(m):   # (texture 1, texture 2, invisible, clipping wall)
                     im = q.node_tree.nodes['dry/new'].image; file = f"{os.path.dirname(STAGE['scene'])}/{im.filepath[2:]}" if im and im.filepath.startswith('//') else ''
                     if not os.path.isfile(file): continue   # for example the digits of the start clock: the game puts them in
                     x = os.path.splitext(os.path.relpath(os.path.realpath(file), os.path.realpath(STAGE['textures'])))[0].replace('../', '').replace('/', '__')
-                    t[i.name] = x; e = textures.setdefault(x, dict(clamp=False, alpha=False)); FILES[x] = file
+                    t[i.name] = x; e = textures.setdefault(x, dict(clamp=False, alpha=False, one_sided=True)); FILES[x] = file
                     e['clamp'] |= bool(q.inputs['V Clamp'].default_value); e['alpha'] |= q.node_tree.nodes['formatAlphaMode'].outputs[0].default_value > 0
+                    e['one_sided'] &= m.use_backface_culling   # only when every material with this texture is
         MAT[m.name] = (t.get('Texture 1') or t.get('Texture'), t.get('Texture 2'), bool(s and s.is_geom_block_invisible),
             ('one-sided' if s.inputs[0].default_value else 'two-sided') if s and s.mesh_type == 'CLIPPING_PLANE' else None)   # the only input of this type is backface cull
     return MAT[m.name]
