@@ -97,7 +97,7 @@ The work goes from the general to the detailed, in small steps:
 4. After every step you get screenshots. You say what is wrong while it is still easy to change, and the agent fixes it before it adds more detail.
 5. At the end you bake shadows, export, drive the stage in RBR and report what is left.
 
-Everything is recorded in `docs/`, so a new session or another agent can continue.
+Everything is recorded in `docs/` and `knowledge/`, so a new session or another agent can continue.
 
 ## 3D preview in the browser
 

@@ -12,6 +12,7 @@ A plant is a picture on a flat card. The graphics card pays for the **whole area
 2. Behind that, let **one** card show **many** trees.
 3. Cut away the empty part of each card.
 4. Never let ten cards stand behind each other when three look the same.
+5. The driver always sees a plant **from the side**. Cards stand upright and show the plant in profile. A card that lies flat or parallel to the ground disappears from the road.
 
 | Zone, from the **driven line** | Build it as |
 |---|---|
@@ -43,9 +44,30 @@ So `rbr_scatter` is right for hedges, loose groups and a thin front row. Do not 
 - Use a few meshes and many instances. Turn and scale each one a little.
 - Plant a **dense test piece** first and read the frame rate in the game, before you plant everything.
 - Use a fixed random seed for each object. When you need a different result for some plants, overwrite the result and keep the same number of random draws: removing a draw changes everything that follows it.
-- Do not copy meshes or textures from other people's stages. Measure how they are built and draw your own.
+- Do not copy meshes or textures from other people's stages. Measure how they are built and make your own.
+
+## Make the picture from a 3D model
+
+**For trees and shrubs: build a detailed 3D model first, then bake the cards from it.** Branches drawn by code, or cut out of photos, looked worse, and the user chose this way [user decision, one stage; renders, not yet seen in the game].
+
+1. Model each variant in high resolution, with trunk, boughs and twigs, shaped after photos of the real species and season. Use a fixed seed. Triangles do not matter here: this model never goes into the game.
+2. Render it from the side with an **orthographic** camera, transparent background and even overcast light. Strong light from one side would stay in the picture when the plant is turned.
+3. Render each card of a crossed set from its **own** direction, with the trunk on the axis of the card and the same mean colour. One asymmetric picture on both cards looks like a mirror image.
+4. Pack the renders into an atlas. Each card uses one field: a UV that crosses two fields gives square patches.
+5. Make the levels from the same model, so that they match:
+   - closest to the line: a real 3D trunk, and whole branches as baked cards. A big bough gets up to 3 cards in a star around its axis, each with different twigs. 122-246 triangles for a tree;
+   - next: a 3D trunk up to just above the first branches, with 2 crossed cards (50-90 triangles);
+   - then 2 crossed cards, and far away one card facing the route. Aim it at the mean direction to the route, weighted by distance, not at the nearest point;
+   - shrubs: 4 upright cards (two crossed pairs) close to the line, then 2 crossed, then 1.
+6. Choose the level once per plant, from its smallest distance to the driven line. The near and far limits of the game are too far away for plants.
+7. Show all variants and levels to the user in a scene of their own before you plant them: [workflow.md](workflow.md), "Detail objects".
+
+Boughs keep their natural angle. No 3D trunk with a triangular cross-section: it is visible. Two full cards look better than three sparse ones [renders].
 
 ## Grass tufts
+
+- **Good photo-like tufts look better than tufts drawn by code.** Tufts from the original game beat the drawn ones in a side by side trial: no hard clumps, no straw stripes [renders; user decision, one stage]. Use them only if their licence or the author allows it ("Texture licensing" in [look.md](look.md)). Otherwise aim for that look with your own photos, and use drawn blades only as the fallback when the file is missing.
+- Match the size and proportions of the source picture to the atlas cell, and bring its mean colour to the ground around it. Stretched 2 times it still looked good; a shrub stretched 4.3 times was worse than the drawn one [renders].
 
 - 2-3 crossed planes with narrow blades, **almost upright and darker than the ground**. Wide, tilted or bright blades look like fern from the side and like fallen leaves from above [renders].
 - The card must have the same proportions as its picture. A 2:1 picture on a 4:1 card doubles the lean of the blades.
@@ -67,7 +89,7 @@ So `rbr_scatter` is right for hedges, loose groups and a thin front row. Do not 
 - Trees far outside the fence need no trunk geometry. They had 12-16 triangles each there.
 - Trees whose crown is almost hidden by others are not worth a search: removing 105 of them saved 0.02 layers.
 
-- A card shows a whole tree seen from the side and stands vertically. Give each crossed card its own picture; a mirrored copy of the same one is easy to spot [renders].
+- Where the pictures come from, and the version with a 3D trunk: "Make the picture from a 3D model" above.
 
 ### Trim the card to the crown
 

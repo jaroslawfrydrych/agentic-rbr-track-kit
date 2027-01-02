@@ -1,4 +1,4 @@
-"""Sets up a stage project: folders, stage.json, docs/*.md from templates, and a short block in AGENTS.md. Safe to run again: existing files are kept.
+"""Sets up a stage project: folders, stage.json, docs/*.md and knowledge/ from templates, and a short block in AGENTS.md. Safe to run again: existing files are kept.
 Usage: rbr_init.py [PROJECT_FOLDER] [--name My_Stage]   create or complete a project (default: current folder)
        rbr_init.py --check                              only report which programs and Python packages are present
 Standard library only."""
@@ -37,10 +37,11 @@ def put(path, text):
 
 def init(root, name):
     root.mkdir(parents=True, exist_ok=True)
-    for d in ('docs', 'model/textures', 'tools', *(f'sources/{x}' for x in ('route', 'maps', 'lidar', 'buildings', 'photos', 'video', 'samples'))): (root/d).mkdir(parents=True, exist_ok=True)
+    for d in ('docs', 'knowledge/changes', 'knowledge/specs', 'model/textures', 'tools', *(f'sources/{x}' for x in ('route', 'maps', 'lidar', 'buildings', 'photos', 'video', 'samples'))): (root/d).mkdir(parents=True, exist_ok=True)
     put(root/'stage.json', json.dumps({'name': name, 'track_id': None, 'country': None, 'epsg': None, 'origin': None, 'bounds': None, 'raster_res': 10, 'stage': {'start_m': None, 'finish_m': None, 'end_m': None}}, indent=2)+'\n')
     for t in sorted((SKILL/'assets/templates').glob('*.md')):
         if t.name != 'AGENTS-block.md': put(root/'docs'/t.name, t.read_text(encoding='utf-8').replace('{{NAME}}', name))
+    put(root/'knowledge/README.md', (SKILL/'assets/templates/knowledge/README.md').read_text(encoding='utf-8').replace('{{NAME}}', name))
     put(root/'.gitignore', '.venv/\n__pycache__/\n# large or third-party files: keep them local, list them in docs/SOURCES.md\nsources/*\n!sources/route/\nmodel/\n# 3D preview: copied from the kit by rbr_preview.py\ntools/preview/\n# codriver files of the game: third-party, each user copies their own\npacenotes/codrivers/\n')
     rbr_build.init(root)   # tools/build.json: the steps that the Build buttons of the 3D preview run
     try: rel = SKILL.relative_to(root.resolve()).as_posix()

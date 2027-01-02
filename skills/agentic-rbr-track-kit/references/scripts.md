@@ -10,7 +10,7 @@ What each script does, which files connect them, and how to write a script for o
 
 | Script | Purpose | Reads | Writes | Runs in |
 |---|---|---|---|---|
-| `rbr_init` | create or complete a project; `--check` tests the environment | templates | `stage.json`, `docs/`, folders, a block in `AGENTS.md` | Python |
+| `rbr_init` | create or complete a project; `--check` tests the environment | templates | `stage.json`, `docs/`, `knowledge/`, folders, a block in `AGENTS.md` | Python |
 | `rbr_demo` | small invented stage to try the tools | - | a new project folder | Python |
 | `rbr_config` | shared project settings, imported by the others | `stage.json` | - | both |
 
@@ -55,7 +55,7 @@ What each script does, which files connect them, and how to write a script for o
 | `rbr_scene_lib` | helpers for materials, collision, fences, line, weather | - | - | Blender, import only |
 | `rbr_assets` | ready vehicles, rally boards, advertising stands, banners, tyre stacks, posts, arrow boards, time control boards, photocells, marshal tent, people and other course objects, see [course-objects.md](course-objects.md) | `assets/objects/` | copies in `model/textures/` | Blender, import only |
 | `rbr_people` | draws the bundled spectators and officials, mesh and texture, and a light mesh of each; only needed to change them or add one. `--season summer`, `autumn` or `winter`, `--only NAME`, `--far-only` for the light meshes alone, `--out FOLDER`. The shipped winter `.png` files are refined by hand: an existing one is never overwritten | `PEOPLE` in the script | `assets/objects/person_*.npz`, `.png`, `person_*_far.npz` | Python |
-| `rbr_effects` | optional: feather flags and flags waved by spectators, moved by sway; `demo` shows variants side by side, see [effects.md](effects.md) | `model/textures/flag_*.png`, else `assets/objects/` | copies in `model/textures/` | Blender, import only |
+| `rbr_effects` | optional: feather flags (`back`: own texture for the back) and flags waved by spectators, moved by sway; `demo` shows variants side by side, see [effects.md](effects.md) | `model/textures/flag_*.png`, else `assets/objects/` | copies in `model/textures/` | Blender, import only |
 | `rbr_effect_textures` | optional: draws flag textures: `flag` (feather flag with text or logo), `bands` (flag of colour bands) | options, optional logo | a PNG file | Python |
 | `rbr_shadows` | bake shadows, last; dark band at kerbs (`--kerb`, `--kerb-width`) and, if wanted, at the foot of walls (`--wall 0.55`) | `stage.blend` | `stage.blend` | Blender |
 | `rbr_cameras` | optional: replay cameras for the whole line, chosen by free view of the car, or your own from a file; run after `rbr_shadows`; `--off` removes them | `stage.blend`, `sources/route/cameras.csv` if present | cameras and markers in `stage.blend`, `model/cameras.csv` | Blender |

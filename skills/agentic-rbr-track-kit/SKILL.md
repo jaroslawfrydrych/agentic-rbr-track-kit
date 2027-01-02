@@ -17,7 +17,7 @@ Paths such as `scripts/` and `references/` are relative to this folder. Project 
 
 If the project has no `stage.json`:
 
-1. Run `python3 <this folder>/scripts/rbr_init.py <project> --name Stage_Name`. It creates folders, `docs/*.md`, `stage.json` and a block in `AGENTS.md`. It never overwrites the user's files.
+1. Run `python3 <this folder>/scripts/rbr_init.py <project> --name Stage_Name`. It creates folders, `docs/*.md`, `knowledge/`, `stage.json` and a block in `AGENTS.md`. It never overwrites the user's files.
 2. Create the environment: `uv venv .venv && uv pip install -p .venv -r <this folder>/scripts/requirements.txt`. Without `uv`: `python3 -m venv .venv`, then `.venv/bin/pip install -r …` (Windows: `.venv\Scripts\pip`).
 3. Run `rbr_init.py --check` with the Python from `.venv`. Fix what is missing. Ask the user before you install Blender or the add-on; steps are in [exporter.md](references/exporter.md).
 4. Prove the tools work before real data exists: [scripts.md](references/scripts.md) shows how to build the synthetic demo stage.
@@ -30,6 +30,8 @@ If `stage.json` exists: read `docs/STAGE.md`, `docs/GAPS.md` and the latest entr
 | Task | Read |
 |---|---|
 | Order of work, gates, which document to update | [workflow.md](references/workflow.md) |
+| A decision was made or is needed: change, delta, spec | [workflow.md](references/workflow.md), "Decisions" |
+| A building, fence, tree, obstacle or other detailed object | [workflow.md](references/workflow.md), "Detail objects" |
 | Finding and downloading maps, ortho, LiDAR, buildings | [data-sources.md](references/data-sources.md) |
 | Terrain, road, kerbs, small bridges, density, near/any/far split | [mesh.md](references/mesh.md) |
 | Textures, colour, wear, plants, realism | [look.md](references/look.md) |
@@ -65,12 +67,13 @@ Read only what the task needs.
 10. **`sources/` is read-only. Results in `model/` must be reproducible** by running scripts again. Site-specific code goes to the project's `tools/`, not into this folder.
 11. **Shadows last.** Any later change of geometry means baking again.
 12. **Report honestly.** "Exported" is not "tested in game". Say which checks ran, with numbers.
-13. **Write it down.** At the end of every task update `docs/LOG.md` and the document the phase names. A lesson that will matter again goes to `Lessons` in `docs/LOG.md`.
+13. **Write it down.** At the end of every task update `docs/LOG.md` and the document the phase names. A lesson that will matter again goes to `Lessons` in `docs/LOG.md`. Every decision is a new change in `knowledge/changes/`, and its delta updates `knowledge/specs/`.
 
 14. **From general to detailed, in small steps.** Mesh first, then one layer of detail at a time. Never build everything at once. Fix the user's corrections before you add more.
 15. **Show pictures all the time.** After every visible step send the user a few screenshots, unasked, and say what to look at. See "Work in increments" in [workflow.md](references/workflow.md). Once `model/stage.blend` exists, also offer the 3D preview: `rbr_preview.py`.
 
 16. **Every stage gets the standard event set:** rally boards, staffed time control, start and STOP, animated marshals, banners, tyre marks and a white E46 in the queue. Evidence and the user's decisions come first. Spectators stand where onboards and photos show them; rules for their clothes, flags, safety marshals and detail are under "People" there. See [course-objects.md](references/course-objects.md).
+17. **Detailed objects get their own scene first.** Show renders, wait for the user's acceptance, then insert into the main scene.
 
 ## Done means
 

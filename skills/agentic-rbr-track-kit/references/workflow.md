@@ -16,9 +16,18 @@ The method comes from one finished urban asphalt stage, called "the reference pr
 | `docs/ROUTE.md` | route table | the route or a surface becomes better known |
 | `docs/SOURCES.md` | every source: where from, date, CRS, height system, licence | right after each download or file from the user |
 | `docs/GAPS.md` | open questions, each blocking or not | a question appears or is answered |
-| `docs/DECISIONS.md` | what the user decided | at once, as a decision, never as a measurement |
+| `knowledge/changes/`, `knowledge/specs/` | every decision, and how the stage is now; see "Decisions" below | at once, as a decision, never as a measurement |
 | `docs/REVIEW.md` | differences found, and their status | every review and every in-game test |
 | `docs/LOG.md` | session notes, and a Lessons section | end of session; when a method, trap or number is learned |
+
+## Decisions: change, delta, spec
+
+Every decision is a new **change** in `knowledge/changes/<YYYY-MM-DD>-<slug>/`: `change.md` says why and what, `delta.md` says which rules it adds, modifies or removes. When the user has accepted it and the work is done, apply the delta to the **spec** in `knowledge/specs/<topic>.md`. So the specs always say how the stage is now, and the changes say how it got there.
+
+- Before you work on a topic, read its spec. Do not reopen a decision without new evidence.
+- Never edit a spec without a change. Never rewrite an old change: make a new one.
+- Formats and steps: `knowledge/README.md` in the project, made by `rbr_init.py`.
+- A project that still has `docs/DECISIONS.md`: keep it as history, write new decisions here. Move an old one only when it changes.
 
 ## Rules for the whole job
 
@@ -100,7 +109,7 @@ To see the pipeline run without any data, use `scripts/rbr_demo.py` with a new f
 7. Mark each open question blocking or not. **Normally blocking:** confirmed route, orthophoto and height data for the whole area, road edges, surfaces, known bumps. **Can wait:** tyres, tapes, exact start and finish furniture, facade detail.
 
 **Exit check:** no open row in `GAPS.md` that blocks roads or terrain; the route is confirmed by the user.
-**Update:** `SOURCES.md` (one row per file), `GAPS.md`, `DECISIONS.md`.
+**Update:** `SOURCES.md` (one row per file), `GAPS.md`, `knowledge/`.
 
 ## Phase 2. Route table
 **Goal:** one common key for work and comparison.
@@ -134,6 +143,16 @@ To see the pipeline run without any data, use `scripts/rbr_demo.py` with a new f
 2. Set each building on the LiDAR ground. Check footprints near the route against orthophoto and LiDAR before adding steps, ramps or terraces.
 3. Then fences, walls, poles, trees and hedges. Write one small script per group in `tools/`, saving `model/objects_<group>.npz`. Reuse one mesh for repeated things.
 
+### Detail objects: own scene first, main scene after approval
+For every building, fence type, tree, obstacle or other detailed object [user decision, one stage]:
+
+1. Build it alone in a **new scene**, `model/<object>.blend`, from its own script in `tools/`. Real size, with a piece of ground and something of known size beside it. The main scene stays untouched.
+2. Render it from several fixed cameras, for example [guess]: the driver's eye height at the distance of the route, close up, and the sides the route passes. Compare with photos yourself first.
+3. Show the user the renders and **wait for acceptance**. Correct here, with the same cameras, as many times as needed. The user can also replace a texture file and reload this small scene.
+4. Only then insert it into the main scene, from the same script, so that both versions are the same. Check position, height on the ground, overlaps and collision there, and show one picture from the road.
+
+Keep the `.blend` inside `model/`: a copy elsewhere loses its relative texture paths and renders pink.
+
 To compare the model with an onboard film, `rbr_film_frames.py` cuts out frames and prints the commands for the same places in the model.
 
 **Exit check:** `rbr_check_overlap` errors fixed or explained, `LOOK` lines all looked at; pictures compared with photos.
@@ -147,7 +166,7 @@ To compare the model with an onboard film, `rbr_film_frames.py` cuts out frames 
 2. Set exceptions in `model/materials.json`, including `physical`. Look at `model/grip.html`: each part of a texture must have the grip of what it shows ([rules](exporter.md)). Every texture needs a fallback physical material ([exporter docs](https://richardburnsrally.github.io/blender-track-exporter/physical-materials.html)).
 
 **Exit check:** no hard line between road and grass, no visible repetition, no stretched sides; the user has seen it.
-**Update:** `SOURCES.md` (texture licences), `DECISIONS.md` (looks chosen by the user).
+**Update:** `SOURCES.md` (texture licences), `knowledge/` (looks chosen by the user).
 
 ## Phase 6. Far surroundings
 **Goal:** a complete horizon.
@@ -179,7 +198,7 @@ Start as soon as the first materials exist, not after phase 6. Repeat after ever
 Run the methods in [pitfalls.md](pitfalls.md), "Review and checks". List first, then fix, then run all checks again.
 
 **Exit check:** every finding is fixed, accepted by the user, or moved to `GAPS.md`.
-**Update:** `REVIEW.md`, `DECISIONS.md`.
+**Update:** `REVIEW.md`, `knowledge/`.
 
 ## Phase 9. Stage overlay, only with the user's consent
 **Goal:** the drivable stage on top of the finished place.
@@ -192,7 +211,7 @@ Run the methods in [pitfalls.md](pitfalls.md), "Review and checks". List first, 
 5. Pacenotes: edit them in the Pacenotes panel of `rbr_preview` ([scripts.md](scripts.md#pacenotes-panel)) or in the game; the exporter docs recommend an external tool. Notes edited outside Blender survive a new export only with "Keep existing pacenotes" ([exporting](https://richardburnsrally.github.io/blender-track-exporter/exporting.html)).
 
 **Exit check:** `rbr_check_drive` passes along the whole line; `rbr_check_walls` finds nothing, or every item left is a known decision; `rbr_export` reports the brake wall as OK; the leak check (`rbr_leak_check`, [pitfalls.md](pitfalls.md)) is done and the user decided about each opening; the user approved a top-view plan.
-**Update:** `DECISIONS.md` (consent, collision choices), `ROUTE.md`, `REVIEW.md`.
+**Update:** `knowledge/` (consent, collision choices), `ROUTE.md`, `REVIEW.md`.
 
 ## Phase 10. Life and finish
 **Goal:** a place that looks used.
@@ -211,7 +230,7 @@ Run the methods in [pitfalls.md](pitfalls.md), "Review and checks". List first, 
    - **Replay cameras:** `rbr_cameras` makes a first set; mix trackside and high views, and check with a ray that nothing stands between camera and car.
 
 **Exit check:** another trial export with 0 errors; drive check repeated.
-**Update:** `DECISIONS.md`, `SOURCES.md`, `REVIEW.md`.
+**Update:** `knowledge/`, `SOURCES.md`, `REVIEW.md`.
 
 ## Phase 11. Shadows, all checks, export, game
 **Goal:** a stage that has been driven.

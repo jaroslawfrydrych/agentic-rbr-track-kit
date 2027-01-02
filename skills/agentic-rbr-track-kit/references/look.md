@@ -12,6 +12,7 @@ A real place is uneven. Hard cuts, repeated patterns and surfaces that are too c
 
 ## Vertex colour
 - Store light and shade of banks, walls and hollows in vertex colour. Without it the render looks flat.
+- **Make hollows darker than the surface around them**, in the road and in the terrain: potholes, sunken patches, ruts, ditches, the foot of a slope. The shape alone is hard to see from the car [user decision, one stage]. Fade the tone in over the slope of the hollow, without an outline [guess]. Darken only hollows that are in the mesh or proven by a photo.
 - On large areas add slow changes of tone. They hide texture tiling better than a bigger texture.
 - Shadows of objects on the ground are baked separately, at the end ([workflow.md](workflow.md), phase 11).
 - Colours sampled from an orthophoto carry its shadows, cars and tree crowns. Use clean parts only.
@@ -44,6 +45,11 @@ Also:
 
 **Dirt road.** Use a tile as wide as the road, V along the direction of travel, with two dark wheel strips and lighter gravel on the middle hump and the edges [renders].
 
+**Let the cross-section of the road show, but quietly.** Asphalt looks right when the driver can read the road across its width: wheel strips, middle, dirty edges, and the crown and ruts of the mesh [user decision, one stage].
+- Texture and mesh must agree: a rut in the mesh lies under the darker strip in the texture, and the strips follow the road, not the driving line.
+- Keep it subtle. In the accepted textures the strips differ from the asphalt beside them by about 13-16% in mean brightness, with soft borders; the plain asphalt tile has no strips at all [measured].
+- No evidence of ruts means no ruts in the mesh. Tone alone is enough there.
+
 **Wavy streaks along a road** come from the UVs. Take U from the signed perpendicular distance to a line with a point every 5 cm and an interpolated direction. The 99th percentile of the stretch fell from 2.53 to 1.62 [measured]. Do not clip UVs to the edge of a patch: clipping stretched 344 m² of triangles around the patches, and 0.1 m² was left without it [measured]. If streaks stay at a joint of two surfaces in a bend, compute U at a right angle to the direction in which V grows.
 
 `scripts/rbr_surface.py` computes UVs, edge blend and colour.
@@ -53,6 +59,11 @@ For an old road without a kerb, where photos or video show earth and rubble on t
 - First correct the outline from the orthophoto. Asphalt drawn too wide, or with a square notch, still looks wrong under any texture.
 - Then blend earth, fine rubble and leaves onto the asphalt in patches that reach .1–1 m inwards [eyeballed]. An even strip only moves the hard line.
 - No rubber on the dirt: cut the tyre marks where it covers the asphalt.
+
+## Variety
+A stage looks good when surfaces and details change along the way: old and newer asphalt, slabs, setts, gravel, patches, different kerbs, fences and walls [user decision, one stage].
+- Take the variety from the real place. Go through photos and orthophoto and list every surface and every kind of detail in the route table; most places have more than you first model.
+- Do not merge similar surfaces into one material to save work. Do not invent a surface to fill a dull stretch either.
 
 ## Repetition
 - Look down long straight parts and across squares; repetition shows there, not in close views.
