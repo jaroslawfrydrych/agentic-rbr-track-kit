@@ -1,7 +1,7 @@
-"""Ready objects: parked vehicles, rally boards, advertising stands, hanging banners, course objects (posts, arrow boards, cones, photocells, extinguishers, benches, crowd barriers, toilet, railing, tent ...), stacks of worn tyres and temporary site fence.
-Usage in tools/scene_extra.py:   import rbr_assets as A;   A.vehicle('pickup', x, y, z, rot);   A.board('finish', [(x, y, z, rot)]);   A.ad_frame('motodesk', [(x, y, z, rot)]);   A.banner('frydrych_racing', x, y, z, rot);   A.course('delineator_left', [(x, y, z, rot)]);   A.tyres('mixed', [(x, y, z)]);   A.site_fence([(x, y, z), ...], sheets=(0, None))
+"""Ready objects: parked vehicles, rally boards, advertising stands, hanging banners, course objects (posts, arrow boards, cones, photocells, extinguishers, benches, crowd barriers, toilet, railing, tent ...), stacks of worn tyres, temporary site fence, and standing people in winter clothes.
+Usage in tools/scene_extra.py:   import rbr_assets as A;   A.vehicle('pickup', x, y, z, rot);   A.board('finish', [(x, y, z, rot)]);   A.ad_frame('motodesk', [(x, y, z, rot)]);   A.banner('frydrych_racing', x, y, z, rot);   A.course('delineator_left', [(x, y, z, rot)]);   A.tyres('mixed', [(x, y, z)]);   A.site_fence([(x, y, z), ...], sheets=(0, None));   A.person('film', x, y, z, rot);   A.person('film', x, y, z, rot, far=True)
 Usage to try them: put `import rbr_assets as A; A.demo(lib, ground)` in tools/scene_extra.py of a rbr_demo.py stage; it places every object once.
-Every object stands on z, rot in radians. Vehicles: front = +X, origin on the ground under the rear axle. Boards, stands, banners and course objects: front = -Y, so for a driver with heading h use rot = h - pi/2.
+Every object stands on z, rot in radians. Vehicles: front = +X, origin on the ground under the rear axle. Boards, stands, banners, course objects and people: front = -Y, so for a driver with heading h use rot = h - pi/2.
 Textures are copied to model/textures of the project (an existing file there is kept, so you can edit it). Vehicles do not tilt: put them on flat ground."""
 import os, shutil
 import bpy, numpy as np
@@ -9,7 +9,8 @@ import rbr_scene_lib as lib
 from rbr_config import load
 
 SRC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'assets', 'objects')
-VEHICLES = 'e46_compact', 'estate_white', 'estate_grey', 'estate_navy', 'pickup', 'ambulance', 'fire_engine', 'trailer'
+VEHICLES = 'e46_compact', 'estate_white', 'estate_grey', 'estate_navy', 'estate_silver', 'pickup', 'ambulance', 'fire_engine', 'trailer'
+PEOPLE = 'film', 'hood', 'woman', 'red', 'parka', 'child', 'marshal', 'media', 'senior', 'cup', 'teen', 'wave', 'big', 'radio', 'girl', 'starter', 'timer', 'clerk', 'control', 'starter2', 'timer2', 'clerk2', 'control2'   # drawn by rbr_people.py
 BOARDS = dict(radio_warning=(0, 1), radio_point=(2, 1), stop=(3, 1), finish_warning=(0, 0), finish=(1, 0), start=(2, 0), end=(3, 0))   # cell of boards.png, row 0 at the bottom
 TIME = dict(time_control_warning=(0, 0), time_control=(1, 0))   # cell of boards_time.png: yellow and red clock
 LOGOS = 'frydrych_racing', 'motodesk'
@@ -56,6 +57,19 @@ def vehicle(name, x, y, z, rot=0.):
     c, s = np.cos(rot), np.sin(rot)
     for x0, y0, z0, x1, y1, z1 in d['boxes'].astype(float): a, b = (x0+x1)/2, (y0+y1)/2; lib.static_box(name, x+a*c-b*s, y+a*s+b*c, z+z0, x1-x0, y1-y0, z1-z0, rot)
     return lib.add_object(name, me, (x, y, z), rot, coll='assets')
+
+
+def person(name, x, y, z, rot=0., scale=1., far=False):
+    """Standing person that does not move: Object Block with sway 0 and a soft SPECTATOR shape, which ends the stage. Keep it behind the fence, see rbr_check_spectators.py. far: the same person with about 300 triangles, for places the car never passes close to; same material and texture."""
+    if name not in PEOPLE: raise SystemExit(f'person {name}: use one of {PEOPLE}')
+    k = 'person_'+name; kk = k+'_far'*far; me = bpy.data.meshes.get('asset_'+kk)
+    if not me:
+        d = np.load(os.path.join(SRC, kk+'.npz')); to = load().path(f'model/textures/{k}.png'); os.makedirs(os.path.dirname(to), exist_ok=True)
+        if not os.path.isfile(to): shutil.copyfile(os.path.join(SRC, k+'.png'), to)
+        m = bpy.data.materials.get('asset_'+k) or lib.material('asset_'+k, lib.image(to), type='OBJECT_BLOCK', block='BOTH', sway=True)
+        me = lib.mesh('asset_'+kk, d['v'].reshape(-1, 3), np.arange(d['v'].size//3).reshape(-1, 3), [m], uv=d['uv'].reshape(-1, 3, 2), color=d['color'].reshape(-1, 3, 3)*lib.MAX_WHITE)
+    lib.soft_collision(kk, x, y, z, .3*scale, max(v.co.z for v in me.vertices)*scale, 'SPECTATOR')
+    return lib.add_object(kk, me, (x, y, z), rot, scale, coll='assets')
 
 
 def board(kind, places):
@@ -365,4 +379,5 @@ def demo(lib_, ground):
     for i, n in enumerate(LOGOS): ad_frame(n, [(*at(24+i*5, -9), 0.)]); banner(n, *at(34+i*5, -9), 0.)
     for i, n in enumerate(COURSE): course(n, [(*at(5+i*5, -20), 0.)])
     for i, n in enumerate(PATTERN): tyres(n, [at(5+i*8+j*1.5, -23.5) for j in range(4)], 3+i % 2)
+    for i, n in enumerate(PEOPLE): person(n, *at(50+i*1.5, -9), 0.); person(n, *at(50+i*1.5, -11), 0., far=True)
     site_fence([at(5+i*3.5, -27) for i in range(8)], (0, 1, 2, 3, 4, 5, None))

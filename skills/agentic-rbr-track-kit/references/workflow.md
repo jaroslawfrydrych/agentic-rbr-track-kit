@@ -199,7 +199,7 @@ Run the methods in [pitfalls.md](pitfalls.md), "Review and checks". List first, 
 1. Moving grass and bushes near the road; see "Plants" in [look.md](look.md).
 2. Spectators, if wanted: own or clearly licensed models. Take positions from the onboard; a tape alone does not prove that people stood there. Set a minimum distance from the line and show the user the plan from above.
 3. Dirt and gravel pulled onto the road where cars cut corners, only with evidence from photos or the user.
-4. The standard event set, on every stage: boards, tent and marshals at time control, start and STOP, banners, tyre marks, a white E46 in the queue ([course-objects.md](course-objects.md), "Standard event set"). On a stage that already exists, list what is missing and ask before you add or move anything.
+4. The standard event set, on every stage: boards, tent and marshals at time control, start and STOP, banners, tyre marks, a white E46 in the queue, feather flags, a national flag in each group of spectators, birds ([course-objects.md](course-objects.md), "Standard event set"). On a stage that already exists, list what is missing and ask before you add or move anything.
 5. Finishing checklist. These are proposals from one project's review, not proven recipes. Go through them with the user, one small step at a time:
    - **Short cuts:** find where leaving the road saves time ("Leak check" in [pitfalls.md](pitfalls.md)). Block it with something that really stood there, or agree the change on a plan first. Pavements and grass need a physics material with the right grip.
    - **Kerbs and corners:** sand and dirt along the kerbs through blending.

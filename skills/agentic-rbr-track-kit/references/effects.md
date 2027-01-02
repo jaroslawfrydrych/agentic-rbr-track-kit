@@ -12,7 +12,21 @@ Nothing in this file is confirmed in the game yet, except where it says so. Ampl
 
 - Your own mesh and your own texture. Look at other stages to learn what an effect looks like; do not copy their files, and do not break the protection of encrypted ones.
 - Stage data (places, which logo) goes to your scene script or a CSV file, never into `rbr_effects.py`.
-- Ask the user where flags may stand and which logos they may show.
+- Ask the user which logos the feather flags may show. For the places use the table below.
+
+## Where to put them
+
+Default for a stage you generate [user decision]. A place the user names, or one seen in the reference material, comes first.
+
+| Effect | Place |
+|---|---|
+| Flag waved by a spectator | only where spectators stand, in a raised hand, one per group. National flag of the country of the stage; in Poland the bundled `poland`. See "People" in [course-objects.md](course-objects.md) |
+| Feather flags | at the start, at the finish and at spectator zones; elsewhere only where the reference material shows them |
+| Birds | on the road. Ask the user where. No answer: one flock in each of 2 different open spaces that the route crosses, such as a square, a yard or a wide junction, on the driven line |
+
+- Write every place you chose yourself into `docs/DECISIONS.md` as "kit default" and show it on the plan from above.
+- On a stage that already exists propose the missing ones; do not add or move them without asking.
+- No open space on the route: tell the user and ask, do not put the birds in a narrow road.
 
 ## Sway: what you can and cannot do
 
@@ -30,13 +44,14 @@ Offset of a vertex = `sin(frequency * time + phase) * amplitude * 0.075 m` [read
 ```python
 import rbr_effects as X
 X.feather_flag('motodesk', [(x, y, z, rot)])     # texture model/textures/flag_motodesk.png
-X.hand_flag('poland', [(x, y, z, rot)])          # z = ground, 0.3 m beside a spectator
+X.hand_flag('poland', [(x, y, z, rot)], low=1.8, length=1.1, amplitude=2.5)   # in a raised hand, see below
 ```
 
 - Run it before `rbr_shadows`. Objects go to the collection `effects`; give that collection a class in `stage.json`, for example `"effects": "props"`.
 - `rot` in radians: the cloth goes from the pole towards local +X. A print reads correctly for a viewer who sees the cloth to the **right** of the pole: +90 degrees when they look west, -90 when they look east. From behind it is mirrored, like on a real flag.
 - Feather flag: about 3.7 m high, cloth 0.75 m wide [eyeballed from photos and loading screens], with a soft collision at the pole. Keep hedges and tree crowns out of the space the cloth sweeps.
 - Hand flag: cloth 1.04 x 0.65 m (8:5), no collision. One flag per group of spectators looks more natural than a flag for everyone [user decision, one stage]. Place it on the side where the cloth does not cover the spectator's own face.
+- **Put the flag in a hand.** A flag 0.3 m beside a person hung in the air in renders. Use the bundled person `wave`: the top of the raised hand is at local (-0.35, -0.15, 1.94) m, the same in the `far` version [measured]. Multiply by the scale of the person, turn by their `rot`, add their position: that is `x`, `y` and the height `h` of the hand. Then `z = h - 0.06 - low`, with the values of the example above [looked right in renders of one stage, not tested in the game]. Look at every flag from close up after you move spectators.
 - Textures: `rbr_effect_textures.py flag` draws a feather flag with a text or logo, `bands` a flag of horizontal colour bands. The hand flag texture is 2:1 with the pole at the left edge; the mesh stretches it to 8:5. A file that already exists in `model/textures/` is not overwritten, so your own picture wins.
 - Every texture needs its damp and wet picture, or the export reports an error.
 - `demo(lib, ground)` in `rbr_effects` puts three amplitudes of each flag side by side on the stage of `rbr_demo`; call it from `tools/scene_extra.py`. Test them in the game and keep the best.

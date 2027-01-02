@@ -49,7 +49,7 @@ def feather_flag(logo, places, amplitude=AMPLITUDE, frequency=FREQUENCY, collisi
 
 def hand_flag(logo, places, amplitude=4., frequency=4.2, low=.95, length=1.75, size=(1.04, .65), rows=6, cols=10):
     """Flags on a stick in the hands of spectators, at places (x, y, z of the ground, rot); cloth from the stick towards local +X, so rot near +-90 degrees as for feather_flag. Texture flag_LOGO.png, 2:1, stretched to `size` (rbr_effect_textures.py bands).
-    Put the place 0.3 m beside a spectator: the hand is at the height `low`. The stick turns about the hand and its tip moves by `amplitude`; the cloth follows it and flaps later towards its free edge. No collision: a hand holds it."""
+    The hand is at the height `low` above z. For the raised hand of the person 'wave' see "Flags" in references/effects.md. The stick turns about the hand and its tip moves by `amplitude`; the cloth follows it and flaps later towards its free edge. No collision: a hand holds it."""
     out = []; mats = [_material('fx_hand_flag_'+logo, 'flag_'+logo, type='OBJECT_BLOCK', block='BOTH', sway=True)]; top = low+length; foot = low-.12   # the lower end of the stick does not move
     lean = lambda h: amplitude*np.clip((np.asarray(h, float)-foot)/(top-foot), 0, None)
     for n, (x, y, z, rot) in enumerate(places):

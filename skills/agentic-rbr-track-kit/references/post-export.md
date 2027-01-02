@@ -56,7 +56,7 @@ They are in `MAPS/GENERIC OBJECTS/SCRIPTS/`:
 - "Centre stage" in the exporter moves the whole stage. Get the offset by comparing the first point in the `.trk` file with the same point in Blender. Without it the characters stand somewhere else.
 - Place table and chair **from the figure**, not the other way round: the seated pose has a fixed offset.
 - Chairs of the finish set differ from those of the start set, and the finish set stands about 1.17 times higher. Check each set alone.
-- Start the animation about 114 m before the figure. With several laps make one trigger for each lap. Exception: birds get one trigger 26 m before the bird, because they fly off once.
+- Start the animation about 114 m before the figure. With several laps make one trigger for each lap. Exception: birds get one trigger 26 m before the bird, because they fly off once. Where to put birds: [effects.md](effects.md), "Where to put them".
 - Test the figure's box against the driven line like any other obstacle.
 
 ## Pacenotes

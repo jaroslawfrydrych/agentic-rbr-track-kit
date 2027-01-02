@@ -29,8 +29,8 @@ The distances come from the [exporter features](https://richardburnsrally.github
 | Grass | tufts beside the road only | ground texture only | ground texture only |
 | Buildings | real outline, windows and doors in the texture, separate deep parts | box with a facade texture | plain shape in the Super Bowl |
 | Lamps, masts | geometry, collision shape | same mesh, material `ANY` | Super Bowl |
-| People | full figure | the same figure, fewer of them | none |
-| Vehicles | the hero ones in detail | 700-800 triangles, one atlas each | flat shape or none |
+| People | full figure | the light figure: `A.person(..., far=True)`, 280-300 triangles [measured] | none |
+| Vehicles | the hero ones in detail | 700-900 triangles, one atlas each | flat shape or none |
 
 Ground zones in detail: [mesh.md](mesh.md). The metres above are [guess]; the ground numbers are from the reference project [measured].
 
@@ -54,7 +54,16 @@ Rules:
 4. Project the renders onto the shape and pack them in one atlas.
 5. Look at it from the distance and height of the driver, not from close up.
 
-Background vehicles drawn by a script came to 702-796 triangles, each with its own 1024×512 atlas [measured]. Six of them are bundled, see `course-objects.md`. Do not use photos of real cars as skins for them; blur number plates.
+Background vehicles drawn by a script came to 772-872 triangles, each with its own 1024×512 atlas [measured]. Seven of them are bundled, see `course-objects.md`. Do not use photos of real cars as skins for them; blur number plates.
+
+- **Shape of a background car** [one site, seven cars, accepted by the user on renders, not seen in the game]:
+  - Give every model its own outline, taken from photos of that model. One generic body with other numbers and colours did not look like any real car.
+  - Take the side outline from a photo straightened on the wheel plane, and correct it for depth: glass and roof lie further from the camera than the wheels. Check the result against a front and a rear photo, with the model rendered from the same camera and the outline laid over the photo.
+  - The A-pillar is the gap between the edge of the windscreen and the drawn side glass. Check its width on every car in a close crop; it goes wrong first.
+  - Compare the rear glass width with the body width on a rear photo. Put seams between texture panels in plain paint only, never through a lamp, glass or a handle.
+  - Bake soft shading of the paint from the normals. White paint needs a narrow range; saturated paint turns brown, so weaken it per car.
+  - Glass is a gradient, a horizon line and dark seat shapes. Lamps are bright lenses with soft units inside, without strong rings.
+  - Draw lettering, plate and wiper as separate small quads where left and right differ.
 
 - **Lamps of parked cars:** a lamp that is off is grey glass, without large bright spots of colour. Judge its size against the number plate (520 mm wide in most of Europe).
   - What the user accepted: one dark lens with a soft highlight inside grey glass, no strong orange or blue [renders, one site].

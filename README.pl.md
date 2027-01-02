@@ -62,7 +62,7 @@ Praca idzie od ogółu do szczegółu, małymi krokami: najpierw siatka dróg i 
 
 Przyczepność idzie za obrazkiem: skrypt dzieli każdą teksturę podłoża na siatkę 16 × 16 pól, więc trawa, łata i czysty asfalt na jednej teksturze trzymają różnie. Podgląd w HTML odświeża się sam po każdej zmianie.
 
-W kicie są też gotowe obiekty: rajdowe E46 Compact, siedem innych pojazdów low poly, tablice rajdowe (także PKC z zegarem) oraz banery Frydrych Racing i MotoDesk (stojące i wiszące), słupki z opon w kilku kolorach, słupki przeciw cięciu, tablice ze strzałkami, płot tymczasowy z czarną folią, pachołki, fotocele, tablice odliczające, gaśnice, barierki dla widzów, toaleta, szlaban, ławka parkowa, barierka mostku, namiot sędziowski i inne.
+W kicie są też gotowe obiekty: rajdowe E46 Compact, osiem innych pojazdów low poly, tablice rajdowe (także PKC z zegarem) oraz banery Frydrych Racing i MotoDesk (stojące i wiszące), słupki z opon w kilku kolorach, słupki przeciw cięciu, tablice ze strzałkami, płot tymczasowy z czarną folią, pachołki, fotocele, tablice odliczające, gaśnice, barierki dla widzów, toaleta, szlaban, ławka parkowa, barierka mostku, namiot sędziowski i inne.
 
 ![Przykładowe obiekty](docs/images/example-objects.jpg)
 

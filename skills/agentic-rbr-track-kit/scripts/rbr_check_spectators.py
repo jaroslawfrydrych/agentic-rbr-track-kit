@@ -1,7 +1,7 @@
 """Checks that no SPECTATOR shape sticks out in front of the barrier its people stand behind: a car sliding along the fence would end the stage there. Exit code 1 = found one.
 Usage: Blender -b model/stage.blend --python-exit-code 1 --python scripts/rbr_check_spectators.py -- [--people PREFIX ...] [--tape PREFIX ...] [--lines sources/route/spectators.csv] [--zones NAME ...]
 Barriers: METAL_BARRIER static shapes, edges of meshes whose name starts with --tape (default tape), and --lines (column points: "E N; E N", EPSG:2180 like the rest of the kit) for groups with no fence of their own.
---people: name prefixes of the people meshes (default people, spectator). The person nearest to the middle of a shape tells which side of the barrier it belongs to; without such meshes the middle itself does.
+--people: name prefixes of the people meshes (default people, spectator, person_). The person nearest to the middle of a shape tells which side of the barrier it belongs to; without such meshes the middle itself does.
 --zones: collections or name prefixes of short-cut zones (default shortcut_zones, as in rbr_leak_check); they are meant to stand in the open and are left out.
 A barrier across the road (more than 60 degrees from the line) has no road side and is skipped. Hard SPECTATOR shapes are an error too: they stop the car like a tree.
 Self-test: Blender -b --factory-startup --python-exit-code 1 --python scripts/rbr_check_spectators.py -- --test"""
@@ -68,5 +68,5 @@ def test():
 
 
 if __name__ == '__main__':
-    ap = argparse.ArgumentParser(prog='rbr_check_spectators.py'); ap.add_argument('--people', nargs='*', default=['people', 'spectator']); ap.add_argument('--tape', nargs='*', default=['tape']); ap.add_argument('--lines'); ap.add_argument('--zones', nargs='*', default=['shortcut_zones']); ap.add_argument('--test', action='store_true')
+    ap = argparse.ArgumentParser(prog='rbr_check_spectators.py'); ap.add_argument('--people', nargs='*', default=['people', 'spectator', 'person_']); ap.add_argument('--tape', nargs='*', default=['tape']); ap.add_argument('--lines'); ap.add_argument('--zones', nargs='*', default=['shortcut_zones']); ap.add_argument('--test', action='store_true')
     a = ap.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []); test() if a.test else main(a)

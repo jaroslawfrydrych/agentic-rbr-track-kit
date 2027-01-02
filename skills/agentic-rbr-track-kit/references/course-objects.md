@@ -25,10 +25,11 @@ Every stage gets this set, unless the user or the evidence says otherwise. Use t
 
 1. **Boards** for time control, start, finish, countdown 3-2-1, STOP and end of control, in the order of the table above. Boards for radio points where the stage has them.
 2. **Three staffed points**: time control, start and STOP. Each has a tent, an extinguisher and a group of marshals; start and STOP also have a table. Photocells stand at the start and at the finish.
-3. **Animated game characters** at these points, added after **every** export: [post-export.md](post-export.md). The kit has no marshal models.
+3. **Animated game characters** at these points, added after **every** export: [post-export.md](post-export.md). The bundled `person` officials do not move: they fill the group around the animated ones.
 4. **Advertising banners**, a few, near the start, the finish and the places where spectators stand.
 5. **Tyre marks** on asphalt, concrete and setts, see "Tyre marks".
 6. **A white `e46_compact`** waiting in the queue before the start.
+7. **Feather flags** at the start, at the finish and at spectator zones, a **national flag** in each group of spectators, and **birds** on the road in 2 open spaces unless the user names the places: [effects.md](effects.md), "Where to put them".
 
 **What decides**, strongest first: evidence from the event; a decision of the user; this set; the distances below. The set is a default, not evidence: write each item you place without evidence into `docs/DECISIONS.md` as "kit default". Show the plan from above before you build it.
 
@@ -101,7 +102,7 @@ A.site_fence([(x, y, z(x, y)), ...], (0, 1, None))                   # joints of
 
 | Function | Names | Behaviour |
 |---|---|---|
-| `vehicle` | `e46_compact` (rally car), `estate_white`, `estate_grey`, `estate_navy`, `pickup`, `ambulance`, `fire_engine`, `trailer` (farm trailer) | fixed; the e46 has 2,778 triangles, the others 702-796 |
+| `vehicle` | `e46_compact` (rally car), `estate_white`, `estate_grey`, `estate_navy`, `estate_silver`, `pickup`, `ambulance`, `fire_engine`, `trailer` (farm trailer) | fixed; the e46 has 2,778 triangles, the trailer 1,418, the others 772-872 |
 | `board` | `radio_warning`, `radio_point`, `stop`, `finish_warning`, `finish`, `start`, `end`, `time_control_warning` (yellow clock), `time_control` (red clock) | movable, `TRAFFIC_CONE` |
 | `ad_frame` | `frydrych_racing`, `motodesk` | 3.2 × 1 m stand, printed on both sides, movable, `BANNER_FENCE` |
 | `banner` | same logos | 3.2 × 1 m, printed on the front, no collision of its own: the fence or wall behind has it |
@@ -110,6 +111,7 @@ A.site_fence([(x, y, z(x, y)), ...], (0, 1, None))                   # joints of
 | `course` | `barrier`, `table`, `whiteboard` | movable, `BANNER_FENCE` |
 | `course` | `tent`, `rail`, `logs`, `pallets`, `toilet`, `bin`, `barrier_arm` | fixed |
 | `tyres` | `mixed`, `dark`, one colour, or a tuple of colours from the bottom, such as `('red', 'white')`. Colours: `black`, `charcoal`, `grey`, `white`, `red_yellow_band`, `yellow_orange`, `yellow`, `red`, `dark_red`, `orange`, `pink`, `rust`, `brown`, `teal` | movable, `LOG`; needs the texture `tyre` from `rbr_textures.py` first |
+| `person` | `film` (films with a phone), `hood`, `woman`, `red` (backpack, arms folded), `parka` (looks at a phone), `child`, `marshal` (orange vest), `media` (green vest, camera), `senior` (flat cap, scarf, white beard), `cup` (woman with a hot drink), `teen` (grey hood), `wave` (one arm up), `big` (beard, arms folded), `radio` (green vest, radio), `girl`; stage officials in an orange MARSHAL vest: `starter` (cap, wooden pole), `timer` (writes in a notepad), `clerk` (tall, clipboard, camouflage trousers), `control` (hands over the time card), and `starter2`, `timer2`, `clerk2`, `control2`: same mesh, another face and other clothes | fixed, soft `SPECTATOR` shape that ends the stage |
 | `site_fence` | one row of mesh panels, 3.5 × 2 m; sheet `0`-`5` = black sheet with its own folds, `None` = bare mesh | panels and feet movable, `TRAFFIC_PIG` |
 
 - Coordinates are local (minus the origin in `stage.json`), `rot` in radians. The front of a vehicle is +X and its origin lies under the rear axle. The front of boards, stands and banners is −Y: for a driver with heading `h` use `rot = h - pi/2`.
@@ -123,8 +125,11 @@ A.site_fence([(x, y, z(x, y)), ...], (0, 1, None))                   # joints of
 - `arrows` is a white board of 2.4 x 0.6 m with five red chevrons over its whole height, no black frame, as on Polish roads (drawn after photos, sizes eyeballed).
 - `bench` is a park bench with cast-iron sides, 1.65 × 0.6 × 0.75 m and 264 triangles. People sit facing −Y, the back is at +Y. The length is measured on an orthophoto (±0.1 m), the rest is eyeballed from photos. For a picnic table put two of them 0.8 m from its centre, backs outwards [eyeballed].
 - `site_fence` takes the joints of one row, ends included, one point more than panels. It adds the feet and the clamps. Joints must be 3.5 m apart (±.02 m) and differ by at most .1 m in height, otherwise it stops with a message. The front of the sheets faces right when you walk along the row. A short list of sheets repeats; vary the numbers, because equal neighbours look copied. The panel size comes from a user, the folds and eyelets are eyeballed from photos [one site].
+- `person` is a winter spectator or official of 1,200-1,450 triangles with one 512 × 1024 texture; clothes and poses follow photos and onboard video of a December rally in Warsaw [eyeballed]. The mesh is made by `scripts/rbr_people.py`. The shipped textures are refined by hand on the layout that script draws, so a plain run overwrites them with the rougher drawn ones. For another colour or pose add a line to `PEOPLE` there and run it with `--only NAME`; for a trial use `--out FOLDER`. The vests carry the English word only: print the local word (such as SĘDZIA) on a copy of the texture, between the two bands. That is about six times a 200-triangle figure: use them where the car passes close. Call it once per person: `A.person('film', x, y, z(x, y), rot, scale=.97)`.
+- Every `person` has a light version for places farther from the route: `far=True`, 280-300 triangles [measured], same pose, size, material and texture. In renders it is close to the full one at 15 m and practically the same at 30 m [eyeballed]; the distance to change at is your choice per stage. Choose it when you place the person: the Near/Far border of an Object Block is 1500 m [code], so the game does not switch them on a compact stage. Neither version is tested in the game.
 - For a movable object give the **highest** ground under its foot as `z`, not the ground at its centre. On a slope the centre value sinks one side into the ground.
 - Vehicles do not tilt. Put them on flat ground.
+- The six older cars and vans were redrawn on 2 January 2027. An existing file in `model/textures/` is kept, so a project that used the old ones must delete its copies of `estate_white.png`, `estate_grey.png`, `estate_navy.png`, `pickup.png`, `ambulance.png` and `fire_engine.png` once: the old pictures do not fit the new shapes. The textures of these cars and of `estate_silver` were then refined by hand on the same layout [user]; maker's badges and number plates are painted over.
 - Keep a hanging banner at least 2 cm in front of the fence. `rbr_check_overlap` reports it as floating, which is correct: run the check with `--ignore banner_`.
 - Your own logo: put a 1024 × 512 picture at `model/textures/banner_NAME.png` and use `NAME`.
 - To see everything once, put `import rbr_assets as A; A.demo(lib, ground)` into `tools/scene_extra.py` of a demo stage.
@@ -218,6 +223,7 @@ Marks show where cars brake and turn. They are flat strips above the road, witho
 - Spectators stand behind the fence or tape, never in front of it. Marshals stand at the time control, start, STOP and posts, on their feet beside the table and clear of the car. Marshals in orange vests, the chief in another colour [one rally]; the regulations ask for a chief who can be recognised.
 - Turn people towards the road, with a random deviation. Vary pose, height and clothes; no even spacing.
 - Clothes match the season.
+- **National flag:** flags belong to spectators, so place them together with the people, never alone. Give each group of spectators one person `wave` and put one flag in the raised hand; the others in the group have none. On a stage in Poland it is the white and red Polish flag, 8:5, white on top: `hand_flag('poland', ...)`. For another country draw its flag: `rbr_effect_textures.py bands` makes horizontal bands, anything else needs your own picture. Officials and marshals do not wave flags. How to fit it into the hand: [effects.md](effects.md), "Flags".
 - Static people are an Object Block with sway amplitude 0. Their collision: [exporter.md](exporter.md), section 6.
 - Moving marshals and other animations need a step after the export: [post-export.md](post-export.md).
 

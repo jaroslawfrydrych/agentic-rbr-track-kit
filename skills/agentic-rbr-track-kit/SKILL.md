@@ -42,7 +42,7 @@ If `stage.json` exists: read `docs/STAGE.md`, `docs/GAPS.md` and the latest entr
 | City, countryside, tarmac, gravel, snow | [environments.md](references/environments.md) |
 | Materials, physics, driveline, collisions, export, in-game test | [exporter.md](references/exporter.md) |
 | Relief on the road in headlights and low sun (RBRHUD normal maps) | [normal-maps.md](references/normal-maps.md) |
-| Waving flags, feather flags, birds on the road, smoke | [effects.md](references/effects.md) |
+| Waving flags, feather flags, birds on the road: how and where to put them; what is known about smoke | [effects.md](references/effects.md) |
 | Baking shadows (last step) | [shadows.md](references/shadows.md) |
 | Official sample stages and how to learn from them | [samples.md](references/samples.md) |
 | What each script does, inputs, outputs, order | [scripts.md](references/scripts.md) |
